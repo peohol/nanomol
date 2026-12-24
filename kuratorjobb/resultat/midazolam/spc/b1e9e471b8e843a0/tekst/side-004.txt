@@ -1,0 +1,59 @@
+Hjelpestoffer
+
+Natrium
+Dette legemidlet inneholder mindre enn 1 mmol natrium (23 mg) i hver oralsprøyte, og er så godt som
+«natriumfritt».
+
+4.5   Interaksjon med andre legemidler og andre former for interaksjon
+
+Midazolam metaboliseres av CYP3A4. CYP3A4-hemmere og -induktorer har potensial til henholdsvis
+å øke og redusere plasmakonsentrasjonen til midazolam og dermed også dets effekt.
+Dette gjør det nødvendig å foreta tilsvarende dosejusteringer. Farmakokinetiske interaksjoner med
+CYP3A4-hemmere eller -induktorer er mer uttalte ved oral bruk av midazolam sammenlignet med
+bruk i munnhulen eller parenteral bruk, ettersom CYP3A4-enzymer også er til stede i øvre del av
+mage/tarm-kanalen. Etter administrasjon i munnhulen vil kun systemisk clearance påvirkes. Etter én
+enkeltdose av midazolam til bruk i munnhulen vil følgene for maksimal klinisk effekt forårsaket av
+CYP3A4-hemming være små, mens effektens varighet kan forlenges. Derfor anbefales nøye
+overvåking av kliniske effekter og vitale tegn ved bruk av midazolam sammen med en
+CYP3A4-hemmer, selv etter én enkeltdose.
+
+Anestetika og narkotiske analgetika
+Fentanyl kan redusere clearance av midazolam.
+
+Antiepileptika
+Samtidig bruk av midazolam kan forårsake økt sedasjon eller respirasjons- eller kardiovaskulær
+hemming. Midazolam kan interagere med andre legemidler som metaboliseres via leveren, f.eks.
+fenytoin, noe som gir økt effekt.
+
+Kalsiumantagonister
+Diltiazem og verapamil har vist seg å redusere clearance av midazolam og andre benzodiazepiner, og
+kan forsterke deres virkninger.
+
+Én enkeltdose med diltiazem ga omtrent 25 % høyere plasmakonsentrasjon av intravenøs midazolam
+og forlenget den terminale halveringstiden med 43 %.
+
+Legemidler mot ulcus
+Cimetidin, ranitidin og omeprazol har vist seg å redusere clearance av midazolam og andre
+benzodiazepiner og kan forsterke deres virkninger.
+
+Xantiner
+Xantiner gir raskere metabolisme av midazolam og andre benzodiazepiner.
+
+Dopaminerge legemidler
+Midazolam kan medføre hemming av levodopa.
+
+Muskelrelaksantia
+F.eks. baklofen. Midazolam kan medføre økt effekt av muskelrelaksantia, med økte CNS-dempende
+effekter.
+
+Nabilon
+Samtidig bruk av midazolam kan medføre økt sedasjon eller respirasjons- eller kardiovaskulær
+hemming.
+
+Legemidler som hemmer CYP3A4
+Legemiddelinteraksjoner etter bruk av midazolam i munnhulen tilsvarer sannsynligvis de interaksjoner
+som er observert etter intravenøs midazolam og ikke peroral midazolam.
+
+
+
+                                                 4

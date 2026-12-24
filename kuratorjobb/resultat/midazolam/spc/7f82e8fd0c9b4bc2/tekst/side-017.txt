@@ -1,0 +1,49 @@
+4.9    Overdosering
+
+Symptomer
+Som andre benzodiazepiner, kan midazolam ofte forårsake søvnighet, ataksi, dysartri og
+nystagmus. Overdose av midazolam er sjeldent livstruende hvis legemidlet tas alene, men kan
+føre til arefleksi, apné, hypotensjon, kardiorespiratorisk svikt og i sjeldne tilfeller til koma.
+Koma, hvis det inntreffer, varer vanligvis bare noen få timer, men kan være mer langvarig
+eller syklisk, særlig hos eldre pasienter. Den respirasjonshemmende effekten av
+benzodiazepiner er alvorligere hos pasienter med luftveissykdom.
+Benzodiazepiner øker effekten av andre CNS-hemmende midler, inkludert alkohol.
+
+Behandling
+Overvåk pasientens vitale funksjoner og iverksett støttetiltak hvis pasientens tilstand
+indikerer dette. Spesielt kan det hende at pasienter vil trenge symptomatisk behandling for
+kardiorespiratoriske eller sentralnervøse bivirkninger.
+Ved peroral administrasjon kan ytterligere absorpsjon forhindres ved hjelp av en passende
+metode, for eksempel behandling med aktivt kull innen 1-2 timer. Hvis aktivt kull brukes, er
+det nødvendig med beskyttelse av luftveiene hos søvnige pasienter. I tilfeller av
+blandingsintoksikasjon kan mageskylling vurderes, men ikke som rutinemessig tiltak.
+
+Ved alvorlig påvirkning av sentralnervesystemet kan bruk av flumazenil, en
+benzodiazepinantagonist, vurderes.
+Dette bør kun administreres under nøye overvåkning. Det har kort halveringstid (omtrent 1
+time) og derfor kan pasienter som har fått flumazenil trenge overvåkning når virkningen
+avtar. Flumazenil må brukes med stor forsiktighet sammen med legemidler som senker
+krampeterskelen (f.eks trisykliske antidepressiva). Se forskrivningsinformasjonen for
+flumazenil for ytterligere informasjon om korrekt bruk av dette legemidlet.
+
+5. FARMAKOLOGISKE EGENSKAPER
+
+5.1 Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Hypnotika og sedativa (benzodiazepinderivater), ATC-kode:
+N05CD08.
+
+Virkningsmekanisme
+De sentrale virkningene av benzodiazepiner er mediert gjennom en forbedring av den
+GABAergiske nevrotransmisjonen ved hemmende synapser. I nærvær av benzodiazepiner
+blir affiniteten til GABA-reseptoren for nevrotransmitteren forbedret gjennom positiv
+allosterisk modulasjon, noe som resulterer i en økt virkning av frigitt GABA på den
+postsynaptiske transmembrane kloridionefluks.
+
+Kjemisk sett er midazolam et derivat av imidazobenzodiazepingruppen. Selv om den frie
+basen er en lipofil substans med lav vannoppløselighet, gjør det basale nitrogenet i posisjon 2
+i imidazobenzodiazepin ringsystemet det mulig for den aktive ingrediensen i midazolam å
+danne vannoppløselige salter med syrer, hvilket gir en stabil og godt tolerert
+injeksjonsløsning. Ved fysiologisk pH lukkes diazepinringen, og den frie basen blir dannet,
+noe som resulterer i en lipofil substans med rask virkning. Hurtig metabolsk omdannelse og
+fordeling er viktige grunner for den korte varighet av effekten.

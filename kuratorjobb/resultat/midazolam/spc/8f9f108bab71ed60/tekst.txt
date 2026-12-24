@@ -1,0 +1,809 @@
+1.    LEGEMIDLETS NAVN
+
+Midazolam FrostPharma 2,5 mg nesespray, oppløsning i endosebeholder
+Midazolam FrostPharma 3,75 mg nesespray, oppløsning i endosebeholder
+Midazolam FrostPharma 5 mg nesespray, oppløsning i endosebeholder
+
+
+2.    KVALITATIV OG KVANTITATIV SAMMENSETNING
+
+Midazolam FrostPharma 2,5 mg
+Hver ml oppløsning inneholder midazolam som hydroklorid tilsvarende 50 mg midazolam.
+Hver endosebeholder inneholder én dose (50 mikroliter) på 2,5 mg midazolam (som hydroklorid).
+
+Midazolam FrostPharma 3,75 mg
+Hver ml oppløsning inneholder midazolam som hydroklorid tilsvarende 50 mg midazolam.
+Hver endosebeholder inneholder én dose (75 mikroliter) på 3,75 mg midazolam (som hydroklorid).
+
+Midazolam FrostPharma 5 mg
+Hver ml oppløsning inneholder midazolam som hydroklorid tilsvarende 50 mg midazolam.
+Hver endosebeholder inneholder én dose (100 mikroliter) på 5 mg midazolam (som hydroklorid).
+
+For fullstendig liste over hjelpestoffer, se pkt. 6.1.
+
+
+3.    LEGEMIDDELFORM
+
+Nesespray, oppløsning
+Klar, svakt gul oppløsning.
+pH 3.3 – 3.8
+
+
+4.    KLINISKE OPPLYSNINGER
+
+4.1    Indikasjon(er)
+
+Midazolam FrostPharma er et korttidsvirkende søvnfremkallende og krampestillende legemiddel som
+er indisert for:
+•      Bevisst sedasjon før og under diagnostiske eller terapeutiske prosedyrer med eller uten
+       lokalbedøvelse
+•      Premedisinering før induksjon av anestesi
+       Midazolam FrostPharma må kun brukes av helsepersonell til bevisst sedasjon eller
+       premedisinering
+•      Behandling av langvarige, akutte krampeanfall
+       Midazolam FrostPharma må kun brukes av foreldre/omsorgspersoner der pasienten har fått
+       diagnosen epilepsi
+
+Midazolam FrostPharma er indusert for voksne og barn > 12 kg og i alderen 2 år og eldre.
+
+4.2   Dosering og administrasjonsmåte
+
+Dosering
+
+Standarddoser er gitt i tabell 1 nedenfor. Ytterligere detaljer er gitt i teksten etter tabellen.
+
+
+
+
+                                                         1
+Tabell 1
+                 Alder/kroppsvektområde                           Første dose           Andre dose
+                                                                                      Minst 10 min etter
+                                                                                         første dose
+
+Bevisst sedasjon og premedisinering
+
+                        12 kg til 43 kg                              2,5 mg                 2,5 mg
+
+
+                      > 44 kg og < 60 år                              5 mg            2,5 mg eller 5 mg*
+
+
+                            > 60 år                                  2,5 mg                 2,5 mg
+
+
+Behandling av langvarige, akutte, epileptiske krampeanfall
+
+                                                                     2,5 mg                 2,5 mg
+                        12 kg til 18 kg
+
+                        19 kg til 39 kg                             3,75 mg                3,75 mg
+
+                         > 40 kg eller
+                                                                      5 mg                   5 mg
+                       > 12 år til < 60 år
+
+
+                            > 60 år                                 3,75 mg                3,75 mg
+
+* avhengig av ønsket nivå og varighet av sedering
+
+Bevisst sedasjon og premedisinering
+•     Midazolam FrostPharma må kun brukes av helsepersonell ved bevisst sedasjon eller
+      premedisinering. Adekvat observasjon av pasienten etter administrering er obligatorisk.
+•     Midazolam FrostPharma kan administreres i alle stillinger, inkludert liggende eller sittende
+      pasienter.
+•     Dosen angitt i tabell 1 skal administreres intranasalt i det ene neseboret, 5-10 minutter før
+      prosedyren startes.
+•     Virkningen inntrer ca. 4-8 minutter etter nasal administrering av den første dosen. Når sedasjon
+      inntreffer kan variere individuelt avhengig av pasientens fysiske status.
+•     Én påfølgende dose kan om nødvendig administreres intranasalt i motsatt nesebor av den første
+      dosen, minst 10 minutter etter startdosen i henhold til individuelle behov.
+•     Maksimal dose for bevisst sedasjon eller premedisinering er 10 mg.
+•     Hvis sedasjonsnivået ikke er tilstrekkelig etter administrering av de anbefalte dosene midazolam
+      (se tabell 1), skal ingen ytterligere intranasale midazolamdoser gis. Andre
+      midazolamalternativer bør vurderes.
+
+•     Pediatriske pasienter < 12 kg: Sikkerheten og effekten av Midazolam FrostPharma hos denne
+      pediatriske pasientgruppen har ikke blitt fastslått. Det finnes ingen tilgjengelige data.
+      Midazolam FrostPharma skal ikke brukes hos denne pasientgruppen.
+•     Administrering av en andre dose Midazolam FrostPharma kan føre til forlenget sedasjon.
+•     Pediatriske pasienter fra 12 kg til 43 kg som er svekket eller er kronisk syke, som krever bevisst
+      sedasjon eller premedisinering, skal kun bruke Midazolam FrostPharma i en setting med
+      spesialiserte overvåkings- og støttefasiliteter (se også 4.4).
+•     Pasienter > 44 kg og < 60 år som er svekket eller kronisk syke: den første dosen er 2,5 mg
+      administrert intranasalt 5-10 minutter før prosedyren startes. En ytterligere dose på 2,5 mg kan
+      gis etter behov, men minst 10 minutter etter den første dosen i motsatt nesebor av den første
+      dosen (se også pkt. 4.4).
+
+                                                    2
+•     Pasienter > 60 år, som er svekket eller kronisk syke og trenger bevisst sedasjon eller
+      premedisinering, skal kun bruke Midazolam FrostPharma i en setting med spesialiserte
+      overvåkings- og støttefasiliteter (se også pkt. 4.4).
+
+•     Premedisinering med midazolam gitt kort tid før en prosedyre gir sedasjon (indusering av
+      søvnighet eller døsighet og lindring av frykt) og preoperativ svekkelse av hukommelsen. Tett og
+      kontinuerlig overvåking av pasientene etter administrering av premedisinering er obligatorisk,
+      da den interindividuelle sensitiviteten varierer og symptomer på overdose kan oppstå.
+
+Behandling ved langvarige, akutte krampeanfall
+•    Midazolam FrostPharma skal kun brukes av foreldre/omsorgspersoner der pasienten har fått
+     diagnosen epilepsi
+•    Forskrivende lege av Midazolam FrostPharma bør vurdere følgende før behandling:
+     1. for pasienter med økt risiko for respirasjonsdepresjon fra benzodiazepiner, bør
+        administrering av Midazolam FrostPharma under tilsyn av helsepersonell vurderes før
+        behandling med Midazolam FrostPharma startes. Denne administreringen kan utføres i
+        fravær av et anfall.
+     2. før behandlingen starter bør helsepersonell instruere pasienten og pasientens foreldre eller
+        omsorgspersoner om:
+        - hvordan identifisere (krampe) anfall
+        - hvordan du bruker Midazolam FrostPharma riktig
+        - når du skal gi og ikke gi andre dose
+        - risikoen ved samtidig bruk av opioider/alkohol/CNS-dempende midler/andre
+           benzodiazepiner
+        - risikoen for respirasjonsdepresjon, symptomene og hva du skal gjøre hvis den oppstår
+•    Midazolam FrostPharma kan administreres i alle stillinger, inkludert liggende eller sittende
+     pasienter.
+•    Den første dosen angitt i tabell 1 skal administreres intranasalt i ett nesebor.
+•    Omsorgspersoner skal kun administrere en enkelt dose midazolam. Hvis anfallet ikke har
+     stoppet innen 10 minutter etter administrering av midazolam, skal akuttmedisinsk hjelp søkes,
+     og den tomme endosebeholderen skal gis til helsepersonell for å gi informasjon om dosen
+     pasienten har fått.
+•    En andre dose, når anfall oppstår på nytt eller fortsetter etter en første respons skal ikke gis uten
+     forutgående medisinsk råd. Spesielt skal små barn, pasienter med respirasjonssvikt og eldre
+     pasienter kun få en ny dose i nærvær av helsepersonell. Denne andre dosen skal administreres i
+     motsatt nesebor av den første dosen.
+
+Bruk hos spesielle populasjoner
+Nedsatt nyrefunksjon
+Hos pasienter med alvorlig nedsatt nyrefunksjon kan den farmakologiske effekten av midazolam
+forsterkes og varigheten kan forlenges, potensielt med klinisk relevant undertrykkelse av det
+kardiorespiratoriske systemet.
+Ingen dosejustering er påkrevd, men Midazolam FrostPharma skal brukes med forsiktighet hos
+pasienter med kronisk nyresvikt da eliminasjon av midazolam kan bli forsinket og de kliniske
+effektene av midazolam forlenget (se pkt. 4.4).
+
+Nedsatt leverfunksjon
+Nedsatt leverfunksjon reduserer clearance av midazolam med en påfølgende økning i terminal
+halveringstid. De kliniske effektene kan forlenges og hensiktsmessig overvåking av kliniske effekter
+og vitale tegn skal etableres (se pkt. 4.4).
+Midazolam FrostPharma er kontraindisert for pasienter med nedsatt leverfunksjon.
+
+Eldre
+Hos pasienter fra 60 år og hos eldre pasienter bør Midazolam FrostPharma brukes med forsiktighet og
+dosereduksjon anbefales (se tabell 1). Eldre pasienter skal kun få en ny dose i nærvær av
+helsepersonell. Se også teksten etter tabell 1 og pkt. 4.4.
+
+
+                                                    3
+Pediatriske pasienter
+For barn under 12 kg: Midazolam FrostPharma skal ikke brukes. Sikkerheten og effekten av
+midazolam hos disse barna er ikke fastslått. Det finnes ingen tilgjengelige data.
+For barn > 12 kg: Midazolam FrostPharma skal brukes i henhold til tabell 1. Spesielt skal små barn få
+en ny dose kun i nærvær av helsepersonell. Se også teksten etter tabell 1 og pkt. 4.4.
+
+Administrasjonsmåte
+
+Midazolam FrostPharma er kun til nasal bruk. Hver endosebeholder med Midazolam FrostPharma
+inneholder kun én dose og er kun beregnet til engangsbruk i ett nesebor. Hos små barn kan det hende
+at munnstykket ikke passer i neseboret. I slike tilfeller, sørg for at dysen tetter neseboret før
+administrering. Ikke test eller prime legemidlet før administrering, da Midazolam FrostPharma bare
+avgir én enkelt dose. Hvis en andre dose er nødvendig, bruk en ny endosebeholder og administrer den
+andre dosen i det andre neseboret enn det som ble brukt til å administrere den første dosen av
+Midazolam FrostPharma. Se også pkt. 6.6.
+
+4.3   Kontraindikasjoner
+
+Bruk av dette virkestoffet er kontraindisert hos pasienter med:
+–     overfølsomhet overfor virkestoffet, benzodiazepiner eller overfor noen av hjelpestoffene listet
+      opp i pkt. 6.1.
+–     alvorlig respirasjonssvikt eller akutt respirasjonsdepresjon
+–     alvorlig nedsatt leverfunksjon
+–     myasthenia gravis eller søvnapnésyndrom
+–     akutt vinkelglaukom; benzodiazepiner kan bare brukes ved åpenvinklet glaukom hvis de
+      administreres i henhold til passende dose
+–     cyanotisk hjertesykdom (medfødt hjertefeil)
+–     alvorlig sepsis.
+
+4.4   Advarsler og forsiktighetsregler
+
+Respirasjonssvikt
+Spesiell forsiktighet er nødvendig for pasienter med nedsatt respirasjonsfunksjon, fordi midazolam
+kan svekke respirasjonen ytterligere.
+
+Langvarige, akutte krampeanfall
+Alle pasienter som er foreskrevet Midazolam FrostPharma skal instrueres grundig slik at de forstår
+indikasjonen for bruk og riktig administrasjonsmåte (se pkt. 4.2). Det anbefales også på det sterkeste å
+lære opp pasientens nærmeste personer (f.eks. foreldre, omsorgspersoner) for riktig bruk av
+Midazolam FrostPharma i tilfelle støtte er nødvendig i en nødsituasjon.
+
+Høyrisikopasienter i bevisst sedasjon eller premedisinering
+Spesiell forsiktighet bør utvises ved administrering av midazolam til høyrisikopasienter:
+•     voksne > 60 år
+•     kronisk syke eller svekkede pasienter > 44 kg eller mellom 12 år og < 60 år, f.eks.:
+      – pasienter med kronisk respirasjonssvikt, fordi midazolam kan svekke respirasjonen
+          ytterligere
+      – pasienter med kronisk nyresvikt
+      – pasienter med nedsatt leverfunksjon
+      – pasienter med nedsatt hjertefunksjon
+
+Disse høyrisikopasientene krever lavere doser (se pkt. 4.2) og skal overvåkes kontinuerlig for tidlige
+tegn på endringer i vitale funksjoner.
+
+Spesiell forsiktighet skal vises når man administrerer midazolam til pediatriske pasienter fra 12 kg til
+43 kg som er kronisk syke eller svekket, og pasienter > 60 år som er kronisk syke eller svekket, f.eks.
+pasienter med kronisk respirasjonssvikt, pasienter med kronisk nyresvikt, eller nedsatt lever- eller
+
+                                                   4
+hjertefunksjon som krever bevisst sedasjon eller premedisinering. Disse høyrisikopasientene skal kun
+bruke Midazolam FrostPharma i en setting fullt utstyrt for overvåking og støttebehandling av
+respirasjons- og kardiovaskulær funksjon og av personer som er spesifikt opplært i gjenkjennelse og
+håndtering av forventede uønskede hendelser, inkludert respiratorisk og kardial gjenoppliving.
+
+Eldre pasienter
+Pasienter > 60 år må være klar over at bruk av Midazolam FrostPharma kan føre til forlenget sedasjon.
+
+Amnesi
+Anterograd amnesi kan oppstå ved terapeutisk dose, med økt risiko ved høyere doser (ofte er denne
+effekten svært ønskelig i situasjoner som før og under kirurgiske og diagnostiske prosedyrer).
+Varigheten av dette er direkte relatert til den administrerte dosen. Langvarig amnesi kan gi problemer
+hos polikliniske pasienter, som er planlagt utskrevet etter intervensjon.
+
+Utslippskriterier etter bevisst sedasjon
+Etter å ha fått midazolam, skal pasienter skrives ut fra sykehus eller konsultasjonsrom kun etter
+anbefaling fra behandlende lege. Det anbefales at pasienten følges ved hjemreise etter utskrivning
+
+Endret eliminasjon av midazolam
+Midazolam skal brukes med forsiktighet hos pasienter med kronisk nyresvikt, nedsatt lever- eller
+hjertefunksjon.
+Eliminasjon av midazolam kan endres hos pasienter som får stoffer som hemmer eller induserer
+CYP3A4, og dosen av midazolam kan måtte justeres tilsvarende (se pkt. 4.5).
+Eliminasjon av midazolam kan også forsinkes hos pasienter med nedsatt leverfunksjon, lavt
+hjertevolum og med kronisk nyresvikt (se pkt. 5.2). Midazolam kan akkumuleres hos pasienter med
+nedsatt leverfunksjon, mens det hos pasienter med nedsatt hjertefunksjon kan forårsake redusert
+clearance av midazolam.
+
+Risiko ved samtidig bruk av opioider
+Samtidig bruk av Midazolam FrostPharma og opoider kan føre til sedasjon, svekket respirasjon, koma
+og død. På grunn av disse farene skal samtidig foreskrivning av sedativer som benzodiazepiner eller
+beslektede legemidler som Midazolam FrostPharma med opioider forbeholdes pasienter som ikke har
+mulighet for alternative behandlingsalternativer. Hvis det tas en beslutning om å foreskrive
+Midazolam FrostPharma samtidig med opioider, skal den laveste effektive dosen og kortest mulig
+varighet av opioider brukes.
+Pasientene skal følges nøye for tegn og symptomer på respirasjonsdepresjon og sedasjon. I denne
+forbindelse anbefales det sterkt å informere pasienter og deres pårørende (der det er aktuelt) om å være
+oppmerksomme på disse symptomene (se pkt. 4.5).
+
+Samtidig bruk av alkohol / CNS-dempende midler
+Samtidig bruk av midazolam med alkohol eller/og CNS-dempende midler skal unngås. Slik samtidig
+bruk har potensial til å øke de kliniske effektene av midazolam, muligens inkludert alvorlig sedasjon
+som kan resultere i koma eller død, eller klinisk relevant respirasjonsdepresjon (se pkt. 4.5).
+
+Samtidig bruk av andre benzodiazepiner
+Svekkede pasienter er mer utsatt for sentralnervesystemets effekter av benzodiazepiner, og derfor kan
+lavere doser være nødvendig.
+
+Medisinsk historie med alkohol- eller narkotikamisbruk
+Midazolam som andre benzodiazepiner skal unngås hos pasienter med en sykehistorie med alkohol-
+eller narkotikamisbruk.
+
+Hjelpestoffer
+Dette legemidlet inneholder 7,8 mg (for Midazolam FrostPharma 2,5 mg), 11,7 mg (for Midazolam
+FrostPharma 3,75 mg) eller 15,6 mg (for Midazolam FrostPharma 5 mg) propylenglykol per
+endosebeholder.
+
+
+                                                   5
+4.5   Interaksjon med andre legemidler og andre former for interaksjon
+
+Farmakokinetiske interaksjoner
+Midazolam metaboliseres av cytokrom P450 (CYP3A4, CYP3A5). Hemmere og induktorer av
+CYP3A har potensial til å henholdsvis øke og redusere plasmakonsentrasjonene og, dermed også,
+effekten av midazolam, og dermed kreve dosejusteringer tilsvarende.
+
+Farmakokinetiske interaksjoner med CYP3A4-hemmere eller -induktorer er mer uttalt for oral
+administrering sammenlignet med intravenøs eller intranasal administrering av midazolam, spesielt
+siden CYP3A4 også eksisterer i den øvre gastrointestinale kanalen. Dette skyldes at for oral
+administrasjonsvei vil både systemisk clearance og tilgjengelighet endres, mens for parenteral og
+intranasal administrasjonsvei blir bare endringen i systemisk clearance effektiv. Etter en enkelt dose
+av intravenøs eller intranasal midazolam vil konsekvensen for maksimal klinisk effekt på grunn av
+CYP3A4-hemming være liten, mens virkningsvarigheten kan forlenges. Etter forlenget dosering av
+midazolam vil imidlertid både omfanget og varigheten av effekten øke i nærvær av CYP3A4-
+hemming.
+
+Det er ingen tilgjengelige studier på CYP3A4-modulasjon på farmakokinetikken til midazolam etter
+rektal, intramuskulær eller intranasal administrering. Det forventes at effekten av CYP3A4-
+modulering ikke bør avvike vesentlig fra de som sees med intravenøs midazolam.
+
+Det anbefales derfor å nøye overvåke de kliniske effektene og vitale tegnene under bruk av
+midazolam, med tanke på at de kan være sterkere og vare lenger etter samtidig administrering av en
+CYP3A4-hemmer, selv om det kun gis én gang.
+
+Når det gjelder indusering av CYP3A4, bør det tas i betraktning at induseringsprosessen trenger flere
+dager for å nå sin maksimale effekt og også flere dager for å forsvinne. I motsetning til en behandling
+på flere dager med en induktor, forventes en korttidsbehandling å resultere i mindre tydelige
+legemiddelinteraksjoner med midazolam. For sterke induktorer kan imidlertid en relevant indusering
+selv etter korttidsbehandling ikke utelukkes.
+
+Legemidler som hemmer CYP3A
+Samtidig bruk av legemidler som hemmer CYP3A kan føre til tilsvarende økninger av
+midazolamkonsentrasjoner som observert etter administrering av intravenøs midazolam, og kan derfor
+forlenge den farmakologiske aktiviteten til intranasal midazolam.
+
+Antimykotika av azoltypen
+•    Ketokonazol økte plasmakonsentrasjonen av intravenøs midazolam med 5 ganger mens den
+     terminale halveringstiden økte med ca. 3 ganger. Hvis parenteral midazolam administreres
+     samtidig med den sterke CYP3A-hemmeren ketokonazol, skal det gjøres på en intensivavdeling
+     (ICU) eller i en lignende setting, som sikrer tett klinisk overvåking og passende medisinsk
+     behandling ved respirasjonsdepresjon og/eller langvarig sedasjon. Forskjøvet dosering og
+     dosejustering bør vurderes, spesielt hvis mer enn en enkelt i.v. dose av midazolam
+     administreres. Den samme anbefalingen kan gjelde også for andre azol-antifungaler (se videre),
+     siden økt sedativ effekt av intravenøs midazolam, av mindre grad, er rapportert.
+•    Vorikonazol økte eksponeringen av intravenøs midazolam med 3 ganger mens
+     eliminasjonshalveringstiden økte med ca. 3 ganger.
+•    Flukonazol og itrakonazol økte begge plasmakonsentrasjonene av intravenøs midazolam med
+     2–3 ganger assosiert med en økning i terminal halveringstid med henholdsvis 2,4 ganger for
+     itrakonazol og 1,5 ganger for flukonazol.
+•    Posakonazol økte plasmakonsentrasjonen av intravenøs midazolam med ca. 2 ganger.
+
+Det er viktig å huske at dersom midazolam gis oralt, vil eksponeringen være drastisk høyere enn de
+nevnt ovenfor, spesielt med ketokonazol, itrakonazol, voriconazol.
+
+Makrolidantibiotika
+
+
+                                                   6
+•     Erytromycin resulterte i en økning i plasmakonsentrasjonen av intravenøs midazolam med ca.
+      1,6–2 ganger assosiert med en økning av den terminale halveringstiden til midazolam med 1,5–
+      1,8 ganger.
+•     Erytromycin økte plasmakonsentrasjonen av midazolam med opptil 2,5 ganger assosiert med en
+      økning av den terminale halveringstiden med 1,5–2 ganger.
+
+Intravenøs anestesi
+•     Disposisjon av intravenøs midazolam endret seg ved intravenøs propofol (AUC og halveringstid
+      økte med 1,6 ganger).
+
+Proteasehemmere
+•     Sakinavir og andre hiv-proteasehemmere: samtidig administrasjon med proteasehemmere kan
+      forårsake en stor økning i konsentrasjonen av midazolam. Ved samtidig administrering med
+      ritonavir-forsterket lopinavir økte plasmakonsentrasjonen av intravenøs midazolam med 5,4
+      ganger, assosiert med en tilsvarende økning i terminal halveringstid. Hvis parenteralt
+      midazolam administreres samtidig med hiv-proteasehemmere, skal behandlingsoppsettet følge
+      beskrivelsen i avsnittet ovenfor for azol-antifungale midler, ketokonazol.
+•     HCV-proteasehemmere: boceprevir og telaprevir reduserer clearance av midazolam. Denne
+      effekten resulterte i en 3,4 ganger økning av midazolam AUC etter i.v. administrering og
+      forlenget eliminasjonshalveringstiden 4 ganger.
+
+Kalsiumkanalblokkere
+•     Diltiazem: En enkeltdose diltiazem til pasienter som har gjennomgått en koronar bypass-
+      transplantasjon økte plasmakonsentrasjonen av intravenøs midazolam med ca. 25 % og den
+      terminale halveringstiden ble forlenget med 43 %.
+
+Forskjellige legemidler
+•     Atorvastatin viste en økning i plasmakonsentrasjoner på 1,4 ganger intravenøs midazolam
+      sammenlignet med kontrollgruppen.
+•     Intravenøs fentanyl er en svak hemmer for eliminasjon av midazolam: AUC og halveringstiden
+      for intravenøs midazolam ble økt med 1,5 ganger i nærvær av fentanyl.
+
+Legemidler som induserer CYP3A
+•    Rifampicin reduserte plasmakonsentrasjonen av intravenøs midazolam med ca. 60 % etter 7
+     dager med rifampicin 600 mg en gang daglig. Den terminale halveringstiden ble redusert med
+     ca. 50–60 %.
+•    Ticagrelor er en svak CYP3A-hemmer og har kun små effekter på intravenøst administrert
+     midazolam (-12 %) og 4-hydroksymidazolam (-23 %)
+
+Urter og mat
+•     Johannesurt reduserte plasmakonsentrasjonen av midazolam med ca. 20-40 % assosiert med en
+      reduksjon i terminal halveringstid på ca. 15–17%. Avhengig av det spesifikke ekstraktet fra
+      johannesurt, kan den CYP3A4-induserende effekten variere.
+
+Proteinbindingsforskyvning
+•     En økt konsentrasjon av fritt midazolam kan være et resultat av proteinbindingsforskyvning ved
+      bruk av valproinsyre. Klinisk relevans er ikke kjent.
+
+Farmakodynamiske legemiddelinteraksjoner
+Samtidig administrering av midazolam med andre sedativer/hypnotiske midler og CNS-dempende
+midler, inkludert alkohol, vil sannsynligvis føre til økt sedasjon og respirasjonsdepresjon.
+Eksempler inkluderer opiatderivater (enten de brukes som analgetika, hostestillende eller
+substitusjonsbehandlinger), antipsykotika, andre benzodiazepiner brukt som angstdempende eller
+hypnotika, barbiturater, propofol, ketamin, etomidat; sedative antidepressiva, eldre H1-antihistaminer
+og sentralt virkende antihypertensiva.
+
+
+
+                                                  7
+Alkohol kan markant forsterke den sedative effekten av midazolam. Alkoholinntak bør på det
+sterkeste unngås ved administrering av midazolam (se pkt. 4.4).
+
+Midazolam reduserer den minste alveolære konsentrasjonen (MAC) av inhalasjonsanestetika.
+
+4.6   Fertilitet, graviditet og amming
+
+Graviditet
+Det er utilstrekkelige data tilgjengelig for midazolam til å vurdere sikkerheten under graviditet.
+
+Dyrestudier indikerer ikke en teratogen effekt. Som med andre benzodiazepiner har føtotoksisitet blitt
+observert. Ingen data om eksponerte graviditeter er tilgjengelige for de to første trimesterne av
+svangerskapet. Det har blitt antydet at bruk av benzodiazepiner i første trimester av svangerskapet er
+assosiert med økt risiko for medfødt misdannelse.
+
+Administrering av høye doser midazolam i siste trimester av svangerskapet, under fødsel eller når det
+brukes som induksjonsmiddel for anestesi ved keisersnitt er rapportert å gi bivirkninger for mor eller
+foster (inhalasjonsrisiko hos mor, uregelmessigheter i fosterets hjertefrekvens, hypotoni, dårlig
+sugeevne, hypotermi og respirasjonsdepresjon hos nyfødt).
+
+I tillegg kan spedbarn født av mødre som fikk benzodiazepiner kronisk i det siste stadiet av
+svangerskapet ha utviklet fysisk avhengighet og kan ha en viss risiko for å utvikle
+abstinenssymptomer i den postnatale perioden.
+Følgelig kan midazolam brukes under graviditet hvis det er klart nødvendig, men det bør unngås å
+brukes ved keisersnitt.
+
+Risikoen for nyfødte skal tas i betraktning ved administrering av midazolam til en hvilken som helst
+operasjon nær termin.
+
+Amming
+Midazolam passerer i små mengder (0,6 %) over i morsmelk. Det kan derfor være unødvendig å slutte
+å amme etter en enkelt dose eller to doser midazolam.
+
+Fertilitet
+Dyrestudier har ikke vist nedsatt fertilitet (se pkt. 5.3).
+
+4.7    Påvirkning av evnen til å kjøre bil og bruke maskiner
+
+Midazolam har stor påvirkning på evnen til å kjøre bil og bruke maskiner.
+
+Sedasjon, hukommelsestap, nedsatt oppmerksomhet og nedsatt muskelfunksjon kan negativt påvirke
+evnen til å kjøre bil, sykle eller bruke maskiner. Før pasienten får midazolam, skal pasienten advares
+om ikke å kjøre eller betjene en maskin før han/hun er fullstendig restituert.
+
+Ved bevisst sedasjon: Legen skal bestemme når disse aktivitetene kan gjenopptas. Det anbefales at
+pasienten følges ved hjemreise etter utskrivning.
+
+Ved behandling av langvarig, akutt epileptisk anfall: Etter at pasienten har fått midazolam, skal
+pasienten advares om ikke å kjøre eller betjene en maskin før han/hun er fullstendig restituert.
+
+4.8   Bivirkninger
+
+Oppsummering av sikkerhetsprofilen
+Følgende bivirkninger er rapportert (frekvens ikke kjent, kan ikke estimeres ut fra tilgjengelige data)
+som oppstår når midazolam injiseres:
+
+Frekvenskategorier er som følger: Svært vanlige (≥ 1/10), vanlige (≥ 1/100 til < 1/10), mindre vanlige
+
+                                                      8
+(≥ 1/1 000 til < 1/100), sjeldne (≥ 1/10 000 til < 1/1 000), svært sjeldne (< 1/10 000), ikke kjent
+(frekvens kan ikke anslås ut ifra tilgjengelige data)
+
+ Immunsystemet
+
+ ikke kjent                                      Overfølsomhet, angioødem, anafylaktisk sjokk
+
+ Psykiske tilstander
+ ikke kjent                                      Desorientering, følelsesmessige- og humørforstyrrelser,
+                                                 endringer i libido, eksitasjon*, fysisk rusavhengighet og
+                                                 abstinenssyndrom, misbruk
+
+ svært sjeldne                                   Agitasjon*, fiendtlighet*, aggresjon*, sinne*,
+                                                 forvirringstilstand, euforisk stemning, hallusinasjoner
+ Nervesystemet
+ vanlige                                         Nedsatt årvåkenhet, redusert bevissthetsnivå, sedasjon
+                                                 (langvarig og postoperativ), søvnighet
+
+
+ svært sjeldne                                   Ufrivillige bevegelser (inkludert toniske/kloniske
+                                                 bevegelser og muskelskjelvinger)*, hyperaktivitet*,
+                                                 hodepine, svimmelhet, ataksi, paradoksale reaksjoner,
+                                                 anterograd amnesi**, der varigheten er direkte relatert til
+                                                 den administrerte dosen. Abstinenskramper på grunn av
+                                                 seponering.
+ Hjerte
+ svært sjeldne                                   Hjertestans, bradykardi
+
+ Vaskulære tilstander
+ svært sjeldne                                   Hypotensjon, vasodilatasjon
+
+ Luftveier, thorax og mediastinum
+ vanlige                                         Nysing, hoste, kløende nese, nesetetthet, nesetørrhet,
+                                                 rhinoré, gjesping, respirasjonsdepresjon
+
+
+ svært sjeldne                                   Apné, pustestans, dyspné, laryngospasme, hikke
+ Mage-tarmkanalen
+ vanlige                                         Kvalme, oppkast
+
+ svært sjeldne                                   Forstoppelse, tørr munn
+ Hud og subkutant vev
+ mindre vanlige                                  Utslett, urtikaria, kløe
+
+ Generelle symptomer og reaksjoner på
+ administrasjonsstedet
+
+ svært sjeldne                                   Fatigue
+
+ Skader, forgiftninger og
+ behandlingskomplikasjoner
+ ikke kjent                                      Fall, frakturer***
+
+ Sosiale forhold
+ svært sjeldne                                   Overgrep*
+
+                                                    9
+ Øye
+ ikke kjent                                          Diplopi, tåkesyn, overdreven blunking
+
+* Slike paradoksale legemiddelreaksjoner er rapportert, spesielt blant barn og eldre etter intravenøs midazolam,
+som kan være av relevans for intranasal administrering.
+** Anterograd amnesi kan fortsatt være tilstede ved slutten av prosedyren, og i få tilfeller er det rapportert om
+langvarig amnesi etter bruk av midazolam.
+*** Risikoen for fall og brudd er økt hos de som samtidig tar beroligende midler (inkludert alkoholholdige
+drikkevarer) og hos eldre.
+
+Alvorlige kardiorespiratoriske bivirkninger har oppstått etter administrering av midazolam. Det er mer
+sannsynlig at livstruende hendelser oppstår hos voksne over 60 år og de med eksisterende
+respirasjonssvikt eller nedsatt hjertefunksjon, spesielt når en høy dose gis (se pkt. 4.4)
+
+Melding av mistenkte bivirkninger
+Melding av mistenkte bivirkninger etter godkjenning av legemidlet er viktig. Det gjør det mulig å
+overvåke forholdet mellom nytte og risiko for legemidlet kontinuerlig. Helsepersonell oppfordres til å
+melde enhver mistenkt bivirkning. Dette gjøres via meldeskjema som finnes på nettsiden til
+Direktoratet for medisinske produkter: www.dmp.no/meldeskjema.
+
+4.9    Overdosering
+
+Symptomer
+Overdosering av midazolam kan være livstruende hvis pasienten har eksisterende respirasjons- eller
+hjertesvikt, eller når det kombineres med andre CNS-dempende midler (inkludert alkohol).
+
+Som andre benzodiazepiner, forårsaker midazolam ofte døsighet, ataksi, dysartri og nystagmus.
+Overdosering av midazolam er sjelden livstruende hvis legemidlet tas alene, men kan føre til arefleksi,
+apné, hypotensjon, kardiorespiratorisk depresjon og i sjeldne tilfeller til koma. Hvis koma inntreffer,
+varer det vanligvis noen timer, men det kan være mer langvarig og syklisk, spesielt hos eldre
+pasienter. Respirasjonsdempende effekter av benzodiazepiner er mer alvorlige hos pasienter med
+luftveissykdom. Benzodiazepiner øker effekten av andre CNS-dempende midler, inkludert alkohol.
+
+Behandling
+Overvåk pasientens vitale tegn og iverksett støttende tiltak som indisert av pasientens kliniske tilstand.
+Pasienter kan spesielt trenge symptomatisk behandling for kardiorespiratoriske effekter eller effekter
+på sentralnervesystemet (CNS).
+Hvis det tas oralt, skal ytterligere absorpsjon forhindres ved å bruke en passende metode, f.eks.
+behandling innen 1-2 timer med aktivt kull. Hvis det brukes aktivt kull, er luftveisbeskyttelse absolutt
+nødvendig for døsige pasienter. Ved blandet inntak kan mageskylling vurderes, men ikke som et
+rutinemessig tiltak.
+
+Hvis CNS-depresjonen er alvorlig, skal bruk av flumazenil vurderes, en benzodiazepinantagonist.
+Dette skal kun administreres under nøye overvåkede forhold. Det har en kort halveringstid (omtrent en
+time), og derfor vil pasienter som får flumazenil trenge overvåking etter at effekten har gitt seg.
+Flumazenil skal brukes med ekstrem forsiktighet i nærvær av legemidler som reduserer
+anfallsterskelen (f.eks. trisykliske antidepressiva). Se foreskrivingsinformasjonen for flumazenil, for
+ytterligere informasjon om riktig bruk av dette legemidlet.
+
+
+5.     FARMAKOLOGISKE EGENSKAPER
+
+5.1    Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Hypnotika og sedativa, benzodiazepinderivater, ATC-kode: N05CD08
+
+
+                                                       10
+Virkningsmekanisme
+Midazolam er et derivat av imidazobenzodiazepingruppen. Den frie basen er et lipofilt stoff med lav
+løselighet i vann. Det basiske nitrogenet i posisjon 2 i ringsystemet til imidazobenzodiazepin gjør det
+mulig for den aktive ingrediensen i midazolam å danne vannløselige salter med syrer. Disse gir en
+stabil oppløsning for nasal administrering.
+
+Farmakodynamiske effekter
+Den farmakologiske virkningen av midazolam er preget av kort varighet på grunn av rask metabolsk
+transformasjon. Midazolam har en sedativ og søvnfremkallende effekt med uttalt intensitet. Den har
+også en angstdempende, krampestillende og muskelavslappende effekt.
+Etter administrering av midazolam oppstår anterograd amnesi av kort varighet (pasienten husker ikke
+hendelser som skjedde under den maksimale virkningen til forbindelsen).
+
+Klinisk effekt og sikkerhet
+Data fra publiserte rapporter om studier hos pediatriske og voksne pasienter viser at intranasal
+midazolam virker som et sedativt og angstdempende middel før en kirurgisk prosedyre som krever
+anestesi, så vel som i andre medisinske prosedyrer som krever sedasjon uten anestesi. En studie med
+friske voksne viste en rask virkning av intranasal midazolam. Sedasjonen inntrådte i gjennomsnitt 7
+minutter etter administrering av en 2,5 mg dose, og 4 minutter etter administrering av en 5 mg dose.
+Maksimal sedasjon ble vanligvis nådd rundt 15–40 minutter etter administrering av intranasal
+midazolam. Sedasjonseffektene var ved plasmakonsentrasjoner av midazolam som varierte fra 20 til
+80 ng/ml i gjennomsnitt.
+
+Data fra publiserte rapporter om studier hos pediatriske og voksne pasienter viser at intranasal
+midazolam er effektivt i behandlingen av langvarige, akutte, epileptiske krampeanfall hos barn
+(> 2 år), ungdom og voksne. En studie med friske voksne viste en rask økning av
+midazolamkonsentrasjoner etter administrering av Midazolam FrostPharma. Etter administrering av
+Midazolam FrostPharma økte midazolamkonsentrasjonen til klinisk relevante konsentrasjoner innen 5
+minutter, og nådde en maksimal konsentrasjon på 31 ng/ml etter 11 minutter for 2,5 mg dosen, og 66
+ng/ml ved 14 minutter for 5 mg dosen.
+
+Sikkerheten og effekten av Midazolam FrostPharma er evaluert hos voksne og på grunnlag av
+silikonsimuleringer og bibliografiske data om sikkerheten til midazolam hos barn i alderen 2 til 12 år.
+Sikkerhet og effekt av intranasal midazolam hos barn under 2 år har ikke blitt evaluert. Derfor
+anbefales ikke intranasal midazolam for barn under 2 år
+
+5.2   Farmakokinetiske egenskaper
+
+Simulerte farmakokinetiske parametere for anbefalt dosering basert på populasjonsfarmakokinetiske
+studier er gitt i tabellformat nedenfor:
+
+Absorpsjon etter intranasal administrering
+Etter intranasal administrering av Midazolam FrostPharma absorberes midazolam raskt. Maksimal
+konsentrasjon av midazolam i plasma nås etter 11 minutter etter administrering av 2,5 mg Midazolam
+FrostPharma og 14 minutter etter administrering av 5 mg Midazolam FrostPharma hos voksne. Den
+absolutte biotilgjengeligheten av Midazolam FrostPharma er rundt 75 % hos voksne.
+
+Distribusjon
+Midazolam er svært lipofilt og distribueres lett. Distribusjonsvolumet ved stabil tilstand er 0,7-1,2
+l/kg. Cirka 96-98 % av midazolam er bundet til plasmaproteiner. Hoveddelen av
+plasmaproteinbindingen skyldes albumin. Det er en langsom og ubetydelig passasje av midazolam inn
+i cerebrospinalvæsken. Hos mennesker har det vist seg at midazolam langsomt krysser placenta og
+kommer inn i sirkulasjonen til fosteret. Små konsentrasjoner av midazolam er funnet i morsmelk hos
+mennesker.
+
+Biotransformasjon
+Midazolam elimineres nesten fullstendig ved biotransformasjon. Fraksjonen av dosen som ekstraheres
+
+                                                  11
+av leveren er estimert til å være 30–60 %. Midazolam hydroksyleres av cytokrom P4503A4-isozymet
+og hovedmetabolitten i urin og plasma er alfa-hydroksymidazolam. Plasmakonsentrasjoner av alfa-
+hydroksymidazolam etter administrering av Midazolam FrostPharma hos friske voksne er 17 % av
+moderstoffet. Alfa-hydroksymidazolam er farmakologisk aktivt, men bidrar bare minimalt (ca. 10 %)
+til effekten av intravenøs midazolam.
+
+Eliminasjon
+Hos friske frivillige er halveringstiden for midazolam etter intravenøs administrering mellom 1,5–2,5
+timer. Etter intranasal administrering er dette 3–6 timer. Plasmaclearance er i området 300–500
+ml/min. Midazolam skilles hovedsakelig ut via nyrene (60-80 % av den injiserte dosen) og gjenvinnes
+som glukurokonjugert alfa-hydroksymidazolam. Mindre enn 1 % av dosen gjenfinnes i urinen som
+uendret legemiddel.
+
+Eksponering etter en andre dose
+Siden farmakokinetikken til midazolam er lineær over det angitte doseområdet, vil en andre dose
+midazolam administrert til det andre neseboret sammen med en første dose i det første neseboret øke
+AUC for midazolam med 100 %. Administrering av en andre dose 10 minutter etter den første dosen
+fører til en økning av Cmax på omtrent 1,7 til 1,9 ganger basert på farmakokinetiske
+silikonsimuleringer.
+
+Farmakokinetikk i spesielle populasjoner
+Eldre
+Hos voksne over 60 år kan eliminasjonshalveringstiden forlenges opptil fire ganger.
+
+Barn
+Eliminasjonshalveringstiden etter intravenøs og rektal administrering er kortere hos barn 3-10 år (1-
+1,5 timer) sammenlignet med voksne. Forskjellen kan forklares med økt metabolsk clearance hos barn
+i denne aldersgruppen.
+
+Overvektige
+Gjennomsnittlig halveringstid er høyere hos overvektige enn hos ikke-overvektige pasienter (5,9 vs.
+2,3 timer). Dette skyldes en økning på ca. 50 % i distribusjonsvolumet korrigert for total kroppsvekt.
+Clearance er ikke signifikant forskjellig hos overvektige og ikke-overvektige pasienter.
+Hos overvektige pasienter fører administrering av intranasal midazolam av en dose på 2,5 mg, 3,75
+mg eller 5 mg til en langsommere reduksjon i midazolamkonsentrasjoner ved subkliniske nivåer.
+Denne forlengelsen på subkliniske nivåer forventes ikke å føre til forlengelse av farmakologisk effekt
+hos overvektige pasienter i forhold til ikke-overvektige pasienter.
+
+Pasienter med nedsatt leverfunksjon
+Eliminasjonshalveringstiden hos cirrhotiske pasienter kan være lengre og clearance mindre
+sammenlignet med hos friske frivillige (se pkt. 4.4).
+
+Pasienter med nedsatt nyrefunksjon
+Farmakokinetikken til ubundet midazolam er ikke endret hos pasienter med alvorlig nedsatt
+nyrefunksjon. Den farmakologisk mildt aktive hovedmetabolitten av midazolam (1'-hydroksy-
+midazolam-glukuronid), som skilles ut gjennom nyrene, akkumuleres hos pasienter med alvorlig
+nedsatt nyrefunksjon. Denne opphopningen kan forlenge sedasjon. Midazolam skal administreres
+forsiktig.
+
+Kritisk syke pasienter
+Eliminasjonshalveringstiden for midazolam forlenges opptil 6 ganger hos kritisk syke.
+
+Pasienter med hjertesvikt
+Eliminasjonshalveringstiden er lengre hos pasienter med kongestiv hjertesvikt sammenlignet med hos
+friske personer (se pkt. 4.4).
+
+Eksponering etter en ny dose for bevisst sedasjon, premedisinering eller behandling av langvarige,
+
+                                                  12
+akutte krampeanfall.
+Siden farmakokinetikken til midazolam er lineær for det angitte doseområdet, øker administrering av
+en andre dose den totale AUC med 100 %. Administrering av en andre dose, 10 minutter etter den
+første dosen, resulterer i en signifikant økning i gjennomsnittlig Cmax på mellom 1,7–1,9 ganger.
+Administrering av en ny dose etter 30 eller 60 minutter fører til en økning i Cmax på henholdsvis 1,3–
+1,6 og 1,2–1,5 ganger, basert på silikonsimuleringer (se pkt. 4.2).
+
+5.3    Prekliniske sikkerhetsdata
+
+I en rottefertilitetsstudie, der dyr ble dosert opptil ti ganger den kliniske dosen, ble det ikke observert
+noen negative effekter på fertiliteten.
+
+Under lokale toleransestudier på dyr ble Midazolam FrostPharma godt tolerert etter intranasal
+administrering.
+Det er ingen andre prekliniske data av relevans for forskriveren som er i tillegg til det som allerede er
+inkludert i andre deler av preparatomtalen.
+
+
+6.     FARMASØYTISKE OPPLYSNINGER
+
+6.1    Hjelpestoffer
+
+Vann
+Propylenglykol
+Etanol
+
+6.2    Uforlikeligheter
+
+Ikke relevant.
+
+6.3    Holdbarhet
+
+3 år
+
+6.4    Oppbevaringsbetingelser
+
+Dette legemiddelet krever ingen spesielle oppbevaringsbetingelser.
+
+6.5    Emballasje (type og innhold)
+
+Endosebeholder bestående av et klart hetteglass med gummipropp, integrert i en spraybeholder av
+polypropylen pakket i en blisterpakning.
+
+Pakningsstørrelser: 4 endosebeholdere på 2,5 mg, eller 4 endosebeholdere på 3,75 mg eller 4
+endosebeholdere på 5 mg.
+
+6.6    Spesielle forholdsregler for destruksjon og annen håndtering
+
+Hver endosebeholder inneholder kun én dose. Endosebeholderen skal ikke testes før bruk. Epileptikere
+bør alltid ha minst 2 endosebeholdere tilgjengelig for bruk. Eventuelle ubrukte preparater eller
+avfallsmaterialer skal destrueres i henhold til lokale krav eller returneres til apoteket.
+
+Administrasjonsmåte
+1. Fjern endosebeholderen fra blisterpakningen
+2. Hold endosebeholderen ved å plassere tommelen på stempelet på enheten og pekefingeren og
+   langfingeren på begge sider av dysen
+3. Sett munnstykket inn i det ene neseboret til fingrene på fingergrepet berører nesen.
+
+                                                     13
+   Hos små barn kan det hende at munnstykket ikke passer i neseboret. Plasser i så fall enden av
+   munnstykket inntil neseboret – på grunn av den kuleformede toppen vil den alltid komme inn i
+   neseboret til en viss grad – og sørg for at dysen tetter neseboret før administrering
+4. Trykk stempelet bestemt med tommelen
+5. Fjern munnstykket fra nesen
+6. Ved behandling av epileptiske anfall bør pasienten om mulig plasseres i hvilestilling, på siden med
+   munnen åpen, hodet vippet bakover
+7. Én påfølgende dose kan om nødvendig administreres intranasalt i motsatt nesebor av den første
+   dosen, minst 10 minutter etter startdosen (f.eks. hvis anfall ikke stoppes etter første dose), kun etter
+   å ha innhentet medisinsk råd. Denne påfølgende dosen skal ikke gis hvis pasienten har problemer
+   med å puste eller hvis det er overdreven sedasjon som ikke er karakteristisk for pasienten under et
+   anfall. I disse tilfellene må medisinsk hjelp søkes umiddelbart.
+
+
+7.    INNEHAVER AV MARKEDSFØRINGSTILLATELSEN
+
+FrostPharma AB
+Berga Backe 2
+182 53 Danderyd
+Sverige
+
+
+8.    MARKEDSFØRINGSTILLATELSESNUMMER (NUMRE)
+
+2,5 mg: 20-13328
+3,75 mg: 20-13329
+5 mg: 20-13330
+
+
+9.    DATO FOR FØRSTE MARKEDSFØRINGSTILLATELSE / SISTE FORNYELSE
+
+Dato for første markedsføringstillatelse: 22. september 2022
+
+
+
+10.   OPPDATERINGSDATO
+
+23.06.2026
+
+
+
+
+                                                    14
+

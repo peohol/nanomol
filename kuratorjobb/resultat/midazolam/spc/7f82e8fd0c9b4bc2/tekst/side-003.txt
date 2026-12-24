@@ -1,0 +1,50 @@
+ Sedasjon på        i.v.                                               i.v. til nyfødte født før
+ intensivavdeling   Initialdose: 0,03-0,3 mg/kg i trinn på 1-2,5 mg    32. svangerskapsuke
+                    Vedlikeholdsdose: 0,03-0,2 mg/kg/time              0,03 mg/kg/time
+                                                                       i.v. til nyfødte født etter
+                                                                       32. svangerskapsuke og
+                                                                       barn opptil 6 måneder
+                                                                       0,06 mg/kg/time
+                                                                       i.v. til pasienter > 6
+                                                                       måneders alder
+                                                                       Initialdose: 0,05-0,2 mg/kg
+                                                                       Vedlikeholdsdose: 0,06-
+                                                                       0,12 mg/kg/time
+
+Dosering for sedasjon med opprettholdt bevissthet
+For sedasjon med opprettholdt bevissthet, forut for diagnostisk eller kirurgisk intervensjon,
+administreres midazolam i.v. Dosen må individualiseres og titreres og skal ikke administreres
+ved rask injeksjon eller enkelt bolusinjeksjon. Sedasjonen inntrer individuelt, avhengig av
+pasientens fysiske tilstand og spesielle omstendigheter ved doseringen (dvs.
+administrasjonshastighet og dosestørrelse). Om nødvendig kan senere doser administreres
+etter individuelle behov. Virkningen inntrer omtrent 2 minutter etter injeksjonen. Maksimal
+effekt inntrer etter omtrent 5-10 minutter.
+
+Voksne
+Intravenøs injeksjon med midazolam bør gis langsomt med en hastighet på ca.1 mg/30
+sekunder.
+
+Til voksne under 60 år gis en initial dose på 2-2,5 mg 5-10 minutter før prosedyren starter.
+Ytterligere doser på 1 mg kan gis etter behov. Gjennomsnittlig total dose ligger i området
+3,5-7,5 mg. En total dose over 5 mg er vanligvis ikke nødvendig.
+
+Til voksne over 60 år, svekkede eller kronisk syke pasienter må initialdosen reduseres til 0,5-
+1,0 mg og gis 5-10 minutter før prosedyren starter. Ytterligere doser på 0,5-1 mg kan gis etter
+behov. Siden det kan ta lenger tid å nå maksimal effekt hos disse pasientene, må tilleggsdoser
+av midazolam titreres svært langsomt og forsiktig. Det er vanligvis ikke nødvendig med total
+dose over 3,5 mg.
+
+Barn
+Intravenøs administrasjon: midazolam må titreres langsomt til ønsket klinisk effekt.
+Initialdosen av midazolam bør administreres over 2-3 minutter. Man bør vente ytterligere 2-5
+minutter for en fullstendig evaluering av den sedative effekten, før man starter prosedyren
+eller gjentar dosen. Hvis ytterligere sedasjon er nødvendig, fortsett med trinnvis titrering
+inntil passende sedasjonsnivå er nådd. Spedbarn og småbarn under 5 år kan trenge betydelig
+høyere doser (mg/kg) enn eldre barn og ungdommer.
+
+ Barn under 6 måneder: barn under 6 måneder er spesielt sårbare for luftveisobstruksjon
+  og hypoventilering. Av denne grunn anbefales ikke sedasjon med opprettholdt bevissthet
+  for barn under 6 måneder.
+ Barn fra 6 måneder til 5 år: initialdose 0,05-0,1 mg/kg. En total dose opptil 0,6 mg/kg kan
+  være nødvendig for å oppnå ønsket endepunkt, men den totale dosen bør ikke være over 6
+  mg. Forlenget sedasjon og risiko for hypoventilasjon kan kobles til høyere doser.

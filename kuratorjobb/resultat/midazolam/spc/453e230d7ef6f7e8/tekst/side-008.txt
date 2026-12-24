@@ -1,0 +1,58 @@
+Man bør være oppmerksom på at hvis midazolam gis oralt, vil eksponeringene være drastisk høyere
+enn de nevnt ovenfor, spesielt med ketokonazol, itrakonazol og vorikonazol.
+
+Midazolaminjeksjon er ikke indisert for oral administrering.
+
+Makrolidantibiotika
+ Erytromycin resulterte i en ca. 1,6–2 ganger økning i plasmakonsentrasjone av intravenøs
+   midazolam, assosiert med en 1,5–1,8 ganger økning i terminal halveringstid av midazolam.
+ Klaritromycin økte plasmakonsentrasjonene av midazolam opptil 2,5 ganger, assosiert med en 1,5–
+   2 ganger økning i terminal halveringstid.
+Tilleggsinformasjon om oral midazolam
+ Telitromycin økte plasmanivåene av oral midazolam 6 ganger.
+ Roksitromycin: Selv om det ikke finnes informasjon om roksitromycin med i.v. midazolam,
+   indikerer den milde effekten på terminal halveringstid for den orale midazolamtabletten på 30 % en
+   liten effekt av roksitromycin på intravenøs midazolam.
+
+Intravenøse anestesimidler
+ Disposisjon av intravenøs midazolam ble også endret av intravenøst propofol (AUC og halveringtid
+   økte 1,6 ganger).
+
+Proteasehemmere
+ Sakinavir og andre hiv-proteasehemmere: Samtidig administrering med proteasehemmere kan
+   forårsake en kraftig økning i konsentrasjonen av midazolam. Ved samtidig administrasjon med
+   ritonavir-boosteren lopinavir, økte plasmakonsentrasjonene av intravenøs midazolam 5,4 ganger,
+   assosiert med en lignende økning i terminal halveringstid. Hvis parenteral midazolam administreres
+   samtidig med hiv-proteasehemmere, bør behandlingsmiljøet følge beskrivelsen i punktet ovenfor
+   for azolantimykotika, ketokonazol.
+ HCV-proteasehemmere: Bokeprevir og telaprevir reduserer midazolamclearance. Denne effekten
+   resulterte i en 3,4 ganger økning i AUC for midazolam etter i.v. administrering, og forlenget
+   eliminasjonshalveringstiden 4 ganger.
+
+Tilleggsinformasjon om oral midazolam
+ Basert på data for andre CYP3A4-hemmere forventes plasmakonsentrasjonene av midazolam å
+    være signifikant høyere når midazolam gis oralt. Proteasehemmere bør derfor ikke administreres
+    samtidig med oralt administrert midazolam.
+
+Kalsiumkanalblokkere
+ Diltiazem: En enkeltdose med diltiazem gitt til pasienter som gjennomgår koronar bypass, økte
+  plasmakonsentrasjonene av intravenøs midazolam med ca. 25 %, og den terminale halveringstiden
+  ble forlenget med 43 %. Dette var mindre enn den 4 ganger økningen observert etter oral
+  administrasjon av midazolam.
+
+Tilleggsinformasjon om oral midazolam
+ Verapamil økte plasmakonsentrasjonene av oral midazolam 3 ganger. Terminal halveringstid for
+   midazolam ble økt med 41 %.
+
+Diverse legemidler/plantebasert legemiddel
+ Atorvastatin resulterte i en 1,4 ganger økning i plasmakonsentrasjoner av i.v. midazolam
+   sammenlignet med kontrollgruppen.
+ Intravenøst fentanyl er en svak hemmer av eliminasjon av midazolam: AUC og halveringstid for
+   i.v. midazolam ble økt 1,5 ganger ved tilstedeværelse av fentanyl.
+
+Tilleggsinformasjon om oral midazolam
+ Nefazodon økte plasmakonsentrasjonene av oral midazolam 4,6 ganger, med en 1,6 ganger økning
+   av terminal halveringstid.
+
+
+                                                  8

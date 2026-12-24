@@ -1,0 +1,58 @@
+ Øye
+ ikke kjent                                          Diplopi, tåkesyn, overdreven blunking
+
+* Slike paradoksale legemiddelreaksjoner er rapportert, spesielt blant barn og eldre etter intravenøs midazolam,
+som kan være av relevans for intranasal administrering.
+** Anterograd amnesi kan fortsatt være tilstede ved slutten av prosedyren, og i få tilfeller er det rapportert om
+langvarig amnesi etter bruk av midazolam.
+*** Risikoen for fall og brudd er økt hos de som samtidig tar beroligende midler (inkludert alkoholholdige
+drikkevarer) og hos eldre.
+
+Alvorlige kardiorespiratoriske bivirkninger har oppstått etter administrering av midazolam. Det er mer
+sannsynlig at livstruende hendelser oppstår hos voksne over 60 år og de med eksisterende
+respirasjonssvikt eller nedsatt hjertefunksjon, spesielt når en høy dose gis (se pkt. 4.4)
+
+Melding av mistenkte bivirkninger
+Melding av mistenkte bivirkninger etter godkjenning av legemidlet er viktig. Det gjør det mulig å
+overvåke forholdet mellom nytte og risiko for legemidlet kontinuerlig. Helsepersonell oppfordres til å
+melde enhver mistenkt bivirkning. Dette gjøres via meldeskjema som finnes på nettsiden til
+Direktoratet for medisinske produkter: www.dmp.no/meldeskjema.
+
+4.9    Overdosering
+
+Symptomer
+Overdosering av midazolam kan være livstruende hvis pasienten har eksisterende respirasjons- eller
+hjertesvikt, eller når det kombineres med andre CNS-dempende midler (inkludert alkohol).
+
+Som andre benzodiazepiner, forårsaker midazolam ofte døsighet, ataksi, dysartri og nystagmus.
+Overdosering av midazolam er sjelden livstruende hvis legemidlet tas alene, men kan føre til arefleksi,
+apné, hypotensjon, kardiorespiratorisk depresjon og i sjeldne tilfeller til koma. Hvis koma inntreffer,
+varer det vanligvis noen timer, men det kan være mer langvarig og syklisk, spesielt hos eldre
+pasienter. Respirasjonsdempende effekter av benzodiazepiner er mer alvorlige hos pasienter med
+luftveissykdom. Benzodiazepiner øker effekten av andre CNS-dempende midler, inkludert alkohol.
+
+Behandling
+Overvåk pasientens vitale tegn og iverksett støttende tiltak som indisert av pasientens kliniske tilstand.
+Pasienter kan spesielt trenge symptomatisk behandling for kardiorespiratoriske effekter eller effekter
+på sentralnervesystemet (CNS).
+Hvis det tas oralt, skal ytterligere absorpsjon forhindres ved å bruke en passende metode, f.eks.
+behandling innen 1-2 timer med aktivt kull. Hvis det brukes aktivt kull, er luftveisbeskyttelse absolutt
+nødvendig for døsige pasienter. Ved blandet inntak kan mageskylling vurderes, men ikke som et
+rutinemessig tiltak.
+
+Hvis CNS-depresjonen er alvorlig, skal bruk av flumazenil vurderes, en benzodiazepinantagonist.
+Dette skal kun administreres under nøye overvåkede forhold. Det har en kort halveringstid (omtrent en
+time), og derfor vil pasienter som får flumazenil trenge overvåking etter at effekten har gitt seg.
+Flumazenil skal brukes med ekstrem forsiktighet i nærvær av legemidler som reduserer
+anfallsterskelen (f.eks. trisykliske antidepressiva). Se foreskrivingsinformasjonen for flumazenil, for
+ytterligere informasjon om riktig bruk av dette legemidlet.
+
+
+5.     FARMAKOLOGISKE EGENSKAPER
+
+5.1    Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Hypnotika og sedativa, benzodiazepinderivater, ATC-kode: N05CD08
+
+
+                                                       10

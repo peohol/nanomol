@@ -1,0 +1,48 @@
+en induser, forventes korttidsbehandling å resultere i mindre tydelige legemiddelinteraksjoner
+med midazolam. Ved sterk CYP3A4-induksjon kan relevant induksjon forekomme også etter
+korttidsbehandling, og kan ikke utelukkes.
+
+Det er ikke kjent at midazolam endrer farmakokinetikken til andre legemidler.
+
+Legemidler som hemmer CYP3A:
+Azolfungicider:
+  • Ketokonazol og vorikonazol økte plasmakonsentrasjonen av intravenøst midazolam
+      henholdsvis 5 ganger og 3-4 ganger, mens den terminale halveringstiden økte med
+      omtrent 3 ganger. Hvis parenteral midazolam administreres samtidig med den sterke
+      CYP3A-hemmeren ketokonazol, bør dette gjøres på en intensivavdeling eller lignende
+      som sikrer grundig klinisk overvåkning og tilfredsstillende medisinsk behandling i
+      tilfelle av respiratorisk depresjon og/eller forlenget sedering. Forskjøvet dosering og
+      dosejustering bør vurderes, særlig hvis mer enn en enkel i.v. dose av midazolam blir
+      gitt. Den samme anbefalingen kan gjelde også for andre azol-antifungale midler (se
+      videre), da økt sedativ effekt av i.v. midazolam, selv om mindre, er rapportert.
+  • Flukonazol og itrakonazol økte begge plasmakonsentrasjonene av intravenøs
+      midazolam med 2-3 ganger assosiert med en økning i terminal halveringstid med
+      henholdsvis 2,4 ganger for itrakonazol og 1,5 ganger for flukonazol.
+  • Posakonazol økte plasmakonsentrasjoner av intravenøs midazolam med omtrent 2
+      ganger.
+
+Det er viktig å huske at dersom midazolam gis oralt, vil dets eksponering være drastisk
+høyere enn det som er nevnt ovenfor, spesielt med ketokonazol, itrakonazol, vorikonazol.
+
+Midazolam ampuller er ikke indisert for oral administrasjon.
+
+Makrolide antibiotika
+  • Erytromycin resulterte i en økning i plasmakonsentrasjonen av intravenøst midazolam
+    med omtrent 1,6-2 ganger assosiert med en økning av den terminale halveringstiden for
+    midazolam med 1,5-1,8 ganger.
+  • Klaritromycin økte plasmakonsentrasjonene av midazolam med opp til 2,5 ganger
+    assosiert med en økning i terminal halveringstid med 1,5-2 ganger.
+
+Ytterligere informasjon fra oral midazolam
+   • Telitromycin økte plasmanivået av oral midazolam 6 ganger.
+  • Roksitromycin: Selv om ingen informasjon om roksitromycin med i.v. midazolam er
+     tilgjengelig, indikerer den milde effekten på den terminale halveringstiden for oral
+     midazolam tablett, en økning på 30 %, at effekten av roksitromycin på intravenøs
+     midazolam kan være mindre.
+
+Intravenøse anestetika
+Disposisjon av intravenøs midazolam ble også endret av intravenøs propofol (AUC og
+halveringstid økte med 1,6 ganger).
+
+Proteasehemmere
+  • Sakinavir og andre hiv-proteasehemmere: Samtidig administrering med

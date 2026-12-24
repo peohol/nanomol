@@ -1,0 +1,59 @@
+4.5   Interaksjon med andre legemidler og andre former for interaksjon
+
+Farmakokinetiske interaksjoner
+Midazolam metaboliseres av cytokrom P450 (CYP3A4, CYP3A5). Hemmere og induktorer av
+CYP3A har potensial til å henholdsvis øke og redusere plasmakonsentrasjonene og, dermed også,
+effekten av midazolam, og dermed kreve dosejusteringer tilsvarende.
+
+Farmakokinetiske interaksjoner med CYP3A4-hemmere eller -induktorer er mer uttalt for oral
+administrering sammenlignet med intravenøs eller intranasal administrering av midazolam, spesielt
+siden CYP3A4 også eksisterer i den øvre gastrointestinale kanalen. Dette skyldes at for oral
+administrasjonsvei vil både systemisk clearance og tilgjengelighet endres, mens for parenteral og
+intranasal administrasjonsvei blir bare endringen i systemisk clearance effektiv. Etter en enkelt dose
+av intravenøs eller intranasal midazolam vil konsekvensen for maksimal klinisk effekt på grunn av
+CYP3A4-hemming være liten, mens virkningsvarigheten kan forlenges. Etter forlenget dosering av
+midazolam vil imidlertid både omfanget og varigheten av effekten øke i nærvær av CYP3A4-
+hemming.
+
+Det er ingen tilgjengelige studier på CYP3A4-modulasjon på farmakokinetikken til midazolam etter
+rektal, intramuskulær eller intranasal administrering. Det forventes at effekten av CYP3A4-
+modulering ikke bør avvike vesentlig fra de som sees med intravenøs midazolam.
+
+Det anbefales derfor å nøye overvåke de kliniske effektene og vitale tegnene under bruk av
+midazolam, med tanke på at de kan være sterkere og vare lenger etter samtidig administrering av en
+CYP3A4-hemmer, selv om det kun gis én gang.
+
+Når det gjelder indusering av CYP3A4, bør det tas i betraktning at induseringsprosessen trenger flere
+dager for å nå sin maksimale effekt og også flere dager for å forsvinne. I motsetning til en behandling
+på flere dager med en induktor, forventes en korttidsbehandling å resultere i mindre tydelige
+legemiddelinteraksjoner med midazolam. For sterke induktorer kan imidlertid en relevant indusering
+selv etter korttidsbehandling ikke utelukkes.
+
+Legemidler som hemmer CYP3A
+Samtidig bruk av legemidler som hemmer CYP3A kan føre til tilsvarende økninger av
+midazolamkonsentrasjoner som observert etter administrering av intravenøs midazolam, og kan derfor
+forlenge den farmakologiske aktiviteten til intranasal midazolam.
+
+Antimykotika av azoltypen
+•    Ketokonazol økte plasmakonsentrasjonen av intravenøs midazolam med 5 ganger mens den
+     terminale halveringstiden økte med ca. 3 ganger. Hvis parenteral midazolam administreres
+     samtidig med den sterke CYP3A-hemmeren ketokonazol, skal det gjøres på en intensivavdeling
+     (ICU) eller i en lignende setting, som sikrer tett klinisk overvåking og passende medisinsk
+     behandling ved respirasjonsdepresjon og/eller langvarig sedasjon. Forskjøvet dosering og
+     dosejustering bør vurderes, spesielt hvis mer enn en enkelt i.v. dose av midazolam
+     administreres. Den samme anbefalingen kan gjelde også for andre azol-antifungaler (se videre),
+     siden økt sedativ effekt av intravenøs midazolam, av mindre grad, er rapportert.
+•    Vorikonazol økte eksponeringen av intravenøs midazolam med 3 ganger mens
+     eliminasjonshalveringstiden økte med ca. 3 ganger.
+•    Flukonazol og itrakonazol økte begge plasmakonsentrasjonene av intravenøs midazolam med
+     2–3 ganger assosiert med en økning i terminal halveringstid med henholdsvis 2,4 ganger for
+     itrakonazol og 1,5 ganger for flukonazol.
+•    Posakonazol økte plasmakonsentrasjonen av intravenøs midazolam med ca. 2 ganger.
+
+Det er viktig å huske at dersom midazolam gis oralt, vil eksponeringen være drastisk høyere enn de
+nevnt ovenfor, spesielt med ketokonazol, itrakonazol, voriconazol.
+
+Makrolidantibiotika
+
+
+                                                   6

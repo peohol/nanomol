@@ -1,0 +1,47 @@
+       proteasehemmere kan forårsake en stor økning i konsentrasjonen av midazolam. Ved
+       samtidig administrering med ritonavir-boostet lopinavir, økte plasmakonsentrasjoner av
+       intravenøs midazolam med 5,4 ganger, assosiert med en tilsvarende økning i terminal
+       halveringstid. Hvis parenteral midazolam gis sammen med hiv-proteasehemmere, bør
+       behandlingen følge beskrivelsen som er gitt ovenfor for azol-antifungale midler,
+       ketokonazol.
+   •   Proteasehemmere av hepatitt C-virus (HCV): Boceprevir og telaprevir reduserer
+       midazolam-clearance. Denne effekten resulterte i en 3,4 gangers økning av midazolam
+       AUC etter i.v. administrering og forlenget eliminasjonshalveringstiden fire ganger.
+
+Ytterligere informasjon fra oral midazolam
+   • Basert på data for andre CYP3A4-hemmere, forventes plasmakonsentrasjoner av
+      midazolam å være betraktelig høyere når midazolam gis oralt. Proteasehemmere bør
+      derfor ikke bli gitt samtidig med oralt administrert midazolam.
+
+Kalsiumkanalblokkere
+  • Diltiazem: En enkelt dose av diltiazem gitt til pasienter som gjennomgikk koronar
+      bypass-operasjon, økte plasmakonsentrasjonen av intravenøs midazolam med omtrent
+      25 %, og den terminale halveringstiden ble forlenget med 43 %. Dette var mindre enn
+      den 4 gangers økningen som ble observert etter oral administrering av midazolam.
+
+Ytterligere informasjon fra oral midazolam
+   • Verapamil økte plasmakonsentrasjonene av oral midazolam med 3 ganger. Den
+        terminale halveringstiden for midazolam ble økt med 41 %.
+
+Histamin-2 reseptorantagonister
+   • Cimetidin økte plasmakonsentrasjonen av midazolam ved steady state med 26 %.
+Ulike legemidler/urter
+    • Atorvastatin resulterte i en 1,4 ganger økning i plasmakonsentrasjoner av i.v.
+        midazolam sammenlignet med kontrollgruppen.
+    • Intravenøs fentanyl er en svak hemmer av eliminering av midazolam: AUC og
+        halveringstid for i.v. midazolam ble økt 1,5 ganger i nærvær av fentanyl.
+Ytterligere informasjon fra oral midazolam
+    • Nefazodon økte plasmakonsentrasjonene av oral midazolam med 4,6 ganger med en
+        økning av den terminale halveringstiden med 1,6 ganger.
+    • Tyrosinkinasehemmere har vist seg å være potente hemmere av CYP3A4 in vitro
+        (imatinib, lapatinib) eller in vivo (idelalisib). Etter samtidig administrering av idelalisib,
+        ble oral eksponering for midazolam økt i gjennomsnitt 5,4 ganger.
+    • Dosen av NK1-reseptorantagonister (aprepitant, netupitant, casoprepitant) økte
+        avhengig plasmakonsentrasjon av oral midazolam til omtrent 2,5-3,5 ganger og den
+        terminale halveringstiden økte med omtrent 1,5-2 ganger.
+    • For en rekke legemidler eller urtemedisiner ble det observert en svak interaksjon med
+        eliminering av midazolam med samtidig endring i eksponering (< dobbelt så stor
+        endring i AUC) (everolimus, cyclosporin, simeprevir, propiverin). Disse svake
+        interaksjonene forventes å bli ytterligere svekket etter i.v. administrasjon.
+    • Fluvoksamin økte plasmakonsentrasjonene av oral midazolam litt (28 %), mens
+        halveringstiden ble fordoblet.

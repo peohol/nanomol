@@ -1,0 +1,58 @@
+                                    midazolam med inntil ca. 2,5-3,5 ganger og økte terminal
+                                    halveringstid med ca. 1,5-2 ganger.
+                                    Informasjon for peroralt midazolam
+ Andre                              For en rekke legemidler og plantebaserte legemidler ble det sett en
+                                    svak interaksjon med midazolams eliminasjon sammen med
+                                    endringer i eksponering (<2 ganger endring i AUC) (everolimus,
+                                    ciklosporin, simeprevir, propiverin). Disse svake interaksjonene
+                                    forventes å være enda svakere etter intravenøs administrering.
+ a
+   For enkelte interaksjoner er tilleggsinformasjon for bruk av peroralt administrert midazolam gitt.
+ Interaksjoner med CYP3A-hemmere er mer uttalt for peroralt enn for intravenøst administrert
+ midazolam. Midazolam B. Braun er ikke indisert til peroral administrering.
+ b
+   Dersom midazolam gis peroralt med et antimykotikum av azoltypen (spesielt ketokonazol,
+ itrakonazol eller vorikonazol), vil eksponering bli mye høyere enn ved intravenøs administrering.
+ c
+  Basert på data for andre CYP3A4-hemmere, forventes plasmakonsentrasjonene for midazolam å være
+ signifikant høyere enn når midazolam gis peroralt. Proteasehemmere bør derfor ikke gis samtidig med
+ peroralt administrert midazolam.
+
+Tabell 3: Interaksjoner mellom midazolam og legemidler som induserer CYP3A
+Legemiddel                   Interaksjon med intravenøst midazolama
+Rifampicin                   Rifampicin reduserte plasmakonsentrasjonene av intravenøst
+                             midazolam med ca. 60 % etter 7 dager med rifampicin 600 mg/dag.
+                             Terminal halveringstid ble redusert med ca. 50-60 %.
+                             Informasjon for peroralt midazolam
+                             Rifampicin reduserte plasmakonsentrasjonene av peroralt midazolam
+                             med 96 % hos friske personer og dets psykomotoriske effekt var
+                             nesten helt borte.
+                             Informasjon for peroralt midazolam
+Karbamazepin,                Gjentatt dosering av karbamazepin eller fenytoin resulterte i en
+fenytoin                     reduksjon i plasmakonsentrasjonene av peroralt midazolam med opptil
+                             90 % og en reduksjon av terminal halveringstid på 60 %.
+                             Informasjon for peroralt midazolam
+Mitotan,                     Den svært sterke CYP3A4-induksjonen som er sett etter bruk av
+enzalutamid                  mitotan og enzalutamid medførte en uttalt og vedvarende reduksjon i
+                             midazolamnivåer hos kreftpasienter. AUC for peroralt administrert
+                             midazolam var redusert til henholdsvis 5 % og 14 % av normale
+                             verdier.
+Tikagrelor                   Tikagrelor er en svak CYP3A-induser og har kun en svak effekt på
+                             eksponering for intravenøst administrert midazolam (-12 %) og
+                             4-hydroksymidazolam (-23 %).
+                             Informasjon for peroralt midazolam
+Klobazam,                    Klobazam og efavirenz er svake indusere av midazolammetabolismen
+efavirenz                    og reduserer AUC for modersubstansen med ca. 30 %. Dette gir en
+                             4-5 ganger økning i forholdet mellom den aktive metabolitten
+                             (1'-hydroksymidazolam) og modersubstansen, men klinisk signifikans
+                             av dette er ukjent.
+                             Informasjon for peroralt midazolam
+Vemurafenib                  Vemurafenib modulerer CYP-isozymes and induserer CYP3A4 i
+                             mindre grad:
+                             Administrering av gjentatte doser ga en gjennomsnittlig reduksjon i
+                             eksponering av peroralt midazolam på 39 % (opptil 80 % hos enkelte
+                             individer).
+Plantebaserte produkter og mat
+Prikkperikum               Prikkperikum (Hypericum perforatum) reduserte
+
+                                               13

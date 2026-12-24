@@ -1,0 +1,57 @@
+      •    Antiepileptika: karbamazepin, fenytoin; gjentatt administrasjon av karbamazepin eller fenytoin
+           reduserer plasmakonsentrasjonen av oralt midazolam med så mye som 90 % og reduserer terminal
+           halveringstid med 60 %.
+      •    Revers transkriptase-hemmere: efavirenz; ratio for α-hydroksymidazolam (metabolitt generert av
+           CYP3A4) økes med en faktor på fem sammenlignet med midazolam, noe som bekrefter
+           induksjonseffekten av efavirenz på CYP3A4.
+      •    Johannesurt (Hypericum perforatum).
+
+Midazolam er ikke vist å endre farmakokinetikken til andre legemidler.
+
+Farmakodynamiske legemiddelinteraksjoner
+Samtidig administrasjon av midazolam med andre sedative/hypnotiske midler og CNS-dempende midler
+vil trolig øke sedasjon og respiratorisk depresjon.
+
+Slike sedative/hypnotiske midler inkluderer alkohol (inkludert legemidler som inneholder alkohol),
+opiater/opioider (når de brukes som smertestillende midler, antitussiva eller substitusjonsbehandling),
+antipsykotika, andre benzodiazepiner som brukes som anksiolytika eller hypnotika, barbiturater, propofol,
+ketamin, etomidat, sedative antidepressiva, antihistaminer, antiepileptika og sentraltvirkende
+antihypertensiva. Midazolam reduserer den minste alveolære konsentrasjonen (MAC) av
+inhalasjonsanestetika.
+
+Den kombinerte effekten av alkohol og midazolam bør strengt unngås, og alkoholinntak bør strengt unngås
+ved administrasjon av midazolam (se pkt. 4.4 og pkt. 4.9).
+
+4.6       Fertilitet, graviditet og amming
+
+Graviditet
+Det finnes ikke tilstrekkelig med data om midazolam for å vurdere sikkerhet under graviditet. Dyrestudier
+indikerer ingen teratogen effekt, men fostertoksisitet er observert som med andre benzodiazepiner. Det
+foreligger ingen tilgjengelige data om eksponerte graviditeter for de to første trimester av graviditet.
+
+Håndtering av høye doser midazolam i graviditetens siste trimester, under rier eller når det brukes som
+induksjonsmiddel for anestesi for keisersnitt har blitt rapportert å produsere bivirkninger for mor eller foster
+(inhaleringsrisiko for mor, uregelmessigheter i fosterets hjerterytme, hypotoni, dårlig sugekraft, hypotermi
+og respiratorisk depresjon i nyfødte).
+
+Dessuten kan spedbarn født av mødre som fikk benzodiazepiner kronisk under siste delen av graviditeten
+ha utviklet fysisk avhengighet og kan ha risiko for å utvikle symptomer på tilbaketrekking i den postnatale
+perioden.
+
+Følgelig kan midazolam brukes under graviditet dersom det er strengt nødvendig, men det anbefales å
+unngå å bruke det ved keisersnitt.
+Risikoen for nyfødte bør tas i betraktning i tilfelle håndtering av midazolam for alle operasjoner nær termin.
+
+Amming
+Midazolam overføres til morsmelk i små mengder. Mødre bør ikke amme i 24 timer etter administrasjon
+av midazolam.
+
+Fertilitet
+Dyrestudier har ikke vist redusert fertilitet (se pkt. 5.3).
+
+4.7       Påvirkning av evnen til å kjøre bil og bruke maskiner
+
+
+
+
+                                                        5

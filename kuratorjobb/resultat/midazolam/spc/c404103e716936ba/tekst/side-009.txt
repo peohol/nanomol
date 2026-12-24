@@ -1,0 +1,57 @@
+Midazolam utskilles nesten fullstendig ved biotransformasjon. Midazolam hydroksyleres av CYP3A4-
+enzymet, og hovedmetabolitten i urin og plasma er α-hydroksymidazolam. Plasmakonsentrasjonene av α-
+hydroksymidazolam er 30 til 50 % av modermolekylet. Alfa-hydroksymidazolam er farmakologisk aktivt
+og bidrar signifikant (ca. 34 %) til effekten av oralt midazolam.
+
+Litteraturdata
+Etter oral administrasjon er hepatisk first-pass metabolisme anslått å være på rundt 30 til 60 %.
+Etter oral administrasjon hos barn varierer ratio for arealet under kurven (AUC) for α-
+hydroksymidazolam/midazolam fra 0,38 til 0,75.
+
+Data om Ozalin
+Cirka 40 % av α-hydroksymidazolameksponeringen skyldes hepatisk first-pass effekt.
+
+Metabolsk ratio er henholdsvis 0,504, 0,364 og 0,313 hos barn, ungdom og voksne.
+
+Eliminasjon
+Hos friske voksne personer er plasmaclearance på mellom 300 og 500 ml/min (eller mellom 4 og
+13 ml/min/kg). Midazolam utskilles primært via nyrene; 60 til 80 % av den administrerte dosen utskilles
+innen 24 timer etter administrasjon og gjenfinnes i form av glukuronidert α-hydroksymidazolam. Mindre
+enn 1 % av den administrerte dosen gjenfinnes uendret i urinen. Eliminasjonshalveringstiden for midazolam
+er ca. 3 timer, og den er ca. 2 timer for α-hydroksymidazolam.
+
+Litteraturdata
+Hos barn kan halveringstiden variere sterkt, fra 0,5 til 7 timer, avhengig av studien, uansett barnets alder
+og midazolamdose. Plasmaclearance er estimert til mellom 1,5 og 3,6 l/t/kg.
+
+Data om Ozalin
+Halveringstiden er estimert til 3,6 timer hos ungdom. I Pop-PK-analysen ble midazolamclearance estimert
+til 34,7 l/t og α-hydroksymidazolamclearance til 40,6 l/t, for en typisk pasient på 34 kg.
+
+Farmakokinetikk i spesielle populasjoner
+
+Nyfødte og spedbarn
+Ozalin er ikke studert hos pediatriske pasienter under 6 måneder.
+
+Overvektige pasienter
+Gjennomsnittlig halveringstid for midazolam er høyere hos overvektige pasienter enn hos normalvektige
+pasienter (5,9 timer mot 2,3 timer). Dette skyldes en økning på ca. 50 % i distribusjonsvolumet korrigert
+for total kroppsvekt. Det er ingen signifikant forskjell i plasmaclearance mellom overvektige og
+normalvektige personer. Det kan være behov for lengre overvåking av overvektige pasienter etter
+prosedyren.
+
+Pasienter med nedsatt leverfunksjon
+Hos pasienter med cirrhose kan eliminasjonshalveringstiden være lengre og clearance lavere enn den som
+observeres hos friske personer, på grunn av risikoen for akkumulering av α-hydroksymidazolam (se pkt. 4.2
+og 4.3).
+
+Pasienter med nedsatt nyrefunksjon
+Eliminasjonshalveringstiden hos pasienter med kronisk nyresvikt er lik som hos friske personer. Oralt
+midazolam skal imidlertid brukes med forsiktighet hos pasienter med nedsatt nyrefunksjon.
+
+Pasienter med hjertesvikt
+
+
+
+
+                                                    9

@@ -1,0 +1,58 @@
+•     Den meget sterke CYP3A4-induksjonen som ble sett etter mitotan eller enzalutamid resulterte i
+      en dyp og langvarig reduksjon av midazolamnivået hos kreftpasienter. AUC for oral midazolam
+      ble redusert til henholdsvis 5 % og 14 % av normale verdier.
+•     Clobazam og Efavirenz er svake indusere av midazolam-metabolisme og reduserer AUC for
+      moderforbindelsen med omtrent 30 %. Det er en resulterende 4-5 ganger økning i forholdet
+      mellom den aktive metabolitten (1'-hydroksy-midazolam) og moderforbindelsen, men den
+      kliniske betydningen av dette er ukjent.
+•     Vermurafenib modulerer CYP-isoenzymer og induserer CYP3A4 mildt: Gjentatt dose gitt
+      resulterte i en gjennomsnittlig reduksjon av oral midazolam-eksponering på 32 % (opptil 80 %
+      hos individer).
+
+Urter og mat
+•     Johannesurt reduserte plasmakonsentrasjonen av midazolam med omtrent 20–40 %, sammen med
+      en reduksjon i terminal halveringstid på omtrent 15–17 %. Den CYP3A4-induserende effekten vil
+      variere avhengig av det spesifikke Johannesurt-ekstraktet.
+
+Ytterligere informasjon om oral midazolam
+Quercetin (også inneholdt i ginkgo biloba) og panax ginseng har begge svake enzyminduserende
+effekter og redusert eksponering for midazolam oralt med ca. 20–30 %.
+
+Akutt proteinforskyvning
+•     Valproinsyre: en økt konsentrasjon av fritt midazolam på grunn av fortrengning av
+      plasmaproteinbindingssteder av valproinsyre kan ikke utelukkes, men den kliniske relevansen av
+      en slik interaksjon er ukjent.
+
+Farmakodynamiske legemiddelinteraksjoner (DDI)
+Samtidig administrering av midazolam med andre sedativa/hypnotika og CNS-hemmende midler,
+inkludert alkohol, øker sannsynligheten for økt sedasjon og kardiovaskulær depresjon.
+Eksempler inkluderer opiatderivater (det være seg som analgetika, antitussiva eller
+substitusjonsbehandling), antipsykotika, andre benzodiazepiner som brukes som anxiolytika eller
+hypnotika, barbiturater, propofol, ketamin, etomidat, sederende antidepressiva, eldre H1-antihistaminer
+og sentralt virkende antihypertensiva.
+
+Alkohol kan øke den beroligende effekten av midazolam betydelig. Det anbefales sterkt at alkoholinntak
+unngås ved bruk av midazolam (se pkt.4.4).
+
+Midazolam reduserer minimums alveolekonsentrasjon (MAC) av inhalasjonsanestetika.
+
+Opioider:
+Samtidig bruk av sedativer, som for eksempel benzodiazepiner eller lignende legemidler, som
+Midazolam, og opioider øker risikoen for sedasjon, respirasjonsdepresjon, koma og dødsfall på grunn av
+en additiv CNS-hemmende effekt. Dose og varighet ved samtidig bruk bør begrenses (se pkt. 4.4).
+
+4.6   Fertilitet, graviditet og amming
+
+Graviditet
+Det foreligger ikke tilstrekkelige data relatert til bruken av midazolam under graviditet. Dyrestudier
+indikerer ikke teratogen effekt, men skade på fosterutvikling er observert som med andre
+benzodiazepiner.
+
+Det finnes ingen tilgjengelige data om eksponering under svangerskapets første to trimestre. Det har
+blitt antydet at bruk av benzodiazepiner i første trimester av svangerskapet er forbundet med økt risiko
+for medfødte misdannelser.
+
+Ved administrasjon av høye doser midazolam i svangerskapets siste trimester, under fødsel og når det
+brukes som innledningsmiddel for anestesi ved keisersnitt, er det rapportert bivirkninger hos mor eller
+foster (inhalasjonsfare for mor, uregelmessig hjerterytme hos fosteret, hypotoni, dårlig suging,
+hypotermi og nedsatt respirasjon hos den nyfødte).

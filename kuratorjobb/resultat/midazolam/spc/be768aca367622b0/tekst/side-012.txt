@@ -1,0 +1,57 @@
+Intravenøse anestetika
+
+Propofol                   Intravenøst propofol økte AUC og halveringstiden for intravenøst
+                           midazolam 1,6 ganger.
+
+Proteasehemmerec
+
+Saquinavir og andre        Samtidig administrering av proteasehemmere kan forårsake en stor
+hiv- (humant               økning i konsentrasjonen av midazolam.
+immunsviktvirus)           Ved samtidig administrering av ritonavir-forsterket lopinavir, økte
+proteasehemmere            plasmakonsentrasjonen av intravenøst midazolam 5,4 ganger, i
+                           tillegg til en tilsvarende økning i terminal halveringstid.
+                           Hvis parenteralt midazolam administreres sammen med hiv-
+                           proteasehemmere, bør anbefalingene gitt over for antimykotika av
+                           azoltypen, ketokonazol og vorikonazol, følges.
+
+Hepatitt C-virus           Boceprevir and telaprevir reduserer clearance av midazolam. Denne
+(HCV)                      effekten ga en økning av midazolams AUC på 3,4 ganger etter
+proteasehemmere            intravenøs administrering, og forlenget halveringstiden 4 ganger.
+
+Kalsiumkanalblokkere
+
+Diltiazem                  En enkeltdose diltiazem gitt til pasienter som gjennomgikk koronar
+                           bypasskirurgi, økte plasmakonsentrasjonen av intravenøst
+                           midazolam med ca. 25 % og terminal halveringstid ble forlenget
+                           med 43 %. Dette var mindre enn økningen på 4 ganger som ble sett
+                           etter peroral administrering av midazolam.
+                           Informasjon for peroralt midazolam
+Verapamil                  Verapamil økte plasmakonsentrasjonen av peroralt midazolam
+                           3 ganger. Den terminale halveringstiden for midazolam økte med
+                           41 %.
+
+Andre legemidler/plantebaserte produkter
+
+Atorvastatin               Atorvastatin ga en økning i plasmakonsentrasjonen av intravenøst
+                           midazolam på 1,4 ganger, sammenlignet med en kontrollgruppe.
+
+Fentanyl                   Intravenøst fentanyl er en svak hemmer av midazolameliminasjon:
+                           AUC og halveringstiden for intravenøst administrert midazolam økte
+                           1,5 ganger i nærvær av fentanyl.
+                           Informasjon for peroralt midazolam
+Nefazodon                  Nefazodon økte plasmakonsentrasjonen av peroralt midazolam
+                           4,6 ganger, i tillegg til en økning av terminal halveringstid på
+                           1,6 ganger.
+                           Informasjon for peroralt midazolam
+Aprepitant                 Doser med aprepitant ≥80 mg/dag økte, på en doseavhengig måte,
+                           plasmakonsentrasjonene av peroralt midazolam ca. 3,3 ganger og
+                           økte terminal halveringstid ca. 2 ganger.
+                           Informasjon for peroralt midazolam
+Tyrosinkinasehemmere       Tyrosinkinasehemmere er vist å være potente hemmere av CYP3A4
+                           in vitro (imatinib, lapatinib) og in vivo (idelalisib). Etter samtidig
+                           administrering av idelalisib, økte eksponeringen av peroralt
+                           midazolam i gjennomsnitt 5,4 ganger.
+                           Informasjon for peroralt midazolam
+NK1-reseptorantagonister   NK1-reseptorantagonister (aprepitant, netupitant, casoprepitant) økte,
+                           på en doseavhengig måte, plasmakonsentrasjonene for peroralt
+                                        12

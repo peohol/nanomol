@@ -1,0 +1,57 @@
+Til premature barn, nyfødte og barn som veier mindre enn 15 kg anbefales ikke midazolam-
+oppløsninger med høyere konsentrasjon enn 1 mg/ml. Høyere konsentrasjoner bør fortynnes til 1 mg/ml.
+
+Spesielle pasientgrupper
+Nedsatt nyrefunksjon
+Hos pasienter med alvorlig nedsatt nyrefunksjon (kreatininclearance <30 ml/min) kan midazolam være
+ledsaget av mer uttalt og langvarig sedasjon, inkludert klinisk relevant respiratorisk og
+kardiovaskulærdepresjon. Midazolam bør derfor doseres nøye i denne pasientpopulasjonen, og titreres
+for ønsket effekt (se pkt. 4.4). Hos pasienter med nyresvikt (kreatininclearance <10 ml/min), vil
+farmakokinetikken for ubundet midazolam etter en enkelt i.v. dose være lik den som rapporteres for
+friske frivillige. Etter lengre tids infusjon hos pasienter på intensivavdeling, vil imidlertid
+gjennomsnittlig varighet av sedativ effekt hos pasienter med nyresvikt, være betydelig forlenget,
+sannsynligvis på grunn av akkumulering av 1'-hydroksy-midazolam-glukuronid (se pkt. 4.4 og 5.2).
+
+Nedsatt leverfunksjon
+Nedsatt leverfunksjon reduserer utskillelsen av i.v. midazolam med en påfølgende økning av terminal
+halveringstid. Derfor kan de kliniske effektene hos pasienter med nedsatt leverfunksjon være sterkere og
+vare lenger. langvarige. Nødvendig dose av midazolam må kanskje reduseres, og adekvat overvåkning
+av vitale tegn bør etableres (se pkt. 4.4).
+
+Pediatrisk populasjon
+Se ovenfor og pkt. 4.4.
+
+4.3     Kontraindikasjoner
+
+Overfølsomhet overfor benzodiazepiner eller overfor noen av hjelpestoffene listet opp i pkt. 6.1.
+
+Bruk av dette legemidlet til sedasjon med opprettholdt bevissthet hos pasienter med alvorlig
+respirasjonssvikt eller akutt respirasjonsdepresjon.
+
+4.4     Advarsler og forsiktighetsregler
+
+Midazolam bør kun administreres av erfarne leger, og i omgivelser hvor det finnes utstyr til overvåkning
+og støtte av respiratoriske og kardiovaskulære funksjoner, og helsepersonell som har trening i
+gjenkjenning og behandling av forventede bivirkninger, inkludert hjerte-lunge-redning. Alvorlige
+kardiorespiratoriske bivirkninger er rapportert. Disse har inkludert respirasjondepresjon, apné,
+respirasjonsstans og/eller hjertestans. Slike livstruende hendelser er mer sannsynlig når injeksjonen gis
+for raskt eller når det administreres en høy dose (se pkt. 4.8).
+
+Benzodiazepiner anbefales ikke som primær behandling av psykotiske tilstander.
+
+Spesielle forholdsregler er nødvendig for innledning av sedasjon med opprettholdt bevissthet hos
+pasienter med nedsatt luftveisfunksjon.
+
+Barn under 6 måneder er spesielt sårbare for luftveisobstruksjon og hypoventilasjon, derfor må titrering
+gjøres trinnvis til klinisk effekt, og nøye overvåkning av respirasjonsfrekvens og oksygenmetning er
+viktig.
+
+Når midazolam brukes som premedikasjon, er tilstrekkelig observasjon av pasienten etter administrering
+obligatorisk, da interindividuell følsomhet varierer og symptomer på overdosering kan forekomme.
+
+Spesielle forholdsregler må tas når midazolam gis til høyrisikopasienter:
+
+•     voksne over 60 år
+•     kronisk syke eller svekkede pasienter, f.eks.
+      -   pasienter med kronisk respirasjonssvikt
+      -   pasienter med kronisk nyresvikt

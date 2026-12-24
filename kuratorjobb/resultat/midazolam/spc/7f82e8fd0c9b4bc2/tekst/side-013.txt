@@ -1,0 +1,39 @@
+   •   Klorzoksazon reduserer forholdet mellom den CYP3A-genererte metabolitten 1-
+       hidroksymidazolam (også kjent som alfa-hydroksymidazolam) til midazolam på
+       grunn av sin CYP3A-hemmende effekt.
+
+
+
+
+Legemidler som induserer CYP3A
+   • Rifampicin reduserte plasmakonsentrasjonene av intravenøs midazolam med omtrent
+      60 % etter 7 dagers rifampicin 600 mg o.f. Den terminale halveringstid ble redusert
+      med omtrent 50-60 %.
+   • Tikagrelor er en svak CYP3A-indusator og har bare små effekter på intravenøst
+      administrert midazolam (-12 %) og 4-hydroksymidazolam (-23 %) eksponering.
+
+Ytterligere informasjon fra oral midazolam
+   • Rifampicin reduserte plasmakonsentrasjonen av oralt midazolam med 96 % hos friske
+        personer, og dets psykomotoriske effekter gikk nesten helt tapt.
+   • Karbamazepin/fenytoin: Gjentatte doser av karbamazepin eller fenytoin resulterte i en
+        reduksjon i plasmakonsentrasjonene av oralt midazolam med opptil 90 % og en
+        forkorting av den terminale halveringstiden med 60 %.
+   • Den meget sterke CYP3A4-induksjonen observert etter mitotan eller enzalutamide
+        resulterte i en dyp og langvarig reduksjon av midazolam-nivåer hos kreftpasienter.
+        AUC for oralt administrert midazolam ble redusert til henholdsvis 5 % og 14 % av
+        normale verdier.
+   • Clobazam og efavirenz er svake indusere av midazolam metabolisme og reduserer
+        AUC for moderforbindelsen med omtrent 30 %. Det er en resulterende 4-5 ganger
+        økning i forholdet mellom den aktive metabolitten (1'-hydroksymidazolam) til
+        moderforbindelsen, men den kliniske betydningen av dette er ukjent.
+   • Vemurafenib modulerer CYP-isozymer og induserer CYP3A4 mildt: Gjentatt
+        doseadministrasjon resulterte i en gjennomsnittlig reduksjon i oral eksponering for
+        midazolam på 32 % (opptil 80 % hos individer).
+
+Urter og mat
+   • Johannesurt reduserte plasmakonsentrasjonen av midazolam med omtrent 20-40 %,
+       sammen med en reduksjon i terminal halveringstid på omtrent 15-17 %. Den
+       CYP3A4-induserende effekten vil variere avhengig av det spesifikke johannesurt-
+       ekstraktet.
+   • Echinacea purpurea rotekstrakt reduserer i.v. plasmakonsentrasjoner av midazolam
+       med 20 % (AUC), og halveringstiden med omtrent 42 %.

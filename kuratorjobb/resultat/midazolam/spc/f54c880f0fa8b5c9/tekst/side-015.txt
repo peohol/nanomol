@@ -1,0 +1,54 @@
+Flumazenil må brukes med ekstrem forsiktighet i nærvær av legemidler som reduserer krampeterskelen
+(f.eks. trisykliske antidepressiva). Det henvises til preparatomtalen for flumazenil for ytterligere
+informasjon om korrekt bruk av dette legemidlet.
+
+
+5.    FARMAKOLOGISKE EGENSKAPER
+
+5.1   Farmakodynamiske egenskaper
+
+
+Farmakoterapeutisk gruppe: Hypnotika og sedativa: benzodiazepinderivater, ATC kode: N05C D08.
+
+Midazolam er et derivat av imidazobenzodiazepingruppen. Den frie basen er et lipofilt stoff med lav
+vannløselighet. Det basiske nitrogenatom i posisjon 2 i imidazobenzodiazepinringen utgjør den aktive
+delen i midazolam som danner vannløselige salter med syrer. Saltene danner en stabil og godt tolerert
+injeksjonsoppløsning.
+
+Den farmakologiske virkning av midazolam er kortvarig på grunn av rask metabolsk omdannelse.
+Midazolam har en sedativ og søvninduserende effekt med uttalt intensitet. Det virker også anxiolytisk,
+antikonvulsivt og muskelrelakserende.
+
+Etter intramuskulær eller intravenøs administrasjon oppstår det anterograd amnesi av kort varighet
+(pasienten husker ikke hendelser som inntraff under den maksimale aktivitet av den aktive substansen).
+
+5.2   Farmakokinetiske egenskaper
+
+Absorpsjon etter intramuskulær injeksjon
+Midazolam absorberes raskt og fullstendig fra muskelvev. Maksimale plasmakonsentrasjoner nås i løpet
+av 30 minutter. Den absolutte biotilgjengeligheten etter intramuskulær injeksjon er over 90%.
+
+Absorpsjon etter rektal administrasjon
+Midazolam absorberes raskt etter rektal administrasjon. Maksimale plasmakonsentrasjoner nås etter ca.
+30 minutter. Den absolutte biotilgjengelighet er ca. 50%.
+
+Distribusjon
+Når midazolam injiseres intravenøst viser plasmakonsentrasjons-tids-kurven en eller to distinkte
+distribusjonsfaser. Distribusjonsvolumet i steady state er 0,7-1,2 l/kg. 96-98% midazolam bindes til
+plasmaproteiner. Hovedfraksjonen av plasmaproteinbindingen skyldes albumin. Det er en langsom og
+ikke signifikant passasje av midazolam over i cerebrospinalvæsken. Det er vist at midazolam langsomt
+passerer placenta hos mennesker og inngår i den føtale sirkulasjon. Det finnes små mengder midazolam
+i human melk.
+
+Biotransformasjon
+Midazolam utskilles nesten fullstendig ved biotransformasjon. Den del av dosen som ekstraheres av
+leveren, er beregnet til 30-60%. Midazolam hydroksyleres av cytokrom P4503A4 isozym, og
+hovedmetabolitten i urin og plasma er alfa-hydroksymidazolam. Plasmakonsentrasjonene av alfa-
+hydroksymidazolam er 12% av modersubstansens. Alfa-hydroksymidazolam er farmakologisk aktivt,
+men bidrar kun minimalt (ca. 10%) til effekten av intravenøs midazolam.
+
+Eliminasjon
+Hos friske frivillige er midazolams terminale halveringstid mellom 1,5 og 2,5 timer. Plasmaclearance er
+i området 300-500 ml/min. Midazolam utskilles hovedsakelig renalt (60-80% av den injiserte dose) og
+gjenfinnes som glukuronkonjugert alfa-hydroksymidazolam. Mindre enn 1% av dosen gjenfinnes i
+urinen som uomdannet stoff. Terminal halveringstid for alfa-hydroksyimidazolam er under 1 time. Når

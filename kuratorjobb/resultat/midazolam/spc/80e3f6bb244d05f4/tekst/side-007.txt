@@ -1,0 +1,57 @@
+      -    pasienter med nedsatt leverfunksjon (benzodiazepiner kan utløse eller forverre encefalopati
+           hos pasienter med alvorlig nedsatt leverfunksjon)
+      -    pasienter med nedsatt hjertefunksjon
+      -    barn, særlig de som er kardiovaskulært ustabile.
+
+Disse høyrisikopasientene krever lavere dosering (se pkt. 4.2) og bør overvåkes kontinuerlig for tidlige
+tegn på endringer i vitale funksjoner.
+
+Som med alle CNS-hemmende midler og/eller midler som har muskelavslappende egenskaper, må det
+utvises særlig forsiktighet når midazolam gis til pasienter med myasthenia gravis.
+
+Toleranse
+Det er rapportert noe reduksjon i effekt når midazolam brukes over lang tid til sedasjon på
+intensivavdelinger.
+
+Avhengighet
+Når midazolam brukes til sedasjon over lang tid i intensivbehandling, må det tas i betraktning at det kan
+utvikles fysisk avhengighet av midazolam. Risikoen for avhengighet øker med dosen og varigheten av
+behandlingen. Den er også større hos pasienter med tidligere alkohol- og/eller legemiddelmisbruk (se
+pkt. 4.8).
+
+Abstinenssymptomer
+Under langvarig behandling med midazolam i intensivbehandling, kan det utvikles fysisk avhengighet.
+Derfor vil brå seponering av behandlingen medføre abstinenssymptomer. Følgende symptomer kan
+forekomme: hodepine, diaré, muskelsmerter, ekstrem angst, spenning, rastløshet, forvirring, irritabilitet,
+søvnforstyrrelser, humørsvingninger, hallusinasjoner og kramper. I alvorlige tilfeller kan følgende
+symptomer oppstå: depersonalisering, nummenhet og prikking i ekstremiteter, overfølsomhet for lys,
+støy og fysisk kontakt. Siden risikoen for abstinenssymptomer er større etter brå seponering av
+behandlingen, anbefales det å redusere dosen gradvis.
+
+Amnesi
+Anterograd amnesi kan forekomme ved terapeutiske doser. (ofte er denne effekten veldig ønskelig i
+situasjoner som før og under kirurgiske og diagnostiske prosedyrer), hvis varigheten av den står i direkte
+forhold til den gitte dosen, med risiko for å øke ved høyere doser. Langvarig hukommelsestap kan
+forårsake problemer for polikliniske pasienter, som er planlagt utskrivet etter prosedyren. Etter å ha fått
+midazolam parenteralt, bør pasientene kun utskrives fra sykehuset eller klinikken dersom de har
+ledsager.
+
+Paradoksale reaksjoner
+Paradoksale reaksjoner, som rastløshet, uro, irritabilitet, ufrivillige bevegelser (inkludert tonisk/kloniske
+kramper og muskeltremor), hyperaktivitet, fiendtlighet, vrangforestilling, sinne, aggressivitet, angst,
+mareritt, hallusinasjoner, psykoser, upassende oppførsel og andre ugunstige atferdsmessige effekter,
+paroksysmal opphisselse og angrep, er rapportert å forekomme med midazolam. Disse reaksjonene kan
+forekomme ved høye doser og/eller når injeksjonen er gitt raskt. Den høyeste insidensen av slike
+reaksjoner er rapportert hos barn og eldre. Ved tegn på disse reaksjonene, bør seponering av legemidlet
+vurderes.
+
+Endret utskillelse av midazolam
+Utskillelsen av midazolam kan endres hos pasienter som får stoffer som hemmer eller induserer
+CYP3A4 og dosen av midazolam kan trenge tilsvarende justering (se pkt. 4.5).
+
+Utskillelsen av midazolam kan også være forsinket hos pasienter med nedsatt leverfunksjon, lavt
+hjertevolum og hos nyfødte (se pkt. 5.2).
+
+Søvnapné
+Midazolam bør brukes med ekstrem forsiktighet hos pasienter med søvnapnésyndrom, og pasienter
+bør overvåkes regelmessig.

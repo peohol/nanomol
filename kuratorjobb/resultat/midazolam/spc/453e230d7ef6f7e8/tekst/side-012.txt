@@ -1,0 +1,57 @@
+***Fall og brudd har vært rapportert hos brukere av benzodiazepiner. Risikoen for fall og frakturer er
+høyere hos personer som tar samtidige sedativa (inkludert alkoholholdige drikker), og hos eldre.
+
+**** særlig etter parenteral administrasjon
+
+Nedsatt nyrefunksjon: Det er større sannsynlighet for legemiddelbivirkninger hos pasienter med
+alvorlig nedsatt nyrefunksjon (se pkt. 4.2).
+
+Alvorlige kardiorespiratoriske bivirkninger har forekommet. Livstruende hendelser er mer sannsynlige
+hos voksne over 60 år og personer med eksisterende insuffisiens eller nedsatt hjertefunksjon, spesielt
+når injeksjonen gis for raskt eller ved høy dosering (se pkt. 4.4).
+
+Melding av mistenkte bivirkninger
+Melding av mistenkte bivirkninger etter godkjenning av legemidlet er viktig. Det gjør det mulig å
+overvåke forholdet mellom nytte og risiko for legemidlet kontinuerlig. Helsepersonell oppfordres til å
+melde enhver mistenkt bivirkning. Dette gjøres via meldeskjema som finnes på nettsiden til
+Direktoratet for medisinske produkter: www.dmp.no/meldeskjema.
+
+4.9   Overdosering
+
+Symptomer:
+I likhet med andre benzodiazepiner forårsaker midazolam ofte svimmelhet, ataksi, dysartri og
+nystagmus. Overdosering av midazolam er sjelden livstruende hvis legemidlet tas alene, men kan føre
+til arefleksi, apné, hypotensjon, kardiorespiratorisk depresjon og, i sjeldne tilfeller, koma. Tilfeller med
+koma varer som regel noen få timer, men kan være mer langvarige og sykliske, spesielt hos eldre
+pasienter. Respirasjonsdepresjonseffekter av benzodiazepin er mer alvorlig hos pasienter med
+luftveissykdom.
+
+Benzodiazepiner øker effektene av andre CNS-depressiva, inkludert alkohol.
+
+Behandling:
+Overvåk pasientens vitale data og igangsett støttende tiltak, som indisert av pasientens kliniske
+tilstand. I særdeleshet kan pasienter kreve symptomatisk behandling for kardiorespiratoriske effekter
+eller sentralnervøse effekter.
+
+Ved oralt inntak bør ytterligere absorpsjon forhindres ved bruk av en egnet metode, f.eks. behandling
+innen 1–2 timer med aktivert kull. Ved bruk av aktivert kull er luftveisbeskyttelse avgjørende for
+søvnige pasienter. Ved blandet inntak kan ventrikkelskylling overveies, men ikke som et rutinemessig
+tiltak.
+
+Ved alvorlig CNS-depresjon bør man overveie bruk av flumazenil, en benzodiazepinantagonist.
+Dette skal kun administreres under nøye overvåkede forhold. Ettersom det har en kort halveringstid
+(omtrent én time), må pasienter som får flumazenil overvåkes når effektene har opphørt. Flumazenil
+skal brukes med ekstrem forsiktighet ved tilstedeværelse av legemidler som reduserer krampeterskelen
+(f.eks. trisykliske antidepressiva). Se forskrivningsinformasjonen for flumazenil for mer informasjon
+om riktig bruk av dette legemidlet.
+
+
+5.    FARMAKOLOGISKE EGENSKAPER
+
+5.1   Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: hypnotika og sedativa (benzodiazepinderivater), ATC-kode: N05C D08.
+
+Virkningsmekanisme
+
+                                                    12

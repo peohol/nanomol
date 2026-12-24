@@ -1,0 +1,55 @@
+bli brukt med en dose på 0,5 mg/kg, vil mengden av gammadex ikke overskride den tillatte daglige
+eksponeringen.
+Dette legemidlet inneholder mindre enn 1 mmol (23 mg) natrium per ampulle, dvs. at dette legemidlet er
+tilnærmet “natriumfritt”.
+Dette legemidlet inneholder 17,4 mg alkohol (etanol) i hver doseringsenhet, ampuller på 5 ml, som tilsvarer
+3,5 mg/ml (etanol/løsning) eller 0,32 % vekt/volum.
+Mengden etanol i en ampulle med 5 ml av dette legemidlet (17,4 mg) tilsvarer 0,2 ml vin. Mengden etanol
+i to ampuller på 5 ml av dette legemidlet (34,8 mg) tilsvarer 0,4 ml vin, ved maksimal dosering på 20 mg
+midazolam.
+Den lave mengden alkohol i dette legemidlet vil ikke gi merkbare effekter.
+
+4.5   Interaksjon med andre legemidler og andre former for interaksjon
+
+Farmakokinetiske legemiddelinteraksjoner
+Siden midazolam metaboliseres primært av CYP3A4-enzymer, kan CYP3A4-hemmere og -induktorer
+henholdsvis øke eller redusere plasmakonsentrasjoner, og dermed kan de kliniske effektene av midazolam
+økes eller reduseres, og virketiden kan forlenges eller forkortes. Det anbefales derfor at kliniske effekter og
+pasientens vitale tegn overvåkes nøye etter administrasjon av midazolam med en CYP3A4-hemmer, selv
+etter en enkeltdose.
+
+Når det gjelder CYP3A4-hemming eller irreversibel hemming, kan effekten på midazolams
+farmakokinetikk vedvare i flere dager og opptil flere uker etter administrasjon av CYP3A4-modulatoren
+(f.eks. klaritromycin, erytromycin, hiv-proteasehemmere, verapamil, diltiazem, atorvastatin, aprepitant).
+
+Eksponeringen for midazolam blir ikke signifikant endret ved samtidig administrasjon med etinyløstradiol
+og norgestrel brukt som oralt prevensjonsmiddel.
+
+CYP3A4-hemmere:
+  • Soppdrepende legemidler av azol-typen: ketokonazol, itrakonazol, vorikonazol, flukonazol,
+     posakonazol.
+  • hiv-proteasehemmere: sakinavir og andre proteasehemmere, inkludert kombinasjoner som
+     inneholder ritonavir.
+  • Makrolidantibiotika: klaritromycin, erytromycin, telitromycin, roksitromycin; roksitromycin øker
+     den terminale halveringstiden til midazolam, administrert oralt i tablettform, med 30 %.
+  • Kalsiumkanalblokkere: diltiazem, verapamil; verapamil og diltiazem øker plasmakonsentrasjonene
+     av oralt midazolam med henholdsvis 3 og 4 ganger og øker den terminale halveringstiden med
+     henholdsvis 41 % og 49 %.
+  • Substans P-antagonister: aprepitant; aprepitant forårsaker en doseavhengig økning i
+     plasmakonsentrasjonen av oralt midazolam, der plasmakonsentrasjonen multipliseres med 3,3 og
+     dets terminale halveringstid med ca. 2 etter 80 mg/dag med aprepitant.
+  • H2-antagonister: cimetidin, ranitidin.
+  • Selektive serotoninreopptakshemmere: fluvoksamin.
+  • Antikolinerge legemidler: propiverin.
+  • Andre legemidler (atorvastatin, nefazodon, aprepitant, ivakaftor).
+  • Produkter fra planter: grapefruktjuice, rød solhatt, gurkemeie.
+
+CYP3A4-induktorer:
+  • Rifamycin-antibiotika: rifampicin; rifampicin reduserer plasmakonsentrasjonen av oralt
+     midazolam med 96 % hos friske personer, der midazolams psykomotoriske effekter forsvinner
+     nesten helt.
+
+
+
+
+                                                      4

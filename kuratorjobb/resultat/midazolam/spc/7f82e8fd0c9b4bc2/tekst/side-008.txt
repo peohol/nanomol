@@ -1,0 +1,50 @@
+Spesielle forholdsregler er nødvendig for innledning av sedasjon med opprettholdt bevissthet
+hos pasienter med nedsatt lungefunksjon.
+
+Barn under 6 måneder er spesielt sårbare for luftveisobstruksjon og hypoventilasjon, derfor
+må titrering skje trinnvis til klinisk effekt og nøye overvåkning av respirasjonsfrekvens og
+oksygenmetning er viktig.
+
+Når midazolam brukes som premedikasjon, er det nødvendig å observere pasienten nøye etter
+administrering, siden individuell følsomhet varierer og symptomer på overdose kan
+forekomme.
+
+Spesielle forholdsregler må tas når midazolam gis til høyrisikopasienter:
+- voksne over 60 år
+- kronisk syke eller svekkede pasienter.
+- pasienter med kronisk respirasjonssvikt
+- pasienter med kronisk nyresvikt
+- pasienter med nedsatt leverfunksjon (benzodiazepiner kan presipitere eller forverre
+   encefalopati hos pasienter med alvorlig nedsatt leverfunksjon)
+- pasienter med nedsatt hjertefunksjon
+- barn, særlig de som er kardiovaskulært ustabile
+
+Disse høyrisikopasientene krever lavere dosering (se pkt. 4.2) og bør overvåkes kontinuerlig
+for tidlige tegn på endringer i vitale funksjoner.
+
+Som med alle CNS-hemmende midler eller midler som har muskelrelakserende egenskaper,
+må det utvises særlig forsiktighet når midazolam gis til pasienter med myasthenia gravis.
+
+Toleranse
+Det er rapportert noe reduksjon i effekt når midazolam brukes over lang tid til sedasjon på
+intensivavdelinger.
+
+Avhengighet
+Når midazolam brukes til sedasjon over lang tid på intensivavdeling, må det tas i betraktning
+at det kan utvikles fysisk avhengighet av midazolam. Risikoen for avhengighet øker med
+dosen og varigheten av behandlingen. Den er også større hos pasienter med tidligere alkohol-
+og/eller legemiddelmisbruk (se pkt. 4.8).
+
+Abstinenssymptomer
+Under langvarig behandling med midazolam på intensivavdeling, kan det utvikles fysisk
+avhengighet. Derfor vil brå seponering av behandlingen medføre abstinenssymptomer.
+Følgende symptomer kan forekomme: hodepine, diaré, muskelsmerter, ekstrem angst,
+spenning, rastløshet, forvirring, irritabilitet, søvnforstyrrelser i forbindelse med søvnløshet,
+humørsvingninger, hallusinasjoner og kramper. I alvorlige tilfeller kan følgende symptomer
+oppstå: depersonalisering, nummenhet og prikking i ekstremitetene, overfølsomhet for lys,
+støy og fysisk kontakt. Siden risikoen for abstinenssymptomer er størst etter brå seponering
+av behandlingen, anbefales det å redusere dosen gradvis.
+
+Amnesi
+Anterograd amnesi kan forekomme ved terapeutiske doser (ofte er denne effekten svært
+ønskelig i situasjoner som forut for og under kirurgiske og diagnostiske prosedyrer),

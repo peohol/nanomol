@@ -1,0 +1,50 @@
+Hvis volumet som skal administreres er for lite, kan det tilsettes vann opp til et totalt volum
+på 10 ml.
+
+Dyp i.m. administrasjon: Siden dyp i.m. injeksjon er smertefullt, bør denne metoden kun
+velges i unntakstilfeller. Rektal administrasjon er å foretrekke. Det er imidlertid vist at en
+dosering av midazolam fra 0,08 til 0,2 mg/kg gitt dypt i.m. er effektivt og sikkert. Til barn
+mellom 1-15 år er det nødvendig med forholdsvis høyere doser enn til voksne, i forhold til
+kroppsvekt.
+
+Til barn som veier mindre enn 15 kg anbefales ikke midazolamoppløsninger med høyere
+konsentrasjon enn 1 mg/ml. Høyere konsentrasjoner bør fortynnes til 1 mg/ml.
+
+Innledning av anestesi
+
+Voksne
+
+Hvis midazolam brukes til innledning av anestesi før andre anestesimidler er gitt, vil den
+individuelle responsen variere. Dosen bør titreres til ønsket effekt i forhold til pasientens
+alder og kliniske status. Når midazolam brukes før eller i kombinasjon med andre midler gitt
+i.v. eller til inhalasjon til innledning av anestesi, bør den initiale dosen av hvert middel
+reduseres vesentlig, noen ganger ned til 25 % av vanlig initialdose for individuelle midler.
+
+Ønsket anestesinivå nås ved trinnvis titrering. Intravenøse innledningsdoser av midazolam
+bør gis langsomt og trinnvis. Hvert trinn, som ikke bør overstige 5 mg bør injiseres over 20-
+30 sekunder, og det bør gå 2 minutter mellom hver dose.
+
+   Til premedisinerte voksne under 60 år, er det vanligvis nok med en intravenøs dose på
+   0,15 – 0,2 mg/kg.
+
+   Til ikke-premedisinerte voksne under 60 år, kan dosen være høyere (0,3-0,35 mg/kg i.v.).
+   Hvis det er nødvendig for å fullføre innledningen kan gjentatte doser, som er omtrent 25
+   % av pasientens initiale dose, brukes. Innledning kan i stedet fullføres med
+   inhalasjonsanestetika. I resistente tilfeller kan en total dose på opptil 0,6 mg/kg brukes til
+   innledning, men slike større doser kan forlenge oppvåkningstiden.
+
+   Hos premedisinerte voksne over 60 år, svekkede eller kronisk syke pasienter, bør dosen
+   reduseres vesentlig, f.eks. ned til 0,05-0,15 mg/kg gitt i.v. over 20-30 sekunder og med 2
+   minutters pause for å vurdere effekten.
+
+   Ikke-premedisinerte voksne over 60 år trenger vanligvis mer midazolam til innledning, en
+   initial dose på 0,15-0,3 mg/kg anbefales. Ikke-premedisinerte pasienter med alvorlig
+   systemisk sykdom eller annen svekkelse, trenger vanligvis mindre midazolam til
+   innledning. En initial dose på 0,15-0,25 mg/kg er vanligvis tilstrekkelig.
+
+Sedativ komponent ved kombinert anestesi
+
+Voksne
+Midazolam kan gis som en sedativ komponent ved kombinert anestesi, enten ved ytterligere,
+intermitterende små i.v. doser (fra 0,03-0,1 mg/kg) eller ved kontinuerlig intravenøs infusjon
+av midazolam (i området mellom 0,03-0,1 mg/kg/time), vanligvis i kombinasjon med

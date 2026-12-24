@@ -1,0 +1,59 @@
+   Dose           Alder             Parameter          Gjennomsnitt           SD
+  2,5 mg      3 mnd. < 1 år     AUC0-inf (ng.t/ml)          168                98
+                                  Cmax (ng/ml)              104                46
+  0,5 mg        1 år < 5 år     AUC0-inf (ng.t/ml)          242               116
+                                  Cmax (ng/ml)              148                62
+  7,5 mg       5 år < 10 år     AUC0-inf (ng.t/ml)          254               136
+                                  Cmax (ng/ml)              140                60
+  10 mg        10 år < 18 år    AUC0-inf (ng.t/ml)          189                96
+                                  Cmax (ng/ml)               87                44
+  10 mg           > 18 år       AUC0-inf (ng.t/ml)                             62
+                                                            259
+                                      (n=22)
+                               Cmax (ng/ml) (n=22)           71               29
+
+Simulerte farmakokinetiske parametre for anbefalt dosering hos voksne (ikke eldre, ikke overvektige),
+basert på en farmakokinetisk studie, antydet at dosen på 10 mg hos alle voksne fører til tilsvarende
+eksponering som for alle pediatriske aldersgrupper ved tilsvarende terapeutiske doser.
+
+Absorpsjon
+Etter bruk i munnhulen absorberes midazolam raskt. Maksimal plasmakonsentrasjon nås innen
+30 minutter. Absolutt biotilgjengelighet av midazolam til bruk i munnhulen er ca. 75 % hos voksne.
+Biotilgjengeligheten av oromukosal midazolam er anslått til 87 % hos barn med alvorlig malaria og
+konvulsjoner.
+
+Distribusjon
+Midazolam er svært lipofilt og har omfattende distribusjon. Distribusjonsvolum ved steady state etter
+bruk i munnhulen er anslått til 5,3 l/kg.
+
+Omtrent 96 – 98 % av midazolam er bundet til plasmaproteiner. Hovedandelen av
+plasmaproteinbindingen er til albumin. Passasje av midazolam til cerebrospinalvæske er langsom og
+ubetydelig. Hos mennesker har midazolam vist seg å passere placenta langsomt og gå over i føtal
+sirkulasjon. Små mengder av midazolam er funnet i morsmelk.
+
+Biotransformasjon
+Midazolam elimineres nesten fullstendig ved biotransformasjon. Dosefraksjonen som elimineres via
+leveren, er anslått til 30 – 60 %. Midazolam hydroksyleres av cytokrom P4503A4-isozymet og
+hovedmetabolitten i urin og plasma er alfahydroksymidazolam. Etter bruk i munnhulen er areal under
+kurve-forholdet mellom alfahydroksymidazolam og midazolam 0,46 hos barn og 0,28 hos voksne.
+
+I en populasjonsfarmakokinetisk studie ble metabolittnivåene påvist å være høyere hos yngre enn eldre
+pediatriske pasienter og er dermed trolig av større betydning hos barn enn hos voksne.
+
+Eliminasjon
+Plasmaclearance av midazolam hos barn etter bruk i munnhulen er 30 ml/kg/minutt. Innledende og
+terminal eliminasjonshalveringstid er henholdsvis 27 og 204 minutter. Midazolam utskilles
+hovedsakelig via nyrene (60 – 80 % av injisert dose) og gjenfinnes som glukurokonjugert
+alfahydroksymidazolam. Mindre enn 1 % av dosen gjenfinnes i urin som uendret legemiddel.
+
+Farmakokinetikk i spesielle populasjoner
+
+Eldre
+Eksponering for midazolam etter administrering i munnhulen til voksne mellom 60 og 70 år er lik for
+unge voksne. Eksponering hos eldre voksne etter administrering i munnhulen er ukjent, men kan øke
+fordi halveringstiden for eliminasjon kan forlenges opptil fire ganger etter intravenøs administrering.
+
+
+
+
+                                                   9

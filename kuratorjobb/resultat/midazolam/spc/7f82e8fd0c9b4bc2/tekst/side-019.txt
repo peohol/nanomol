@@ -1,0 +1,48 @@
+dosen gjenfinnes som uendret stoff i urinen. Eliminasjonshalveringstiden til
+alfahydroksymidazolam er kortere enn 1 time.
+
+Når midazolam gis av i.v. infusjon, er eliminasjonskinetikken ikke forskjellig fra de som
+følger etter bolusinjeksjon. Gjentatte administrasjoner av midazolam induserer ikke
+legemiddelmetaboliserende enzymer.
+
+Farmakokinetikk i spesielle populasjoner
+Eldre
+Hos voksne over 60 år, kan eliminasjonshalveringstiden være forlenget med opptil fire timer.
+
+Barn
+Den rektale absorpsjonshastigheten hos barn tilsvarer absorpsjonshastigheten hos voksne,
+selv om biotilgjengeligheten er lavere (5 – 18 %). Eliminasjons-halveringstiden etter rektal
+og intravenøs tilførsel er kortere hos barn i alderen 3 – 10 år (1 – 1,5 timer) enn hos voksne.
+Forskjellen er konsistent med økt metabolsk clearance hos barn.
+
+Nyfødte
+Eliminasjonshalveringstiden hos nyfødte er gjennomsnittlig 6-12 timer, antagelig på grunn av
+umoden lever, dessuten er clearance redusert. Nyfødte med asfyksierelatert nedsatt lever- og
+nyrefunksjon risikerer å generere uventet høy serum midazolamkonsentrasjon på grunn av en
+betydelig redusert og variabel clearance (se pkt. 4.4).
+
+Overvektige
+Gjennomsnittlig halveringstid er større hos overvektige enn hos ikke-overvektige pasienter
+(5,9 mot 2,3 timer). Dette skyldes en økning på omtrent 50 % i distribusjonsvolumet korrigert
+for total kroppsvekt. Clearance er ikke signifikant forskjellig hos overvektige og ikke-
+overvektige pasienter.
+Pasienter med leversvikt
+Clearance hos cirrhotiske pasienter kan være redusert, og eliminasjonen kan være lengre
+sammenlignet med den hos friske forsøkspersoner (se pkt. 4.4).
+
+Pasienter med nyresvikt
+Farmakokinetikken til ubundet midazolam endres ikke hos pasienter med alvorlig nedsatt
+nyrefunksjon. Den farmakologisk mildt aktive midazolammetabolitten, 1'-
+hydroksymidazolam glukuronid, som skilles ut gjennom nyren, akkumuleres hos pasienter
+med alvorlig nedsatt nyrefunksjon. Denne ansamlingen kan gi en langvarig sedering.
+Midazolam bør derfor administreres forsiktig og titreres til ønsket effekt (se pkt. 4.4).
+
+Kritisk syke pasienter
+Eliminasjonshalveringstiden for midazolam forlenges opp til seks ganger hos kritisk syke
+pasienter.
+
+Pasienter med hjertesvikt
+Eliminasjonshalveringstiden hos pasienter med hjertesvikt er lenger enn hos friske
+forsøkspersoner (se pkt. 4.4).
+
+5.3 Prekliniske sikkerhetsdata

@@ -1,0 +1,57 @@
+Sedativ komponent i kombinert anestesi
+Voksne:
+Midazolam kan gis som en sedativ komponent i kombinert anestesi enten som ytterligere
+intermitterende små i.v. doser (mellom 0,03 og 0,1 mg/kg) eller kontinuerlig infusjon av i.v.
+midazolam (mellom 0,3 til 0,1 mg/kg/time), som regel i kombinasjon med analgetika. Dosen og
+doseintervallene varierer ut fra pasientens individuelle reaksjon.
+Hos voksne som er over 60 år, svekkede eller kronisk syke, er lavere vedlikeholdsdoser nødvendig.
+
+Sedasjon på intensivavdelinger
+Ønsket nivå av sedasjon oppnås ved hjelp av trinnvis titrering av midazolam, etterfulgt av enten
+kontinuerlig infusjon eller intermitterende bolus, i samsvar med klinisk behov, fysisk status, alder og
+samtidig medisinering (se pkt. 4.5).
+
+Voksne:
+Intravenøs metningsdose: 0,03 til 0,3 mg/kg bør gis langsomt og trinnvis. Hvert trinn på 1 til 2,5 mg
+skal injiseres over 20 til 30 sekunder, med 2 minutters mellom påfølgende økning. Hos hypovolemiske
+eller hypotermiske pasienter, eller pasienter med vasokonstriksjon, skal metningsdosen reduseres eller
+utelates.
+
+Når midazolam gis med potente analgetika, skal sistnevnte administreres først, slik at de sedative
+effektene av midazolam kan titreres sikkert på toppen, i tillegg til eventuell sedasjon fra analgetikumet.
+
+Intravenøs vedlikeholdsdose: Doser kan være i området 0,03 til 0,2 mg/kg/time. Hos hypovolemiske
+eller hypotermiske pasienter, eller pasienter med vasokonstriksjon, bør vedlikeholdsdosen reduseres.
+Nivået av sedasjon skal vurderes jevnlig. Ved langvarig sedasjon kan det utvikles toleranse, og
+doseøkning kan være nødvendig.
+
+Barn 12 år og eldre:
+Hos intuberte og ventilerte pediatriske pasienter skal en metningsdose på 0,05 til 0,2 mg/kg i.v.
+administreres sakte over minst 2 til 3 minutter for å fastslå ønsket klinisk effekt. Midazolam skal ikke
+administreres som en hurtig intravenøs dose. Metningsdosen etterfølges av en kontinuerlig i.v.
+infusjon ved 0,03 til 0,12 mg/kg/t (0,5 til 2 μg/kg/min). Infusjonshastigheten kan økes eller reduseres
+(vanligvis med 25 % av den innledende eller påfølgende infusjonshastigheten) etter behov, eller
+supplerende i.v. doser av midazolam kan administreres for å øke eller opprettholde ønsket effekt.
+Når en infusjon med midazolam påbegynnes hos hemodynamisk kompromitterte pasienter, bør den
+vanlige metningsdosen titreres i små trinn, og pasienten må overvåkes for hemodynamisk ustabilitet,
+for eksempel hypotensjon. Disse pasientene er også sårbare for midazolams respirasjonsdempende
+effekter og krever nøye overvåking av luftveiene og oksygenmetningen.
+
+Bruk i spesielle populasjoner:
+Nedsatt nyrefunksjon:
+Hos pasienter med alvorlig nedsatt nyrefunksjon (kreatininclearance under 30 ml/min) kan midazolam
+resultere i kraftigere og mer langvarig sedasjon, som kan medføre klinisk relevant
+respirasjonsdepresjon og kardiovaskulær depresjon. Midazolam bør derfor doseres forsiktig i denne
+pasientpopulasjonen og titreres for ønsket effekt (se pkt. 4.4). Hos pasienter med nyresvikt
+(kreatininclearance < 10 ml/min) ligner farmakokinetikken til ubundet midazolam etter en enkelt i.v.
+dose den som rapporteres hos friske frivillige. Etter langvarig infusjon hos pasienter innlagt på
+intensivavdelinger var imidlertid den gjennomsnittlige varigheten av sedasjonseffekten hos
+populasjonen med nyresvikt betydelig forhøyet, mest sannsynlig på grunn av en akkumulering av 1'-
+hydroksymidazolamglukuronid (se pkt. 4.4 og 5.2).
+
+Nedsatt leverfunksjon
+Nedsatt leverfunksjon reduserer clearance av i.v. midazolam med en påfølgende økning i terminal
+halveringstid. Derfor kan de kliniske effektene hos pasienter med nedsatt leverfunksjon være sterkere
+og av lengre varighet. Den nødvendige dosen av midazolam må kanskje reduseres, og riktig
+overvåking av vitale data bør initieres (se pkt. 4.4).
+                                                   4

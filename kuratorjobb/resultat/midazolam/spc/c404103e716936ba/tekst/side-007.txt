@@ -1,0 +1,56 @@
+Behandling
+I de fleste tilfeller er det nødvendig å overvåke vitale tegn.
+
+Ved overdosering må det vies spesiell oppmerksomhet til respiratoriske og kardiovaskulære funksjoner ved
+intensivbehandling.
+
+Ved en overdose skal man fremkalle brekninger (så snart som mulig og uansett innen en time etter oral
+administrasjon av midazolam) dersom pasienten er bevisst, eller utføre mageskylling med beskyttelse av
+luftveiene dersom pasienten er bevisstløs. Hvis mageskylling ikke er effektivt, skal pasienten få aktivt kull
+for å redusere absorpsjon.
+
+Flumazenil, en benzodiazepinantagonist, er indisert ved alvorlig forgiftning med respiratorisk depresjon
+eller koma. Denne behandlingen skal kun administreres under nøye tilsyn. Halveringstiden til flumazenil
+er kort (ca. en time), noe som betyr at overvåking er nødvendig etter at effekten av dette legemidlet har gitt
+seg. Vær ekstremt forsiktig ved bruk av flumazenil i tilfelle det skulle oppstå overdosering etter samtidig
+bruk av ulike legemidler hos en pasient, og også hos pasienter med epilepsi som allerede behandles med
+benzodiazepiner. Vær ekstremt forsiktig ved bruk av flumazenil hos pasienter som behandles med
+trisykliske antidepressiva eller epileptogene legemidler, og hos pasienter med EKG-anomalier (forlenget
+QRS eller QT).
+
+
+5.    FARMAKOLOGISKE EGENSKAPER
+
+5.1   Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: benzodiazepiner, ATC-kode: N05CD08
+
+Virkningsmekanisme
+Midazolam er et imidazobenzodiazepinderivat. De farmakologiske effektene av benzodiazepiner skyldes
+reversible interaksjoner med γ-aminosmørsyre (GABA)-reseptoren for benzodiazepiner i
+sentralnervesystemet, den viktigste hemmende nevrotransmitteren i sentralnervesystemet.
+
+Farmakodynamiske effekter
+De farmakodynamiske egenskapene til midazolam og dets metabolitter, som ligner på andre
+benzodiazepiner, inkluderer sedativ, anksiolytisk, amnestisk (anterograd amnesi), hypnotisk,
+muskelavslappende og antikonvulsiv effekt.
+
+Den farmakologiske virkningen av midazolam kjennetegnes av en kort virketid på grunn av rask metabolsk
+omdannelse. Virkningen av midazolam reverseres lett av benzodiazepinreseptorantagonisten flumazenil.
+
+Klinisk effekt og sikkerhet
+Data fra publiserte rapporter på studier av pediatriske pasienter viser klart at oralt midazolam har en sedativ
+og anksiolytisk effekt før en kirurgisk prosedyre som krever anestesi, samt i andre medisinske prosedyrer
+som krever sedasjon uten anestesi.
+
+Flere studier er gjennomført med hundrevis av barn med behov for moderat sedasjon før anestetisk
+premedisinering eller medisinske prosedyrer. Disse barna fikk en enkeltdose av midazolam oralt (uten å
+kombinere med et annet CNS-dempende middel). Maksimal sedasjon ble vanligvis oppnådd innen 30 til
+45 minutter etter administrasjon av midazolam for midazolam-doser på mellom 0,25 og 1,0 mg/kg.
+Lignende data ble oppnådd for anksiolytisk effekt. Sedativ effekt ble oppnådd ved
+midazolamkonsentrasjoner i plasma på mellom 30 og 160 ng/ml og en EC50 på mellom 18 og 171 ng/ml,
+avhengig av metoden som ble brukt til å evaluere sedasjon (data fra barn og voksne).
+
+
+
+                                                       7

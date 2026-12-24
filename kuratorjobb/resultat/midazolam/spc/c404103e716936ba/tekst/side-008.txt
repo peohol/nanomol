@@ -1,0 +1,56 @@
+En studie med Ozalin er utført hos pediatriske pasienter i alderen 6 måneder til 17 år med behov for
+anestetisk premedisinering. Resultatene fra denne studien stemmer overens med resultater fra litteraturen.
+Sedativ og anksiolytisk effekt ble observert innen 30 minutter etter oral administrasjon av en enkeltdose
+med Ozalin på 0,269 mg/kg i gjennomsnitt og en midazolamkonsentrasjon i plasma på mellom 15 og
+65 ng/ml. En EC50 på 53,82 ng/ml ble observert etter oral administrasjon av Ozalin i en dose på 15 mg
+(0,245 mg/kg i gjennomsnitt) hos friske voksne personer. Det foreligger ingen data for ikke-fastende barn
+og ungdommer fra 6 måneder til 17 år som får en oral enkeltdose av Ozalin.
+
+5.2   Farmakokinetiske egenskaper
+
+Absorpsjon
+Midazolam absorberes raskt og fullstendig etter oral administrasjon.
+
+Litteraturdata
+Maksimal plasmakonsentrasjon (Cmax) oppnås 30 til 60 minutter (Tmax) etter oral administrasjon av
+midazolam. En Cmax mellom 70 og 154 ng/ml har vært rapportert etter administrasjon av en dose på 15 mg
+hos friske voksne. En Cmax i området fra 30 til 200 ng/ml er rapportert i henhold til den administrerte dosen
+(fra 0,25 til 1,0 mg/kg) og til barnets alder (fra 6 måneder til 17 år).
+Biotilgjengeligheten varierer mellom 30 og 50 % avhengig av studien og anvendt oral formulering.
+
+Data om Ozalin
+Etter administrasjon av en enkeltdose med Ozalin oralt, ble Cmax nådd etter 35 og 45 minutter (median Tmax)
+hos hhv. voksne og ungdommer. Basert på den farmakokinetiske populasjonsanalysen, (Pop-PK) som
+inkluderte data fra voksne og barn, ble mesteparten av midazolam absorbert innen 30 minutter etter
+administrasjon av Ozalin.
+
+Etter en 15 mg (0,245 mg/kg i gjennomsnitt) oral dose av Ozalin ble en Cmax på 113 ng/ml oppnådd hos
+friske voksne personer. Med en Ozalin-dose på 0,12 til 0,30 mg/kg ble det oppnådd en gjennomsnittlig Cmax
+på 40,8 ng/ml hos barn.
+
+Den absolutte biotilgjengeligheten av oralt administrert midazolam er 39,4 % hos voksne som fikk en
+Ozalin-dose på 15 mg.
+
+Distribusjon
+Vevsdistribusjonen av oralt midazolam skjer svært raskt, og i de fleste tilfeller er distribusjonsfasen ikke
+åpenbar, eller er i all hovedsak fullført innen 1 til 2 timer ved oral administrasjon. Midazolam er svært
+lipofilt og distribueres i høy grad. Midazolam har høy binding til plasmaproteiner (i området 96–98 %),
+primært til albumin.
+
+Midazolams overgang til cerebrospinalvæsken skjer langsomt og er ikke signifikant. Hos mennesker
+krysser midazolam placenta og kommer sakte inn i fosterets sirkulasjon. Små mengder midazolam er funnet
+i morsmelk.
+
+Litteraturdata
+Distribusjonsvolumet ved steady state er mellom 1,0 og 2,5 l/kg og opptil 6,6 l/kg.
+
+Data om Ozalin
+Distribusjonsvolumet av midazolam er 4,7 l/kg hos friske voksne personer.
+Basert på den farmakokinetiske populasjonsanalysen ble det sentrale distribusjonsvolumet og det perifere
+distribusjonsvolumet anslått å være hhv. 27,9 l og 413 l for en typisk pasient på 34 kg.
+
+Biotransformasjon
+
+
+
+                                                     8

@@ -1,0 +1,54 @@
+•       ANESTESI
+        - Premedikasjon før innledning av anestesi
+
+•       SEDASJON PÅ INTENSIVAVDELINGER
+
+4.2     Dosering og administrasjonsmåte
+
+STANDARDDOSERING
+Midazolam er et potent, sedativt stoff som krever dosetitrering og langsom administrasjon. Det anbefales
+på det sterkeste å titrere dosen forsiktig for å oppnå den ønskede sedasjonsgrad i henhold til klinisk
+behov, fysisk status, alder og annen samtidig medisinering. Hos voksne over 60 år, hos svake eller
+kronisk syke pasienter samt hos barn, må dosen innstilles med forsiktighet, og den enkelte pasients
+risikofaktorer skal tas i betraktning. Standardoseringen fremgår av tabellen nedenfor. Ytterligere detaljer
+fremgår av teksten etter tabellen.
+
+                                              Voksne ≥ 60 år / svake
+    Indikasjon       Voksne <60 år            eller kronisk syke           Barn
+    Sedasjon med     i.v.                     i.v.                          i.v. til pasienter i alderen
+    opprettholdt     Initialdose: 2-2,5 mg    Initialdose: 0,5-1 mg         6 måneder-5 år
+    bevissthet       Titreringsdose: 1 mg     Titreringsdose: 0,5-1         Initialdose: 0,05-0,1 mg/kg
+                     Totaldose: 3,5-7,5 mg    mg                            Totaldose: <6 mg
+                                              Totaldose: <3,5 mg            i.v. til pasienter, 6-12 år
+                                                                            Initialdose: 0,025-0,05mg/kg
+                                                                            Totaldose: <10mg
+                                                                            Rektalt til pasienter >6 måneder:
+                                                                            0,3-0,5 mg/kg
+                                                                            i.m. 1-15 år:
+                                                                            0,05-0,15mg/kg
+    Pre-             i.v.                     i.v.                         Rektalt >6 måneder
+    medikasjon       1-2 mg repetert          initialdose: 0,5mg Sakte     0,3-0,5 mg/kg
+    før innledning   i.m.                     opptitrering ved behov       i.m. 1-15 år
+    av anestesi      0,07-0,1 mg/kg           i.m.                         0,08-0,2 mg/kg
+                                              0,025-0,05 mg/kg
+    Innledning av    i.v.                     i.v.
+    anestesi         0,15-0,2 mg/kg           0,05-0,15mg/kg
+                     (0,3-0,35 uten           (0,15-0,3 uten
+                     premedikasjon)           premedikasjon)
+    Sedativ          i.v.                     i.v.
+    komponent        intermitterende doser á  lavere doser enn anbefalt
+    ved              0,03-0,1 mg/kg eller     til voksne <60 år
+    kombinasjons     kontinuerlig infusjon
+    -anestesi        med 0,03-0,1
+                     mg/kg/time
+    Sedasjon på      i.v.                                                  i.v. til nyfødte <32
+    intensiv-        Initialdose: 0,03-0,3 mg/kg med påfølgende doser      svangerskapsuke
+    avdeling         på 1-2,5 mg                                           0,03 mg/kg/time
+                     Vedlikeholdsdose: 0,03-0,2 mg/kg/time                 i.v.
+                                                                           til nyfødte >32uker og barn
+                                                                           opptil 6 måneder
+                                                                           0,06 mg/kg/time
+                                                                           i.v. til barn >6 måneder
+                                                                           Initial dose: 0,05-0,2 mg/kg
+                                                                           Vedlikeholdsdose: 0,06-0,12
+                                                                           mg/kg/time

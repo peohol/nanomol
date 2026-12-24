@@ -1,0 +1,73 @@
+{
+  "stoff": "heroin",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-24T04:15:55.724974+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 3,
+    "hentet": 0,
+    "dokumenter": 0,
+    "mangler": [
+      {
+        "merkevare_id": "ID_3DA63DA2-CEF7-4923-9017-8CA00AC16AFC",
+        "varenavn": "Diaphin",
+        "navn_form_styrke": "Diaphin pulv til inj væske, oppl 5 g",
+        "produsent": "DiaMo Narcotics",
+        "atc": "N07BC06",
+        "legemiddelform": "Pulver til injeksjonsvæske, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_5D18194B-0185-468E-9A49-DE5E1D438FCB",
+        "varenavn": "Diaphin IR",
+        "navn_form_styrke": "Diaphin IR tab 200 mg",
+        "produsent": "DiaMo Narcotics",
+        "atc": "N07BC06",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_A18F8D08-925A-42B4-9A9A-A4306EF01BE0",
+        "varenavn": "Diamorphine hydrochloride wockhardt",
+        "navn_form_styrke": "Diamorphine hydrochloride wockhardt pulv til inj væske, oppl 5 mg",
+        "produsent": "Wockhardt",
+        "atc": "N07BC06",
+        "legemiddelform": "Pulver til injeksjonsvæske, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 0 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 0,
+        "ikke_dmp": 0,
+        "uten_omtale": 3
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "Ingen preparatomtale ble hentet. SPC-behovet er ikke dekket; se «dekning».",
+      "antall": {
+        "preparater": 3,
+        "hentet": 0,
+        "mangler": 3,
+        "dokumenter": 0
+      }
+    }
+  ],
+  "adresser": [],
+  "dokumenter": [],
+  "utelatt": []
+}

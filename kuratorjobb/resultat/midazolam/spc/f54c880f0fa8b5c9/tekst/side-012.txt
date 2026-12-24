@@ -1,0 +1,54 @@
+Farmakodynamikk:
+Interaksjoner mellom legemidler:
+Samtidig administrasjon av midazolam med andre sedativa/hypnotika og sentralt dempende legemidler,
+inkludert alkohol, øker risikoen for sedasjon, respiratorisk depresjon, koma og død på grunn av additiv
+CNS-depressiv effekt.
+
+Eksemplene omfatter opioid-derivater (når de brukes som analgetika, hostemidler eller som
+substitusjonsbehandling), antipsykotika, andre benzodiazepiner anvendt som anxiolytika eller
+hypnotika, barbiturater, propofol, ketamin, etomidat; sedative antidepressiva, eldre type H1-
+antihistaminer og sentraltvirkende antihypertensiva.
+Dosering og varighet av samtidig bruk bør være begrenset (se pkt. 4.4).
+
+Alkohol kan forsterke midazolams sedative effekt markant. Inntak av alkohol bør absolutt unngås under
+administrasjon av midazolam (se pkt. 4.4).
+
+Midazolam reduserer den minimale alveolære konsentrasjon (MAC) av inhalasjonsanestetika.
+
+Opioider:
+Samtidig bruk av sedativa, som for eksempel benzodiazepiner eller lignende legemidler slik som
+Midazolam Panpharma, og opioider øker risikoen for sedasjon, respirasjonsdepresjon, koma og
+dødsfall på grunn av en additiv CNS-hemmende effekt. Dose og varighet ved samtidig bruk bør
+begrenses (se pkt. 4.4).
+
+4.6   Fertilitet, graviditet og amming
+
+Graviditet
+Det foreligger ikke tilstrekkelige data om midazolam til å bedømme sikkerheten under graviditet.
+Dyreforsøk tyder ikke på en teratogen effekt, men som for andre benzodiazepiner er det sett
+føtotoksisitet. Det foreligger ikke data for eksponering under graviditet under de første to trimestre av
+graviditeten.
+
+Det er rapportert at administrasjon av høye midazolam-doser i siste trimester av graviditeten, under
+fødselen eller ved induksjon av anestesi før keisersnitt, medførte bivirkninger hos moren eller fostret
+(risiko for aspirasjon hos moren, uregelmessig hjertefrekvens hos fostret, samt hypotoni, dårlig
+sugerefleks, hypotermi og respirasjonsdepresjon hos den nyfødte).
+
+Der er videre risiko for at barn født av mødre som har fått langvarig behandling med benzodiazepiner i
+siste stadium av graviditeten, kan ha utviklet fysisk avhengighet og har risiko for abstinenssymptomer
+i den postnatale periode.
+
+Følgelig bør midazolam ikke brukes under graviditet, med mindre det er helt nødvendig. Det bør helst
+ikke brukes ved keisersnitt.
+
+Hvis midazolam skal brukes i forbindelse med kirurgi når fødselen nærmer seg, skal risikoen for fosteret
+tas i betraktning.
+
+Amming
+Midazolam passerer over i morsmelk i små mengder. Ammende mødre skal rådes til å avbryte
+ammingen i 24 timer etter administrasjon av midazolam.
+
+4.7   Påvirkning av evnen til å kjøre bil og bruke maskiner
+
+Sedasjon, amnesi, nedsatt oppmerksomhet og nedsatt muskelfunksjon kan påvirke evnen til å kjøre bil
+eller bruke maskiner negativt. Før pasientene får midazolam, skal de rådes til ikke å kjøre bil eller

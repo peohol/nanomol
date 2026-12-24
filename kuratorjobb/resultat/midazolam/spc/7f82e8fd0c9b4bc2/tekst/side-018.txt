@@ -1,0 +1,49 @@
+Farmakodynamiske effekter
+Midazolam har hypnotiske og beroligende effekter preget av rask begynnelse og kort
+varighet. Det har også angstdempende, krampestillende og muskelavslappende effekter.
+Midazolam svekker psykomotorisk funksjon etter en enkel og/eller flere doser, men
+forårsaker minimale hemodynamiske forandringer.
+Etter intramuskulær eller intravenøs administrasjon vil det forekomme kortvarig anterograd
+amnesi (pasienten husker ikke hendelser som inntraff mens stoffet hadde maksimal virkning).
+
+5.2 Farmakokinetiske egenskaper
+
+Absorpsjon
+
+Absorpsjon etter intramuskulær injeksjon
+Midazolam absorberes raskt og fullstendig fra muskelvev. Maksimal plasmakonsentrasjon
+nås innen 30 minutter. Absolutt biotilgjengelighet etter intramuskulær injeksjon er over 90 %.
+
+Absorpsjon etter rektal administrasjon
+
+Etter rektal administrering blir midazolam raskt absorbert. Maksimal plasmakonsentrasjon
+oppnås på omtrent 30 minutter. Den absolutte biotilgjengeligheten er omtrent 50 %.
+
+Distribusjon
+Når midazolam injiseres i.v., viser plasmakonsentrasjon-tidskurven en eller to distinkte
+disposisjonsfaser. Distribusjonsvolumet i stabil tilstand er 0,7-1,2 l / kg. 96-98 % av
+midazolam er bundet til plasmaproteiner. Det viktigste bindende proteinet er albumin. Det er
+en langsom og ubetydelig passering av midazolam i cerebrospinalvæsken. Hos mennesker har
+midazolam vist seg å krysse morkaken sakte og komme inn i fosterets sirkulasjon. Små
+mengder midazolam finnes i morsmelk. Midazolam er ikke et underlag for noen av
+medikamenttransporterne som er testet hittil (cellulær strømningstransportør: P-glykoprotein;
+mobilopptakstransportører: OAT1, OAT2, OAT3, OCT1, OCT2, OATP1A2, OATP1B1,
+OATP1B3.1, OATP1B3.2, OATP1B3.2, OAT og rOatp1b2, som bare finnes i rotter).
+
+
+Biotransformasjon
+Midazolam elimineres nesten helt ved biotransformasjon. Fraksjonen av dosen som ble
+trukket ut av leveren er estimert til å være 30-60%. Midazolam hydroksyleres av cytokrom
+P450 CYP3A4-isozym, og den viktigste urin- og plasmametabolitten er 1'-
+hydroksymidazolam (også kjent som alfa-hydroksymidazolam). Plasmakonsentrasjoner av 1'-
+hydroksymidazolam er 12% av konsentrasjonen av morforbindelsen. 1'-hydroksymidazolam
+er farmakologisk aktiv, men bidrar bare minimalt (ca. 10%) til effekten av intravenøs
+midazolam
+
+Eliminasjon
+Hos unge, friske forsøkspersoner varierer eliminasjonshalveringstiden for midazolam fra 1,5
+til 2,5 timer. Eliminasjonshalveringstiden for metabolitten er kortere enn 1 time; etter
+midazolam administrering avtar derfor konsentrasjonen av moderforbindelsen og
+hovedmetabolitten parallelt. Plasmaclearance av midazolam er i området 300–500 ml/min.
+Midazolams metabolitter skilles ut hovedsakelig via nyreveien (60 – 80 % av den injiserte
+dosen) og gjenvinnes som glukurokonjugert 1'-hydroksymidazolam. Mindre enn 1 % av

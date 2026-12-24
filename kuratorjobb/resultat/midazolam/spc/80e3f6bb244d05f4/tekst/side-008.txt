@@ -1,0 +1,57 @@
+Premature nyfødte og nyfødte:
+På grunn av økt risiko for apné, tilrådes ekstrem forsiktighet ved sedasjon av premature og tidligere
+premature, ikke-intuberte pasienter. Nøye overvåkning av luftveiene og oksygenmetning er nødvendig.
+Rask injeksjon bør unngås hos nyfødte.
+Nyfødte spedbarn har redusert og/eller umoden organfunksjon og er også sårbare for alvorlige og/eller
+forlengede respiratoriske effekter av midazolam.
+Alvorlige hemodynamiske bivirkninger er rapportert hos barn med kardiovaskulær instabilitet, rask
+intravenøs administrasjon bør unngås hos disse pasientene.
+
+Barn under 6 måneder:
+Hos disse pasientene er midazolam kun tiltenkt sedasjon i intensivbehandling.
+Barn under 6 måneder er spesielt sårbare for luftveisobstruksjon og hypoventilasjon, derfor må titrering
+skje trinnvis til klinisk effekt, og nøye overvåkning av respirasjonsfrekvens og oksygenmetning er viktig
+(se også pkt. «Premature nyfødte» over).
+
+Samtidig bruk av alkohol/CNS-hemmende midler:
+Samtidig bruk av midazolam og alkohol og/eller CNS-hemmende midler bør unngås. Slik samtidig bruk
+kan potensere den kliniske effekten av midazolam, muligens inkludert alvorlig sedasjon som kan føre til
+koma eller død, eller klinisk relevant respirasjondepresjon (se pkt. 4.5).
+
+Anamnese med alkohol- eller legemiddelmisbruk:
+Midazolam, som andre benzodiazepiner, bør unngås hos pasienter med bakgrunn som alkohol- eller
+stoffmisbrukere.
+
+Risiko ved samtidig bruk av opioider:
+Samtidig bruk av Midazolam og opioider kan medføre sedasjon, respirasjonsdepresjon, koma og
+dødsfall. På grunn av disse risikofaktorene, bør samtidig foreskrivning av sedativer, som for eksempel
+benzodiazepiner eller lignende legemidler, som midazolam, og opioider være forbeholdt pasienter der
+andre behandlingsalternativer ikke er mulig. Dersom det tas en beslutning om å forskrive midazolam
+samtidig med opioider, bør den laveste effektive dosen brukes, og behandlingsvarigheten bør være så
+kort som mulig (se også generell doseanbefaling i pkt. 4.2).
+Pasientene må overvåkes nøye for tegn og symptomer på respirasjondepresjon og sedasjon. I denne
+forbindelse anbefales det sterkt å informere pasienter og deres omsorgspersoner (der det er aktuelt) om å
+være oppmerksom på disse symptomene (se pkt. 4.5).
+
+Utskrivningskriterier:
+Etter å ha fått midazolam, skal pasientene utskrives fra sykehus eller klinikken bare når anbefalt av
+behandlende lege, og bare hvis de er i følge med en ledsager. Det anbefales at pasienten ledsages når
+han kommer hjem etter utskrivelsen.
+
+Dette legemidlet inneholder mindre enn 1 mmol natrium (23 mg) i hver ml, og er så godt som
+«natriumfritt».
+
+
+4.5   Interaksjon med andre legemidler og andre former for interaksjon
+
+Farmakokinetiske interaksjoner
+Midazolam metaboliseres av CYP3A4 og CYP3A5.
+
+CYP3A-hemmere og -induktorer har potensiale til henholdsvis å øke og redusere midazolams
+plasmakonsentrasjon og dets effekter, og dermed kreve tilsvarende dosejusteringer.
+
+Farmakokinetiske interaksjoner med stoffer som hemmer eller induserer CYP3A4 er mer uttalt ved oral
+administrasjon enn ved i.v. administrasjon av midazolam, særlig siden CYP3A4 også finnes i øvre
+gastrointestinaltraktus. Dette er fordi både systemisk clearance og tilgjengelighet vil endres ved oral
+administrasjon, mens for parenteral administrasjon vil kun endringen i systemisk clearance ha
+påvirkning.

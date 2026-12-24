@@ -1,0 +1,57 @@
+4.2   Dosering og administrasjonsmåte
+
+      Standard dosering
+
+      Midazolam er et potent sedativt legemiddel som krever dosetitrering og sakte administrering.
+      Titrering er sterkt anbefalt for på en sikker måte å oppnå ønsket sedasjonsnivå i henhold til klinisk
+      behov, fysisk status, alder og annen samtidig medisinering. Hos voksne over 60 år, svekkede eller
+      kronisk syke pasienter og pediatriske pasienter bør dosen innstilles med forsiktighet, og det bør tas
+      hensyn til risikofaktorer relatert til hver enkelt pasient.
+
+      Standard doseringer er angitt i tabellen nedenfor. Ytterligere detaljer er angitt i teksten etter tabellen.
+
+      Tabell 1: Standard dosering
+
+       Indikasjon              Voksne <60 år                Voksne ≥60 år / svake       Barn
+                                                            eller kronisk syke
+       Sedasjon med            intravenøst                  intravenøst                 intravenøst hos
+       opprettholdt            Initialdose: 2 – 2,5 mg      Initialdose: 0,5 – 1 mg     pasienter
+       bevissthet              Titreringsdose: 1 mg         Titreringsdose:             6 måneder – 5 år
+                               Totaldose: 3,5 – 7,5 mg      0,5 – 1 mg                  Initialdose: 0,05 –
+                                                            Totaldose: <3,5 mg          0,1 mg/kg
+                                                                                        Totaldose: <6 mg
+                                                                                        intravenøst hos
+                                                                                        pasienter
+                                                                                        6 – 12 år
+                                                                                        Initialdose: 0,025 –
+                                                                                        0,05 mg/kg
+                                                                                        Totaldose: <10 mg
+                                                                                        rektalt hos pasienter
+                                                                                        >6 måneder
+                                                                                        0,3 – 0,5 mg/kg
+                                                                                        intramuskulært hos
+                                                                                        pasienter 1 – 15 år
+                                                                                        0,05 – 0,15 mg/kg
+       Premedikasjon før       intravenøst                  intravenøst                 rektalt hos pasienter
+       anestesi                1 – 2 mg, gjentas            Initialdose: 0,5 mg         >6 måneder
+                               intramuskulært               Langsom opptitrering        0,3 – 0,5 mg/kg
+                               0,07 – 0,1 mg/kg             etter behov                 intramuskulært hos
+                                                            intramuskulært              pasienter 1 – 15 år
+                                                            0,025 – 0,05 mg/kg          0,08 – 0,2 mg/kg
+
+       Innledning av           intravenøst                intravenøst
+       anestesi                0,15 – 0,2 mg/kg           0,05 – 0,15 mg/kg
+                               (0,3 – 0,35 mg/kg uten     (0,15 – 0,3 mg/kg uten
+                               premedikasjon)             premedikasjon)
+       Sedativ komponent       intravenøst                intravenøst
+       ved kombinasjons-       Intermitterende doser på lavere doser enn
+       anestesi                0,03 – 0,1 mg/kg eller     anbefalt til voksne
+                               kontinuerlig infusjon      <60 år
+                               med 0,03 –
+                               0,1 mg/kg/time
+       Sedasjon på             intravenøst                                              intravenøst hos nyfødte
+       intensivavdelinger      Oppstartsdose: 0,03 – 0,3 mg/kg med                      barn
+                               doseøkninger på 1 – 2,5 mg                               ≤32 svangerskapsuke
+                               Vedlikeholdsdose: 0,03 – 0,2 mg/kg/time                  0,03 mg/kg/time
+                                                                                        intravenøst hos nyfødte
+                                                       2

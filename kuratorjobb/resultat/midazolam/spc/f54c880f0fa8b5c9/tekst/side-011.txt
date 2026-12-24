@@ -1,0 +1,54 @@
+    •   Klaritromycin økte plasmakonsentrasjonene for midazolam med opptil 2,5 ganger, assosiert
+        med en økning i terminal halveringstid med 1,5-2 ganger.
+    Tilleggsinformasjon for oralt midazolam.
+    • Roksitromycin: Mens det ikke finnes tilgjengelige data vedrørende roksitromycin og
+        intravenøsmidazolam, indikerer den svake effekten på terminal halveringstid av oralt
+        midazolam i tablettform, en økning på 30 %, at effekten av roksitromycin ved intravenøs
+        midazolam kan være ubetydelig.
+
+HIV- proteasehemmere
+    • Sakinavir og andre HIV-proteasehemmere: Samtidig administrasjon med proteasehemmere kan
+        forårsake en stor økning i konsentrasjonen av midazolam. Ved samtidig administrasjon med
+        ritonavir- booster lopinavir, økte plasmakonsentrasjonene av intravenøs midazolam 5,4 ganger,
+        assosiert med en liknende økning i terminal halveringstid. Dersom parenteral midazolam
+        administreres samtidig med HIV-proteasehemmere, bør behandlingsrammen følge beskrivelsen
+        i avsnittet over, antifungale legemidler i azol-gruppen, for ketokonazol.
+Tilleggsinformasjon for oralt midazolam.
+Basert på data for andre CYP3A4-hemmere, ventes plasmakonsentrasjonene for midazolam å være
+vesentlig høyere når midazolam gis oralt. Proteasehemmere bør derfor ikke administreres samtidig
+med oralt administrert midazolam.
+
+Kalsiumkanalblokkere
+    • Diltiazem: En enkeltdose diltiazem økte plasmakonsentrasjonene av intravenøs midazolam med
+        ca. 25 % og terminal halveringstid ble forlenget med 43 %.
+Tilleggsinformasjon for oralt midazolam.
+    • Verapamil/diltiazem økte plasmakonsentrasjonene av oralt midazolam, henholdsvis 3- og 4
+        ganger. Terminal halveringstid for midazolam ble økt med henholdsvis 41 % og 49 %.
+
+Ulike legemidler/urter
+    • Atorvastatin viste en 1,4 gangers økning i plasmakonsentrasjonene for intravenøst midazolam,
+        sammenlignet med kontrollgruppe.
+Tilleggsinformasjon for oralt midazolam.
+    • Nefazodon økte plasmakonsentrasjonene av oralt midazolam 4,6 ganger, med en økning i
+        terminal halveringstid med 1,6 ganger.
+    • Aprepitant, avhengig av dosering, økte plasmakonsentrasjonene av oralt midazolam 3,3
+        ganger etter dosering 80 mg/dag, assosiert med en økning i terminal halveringstid med ca. 2
+        ganger.
+
+Legemidler som induserer CYP3A
+    • Rifampicin reduserte plasmakonsentrasjonene av intravenøst midazolam med ca. 60 % etter 7
+        dager med rifampicin 600 mg en gang daglig. Terminal halveringstid ble redusert med ca.
+        50-60 %.
+Tilleggsinformasjon for oralt midazolam.
+    • Rifampicin reduserte plasmakonsentrasjonene av oralt midazolam med 96 % hos friske personer
+        og dets psykomotoriske effekt var så godt som tapt.
+    • Karbamazepin/fenytoin: Gjentatt dosering av karbamazepin eller fenytoin resulterte i en
+        reduksjon i plasmakonsentrasjonene av oralt midazolam med opptil 90 % og en avkortning av
+        terminal halveringstid med 60 %.
+    • Efavirenz: En 5-doblet økning i forholdsmessig del av CYP3A4-genererte metabolitten α-
+      hydroksymidazolam til midazolam, noe som bekrefter den CYP3A4- induserende effekten.
+
+Urter og mat
+Johannesurt (Hypericum perforatum) reduserte plasmakonsentrasjonene av midazolam med ca.
+20-40 %, assosiert med en reduksjon i terminal halveringstid med ca. 15-17 %. Den CYP3A4-
+induserende effekten kan variere, avhengig av det spesifikke johannesurt-ekstraktet.

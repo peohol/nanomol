@@ -1,0 +1,57 @@
+Farmakokinetikk i spesielle populasjoner
+
+Eldre
+Hos voksne over 60 år kan eliminasjonshalveringstiden være opptil fire ganger lengre.
+
+Barn
+Eliminasjonshalveringstiden etter i.v. administrasjon er kortere hos barn på 3–10 år (1–1,5 timer)
+sammenlignet med den hos voksne. Forskjellen er konsekvent med økt metabolsk clearance hos barn.
+
+Nyfødte
+Hos nyfødte er eliminasjonshalveringstiden i gjennomsnitt 6–12 timer, sannsynligvis grunnet umoden
+lever, og clearance er redusert (se pkt. 4.4). Nyfødte med asfyksirelatert nedsatt lever- og nyrefunksjon
+har risiko for å generere uventet høye serumkonsentrasjoner av midazolam grunnet en signifikant
+redusert og variabel clearance (se pkt. 4.4).
+
+Overvektige pasienter
+Gjennomsnittlig halveringstid er høyere hos overvektige enn hos ikke-overvektige pasienter (5,9
+kontra 2,3 timer). Dette skyldes en økning i distribusjonsvolum på ca. 50 %, korrigert for total
+kroppsvekt. Clearance er ikke signifikant forskjellig hos overvektige og ikke-overvektige pasienter.
+
+Pasienter med nedsatt leverfunksjon
+Clearance hos pasienter med cirrhose kan være redusert, og eliminasjonshalveringstiden kan være
+lengre sammenlignet med den hos friske frivillige (se pkt. 4.4).
+
+Pasienter med nedsatt nyrefunksjon
+Farmakokinetikken til ubundet midazolam er ikke endret hos pasienter med alvorlig nedsatt
+nyrefunksjon. Den farmakologisk milde aktive hovedmetabolitten til midazolam, 1’-hydroksy-
+midazolamglukuronid, som utskilles via nyrene, akkumuleres hos pasienter med alvorlig nedsatt
+nyrefunksjon. Denne akkumulasjonen gir en langvarig sedasjon. Midazolam skal derfor administreres
+forsiktig og titreres til den ønskede effekten (se pkt. 4.4).
+
+Kritisk syke pasienter
+Eliminasjonshalveringstiden til midazolam er opptil seks timer lengre hos kritisk syke pasienter.
+
+Pasienter med hjertesinsuffisiens
+Eliminasjonshalveringstiden er lengre hos pasienter med kongestiv hjertesvikt sammenlignet med den
+hos friske personer (se pkt. 4.4).
+
+5.3   Prekliniske sikkerhetsdata
+
+Det finnes ingen prekliniske data som er relevante for forskriveren, utover det som allerede er
+inkludert i andre punkter i preparatomtalen.
+
+
+6.    FARMASØYTISKE OPPLYSNINGER
+
+6.1   Hjelpestoffer
+
+Natriumklorid
+Saltsyre, konsentrert (til løsemiddel og pH-justering)
+Natriumhydroksid (til pH-justering)
+Vann til injeksjonsvæsker
+
+
+
+
+                                                    14

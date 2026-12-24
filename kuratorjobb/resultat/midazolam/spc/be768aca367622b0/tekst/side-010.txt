@@ -1,0 +1,58 @@
+      Midazolam B. Braun 1 mg/ml anses å ha et høyt innhold av natrium. Dette må spesielt tas i
+      betraktning hos personer som går på en saltfattig diett.
+
+4.5   Interaksjon med andre legemidler og andre former for interaksjon
+
+      Midazolam metaboliseres via cytokrom P450 3A4-enzymene (CYP3A4 og CYP3A5). Hemmere og
+      indusere av CYP3A4 har potensiale til å henholdsvis øke og redusere plasmakonsentrasjonene, og
+      dermed effektene av midazolam, noe som krever dosejustering i henhold til dette.
+
+      Farmakokinetiske interaksjoner med CYP3A4-hemmere og -indusere er mer uttalt ved peroral enn
+      ved intravenøs administrering av midazolam, spesielt siden CYP3A4 også finnes i øvre
+      gastrointestinaltraktus. Dette er fordi både systemisk clearance og tilgjengelighet vil bli endret ved
+      peroral administrering, mens ved parenteral administrering blir kun systemisk clearance påvirket.
+      Etter en intravenøs enkeltdose med midazolam vil påvirkningen på maksimal klinisk effekt grunnet
+      CYP3A4-hemming være liten, mens varigheten av effekt kan være forlenget. Etter langvarig
+      dosering med midazolam kan imidlertid både styrke og varighet av effekt være økt dersom CYP3A4
+      hemmes.
+
+      Det er ingen tilgjengelige studier av hvordan CYP3A4-modulering påvirker farmakokinetikken til
+      midazolam etter rektal eller intramuskulær administrering. Det forventes at disse interaksjonene vil
+      være mindre uttalte ved rektal enn ved peroral administrering fordi gastrointestinaltraktus unngås,
+      mens etter intramuskulær administrering bør effektene av CYP3A4-modulering ikke være signifikant
+      forskjellig fra det som ses ved intravenøs administrering av midazolam.
+
+      Det anbefales derfor at klinisk effekt og vitale tegn overvåkes nøye under bruk av midazolam. Det
+      bør tas i betraktning at interaksjonene kan bli mer uttalt og forlenget etter samtidig administrering av
+      en CYP3A4-hemmer, også etter en enkeltdose. Det bør tas i betraktning at administrering av
+      midazolam i høye doser eller som infusjon over lang tid til pasienter som får sterke CYP3A4-
+      hemmere, kan resultere i langvarig hypnotisk virkning, forsinket tilfriskning og
+      respirasjonsdepresjon, og dosejustering kan være nødvendig.
+
+      Med hensyn til induksjon bør det tas i betraktning at induksjonsprosessen vil pågå i flere dager før
+      maksimal virkning oppnås og også flere dager før virkningen/effekten forsvinner/går tilbake. I
+      motsetning til behandling med en induser over flere dager, forventes korttidsbehandling å resultere i
+      mindre tydelige legemiddelinteraksjoner med midazolam. For sterke indusere kan imidlertid ikke en
+      relevant induksjon utelukkes, selv etter korttidsbehandling.
+
+      Det er ikke kjent at midazolam endrer farmakokinetikken til andre legemidler.
+
+      Tabell 2: Interaksjoner mellom midazolam og legemidler som hemmer CYP3A
+
+       Legemiddel                                Interaksjoner med intravenøst midazolama
+
+       Antimykotika av azoltypenb
+
+       Ketokonazol, vorikonazol                  Ketokonazol og vorikonazol økte plasmakonsentrasjonene
+                                                 av intravenøst midazolam henholdsvis 5 ganger og
+                                                 3-4 ganger, mens den terminale halveringstiden økte ca.
+                                                 3 ganger. Dersom parenteral midazolam administreres
+                                                 samtidig med disse sterke CYP3A-hemmerene bør det
+                                                 gjøres på en intensivavdeling eller under tilsvarende forhold
+                                                 for å sikre nøye klinisk overvåking og egnet medisinsk
+                                                 håndtering, i tilfelle respirasjonsdepresjon og/eller forlenget
+                                                 sedasjon. Tidsforskjøvet dosering og dosejustering bør
+                                                 vurderes, spesielt hvis mer enn en enkeltdose intravenøst
+                                                 midazolam administreres. Samme anbefaling kan også
+                                                 gjelde for andre antimykotika av azoltypen, siden økt
+                                                     10

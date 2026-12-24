@@ -1,0 +1,57 @@
+Etter en enkelt dose i.v. midazolam, vil virkningen på maksimal klinisk effekt på grunn av hemming av
+CYP3A4 være mindre, mens varigheten av effekten kan være langvarig. Ved langvarig dosering av
+midazolam, vil imidlertid både styrke og varighet av effekt økes dersom CYP3A4 hemmes.
+Det er ingen tilgjengelige studier av CYP3A4-modulering på farmakokinetikken til midazolam etter
+rektal og intramuskulær administrasjon. Det forventes at disse interaksjonene vil være mindre uttalt for
+endetarmen enn for den orale ruten fordi mage-tarmkanalen er forbikoblet mens effekten av CYP3A4-
+modulering etter intravenøs administrasjon ikke bør være signifikant forskjellig fra det somer sett med
+intravenøs administrasjon av midazolam.
+
+Når det administreres sammen med en CYP3A4-hemmer, kan de kliniske effektene av midazolam være
+sterkere og også vare lenger, og en lavere dose kan være nødvendig. Det anbefales derfor at klinisk
+virkning og vitale tegn overvåkes nøye under bruk av midazolam og at det tas i betraktning at
+virkningen kan være kraftigere og vare lenger etter samtidig administrasjon av en CYP3A4-hemmer,
+selv om de bare gis en gang. Spesielt administrering av høye doser eller langvarig infusjon av
+midazolam til pasienter som får sterke CYP3A4-hemmere, f.eks. under intensivbehandling, kan
+resultere i langvarige hypnotiske virkninger, forsinket gjenoppretting og respirasjonsdepresjon, og kan
+derfor kreve dosejusteringer. Effekten av midazolam kan være svakere og vare kortere når det
+administreres sammen med en CYP3A-induktor, og en høyere dose kan være nødvendig.
+
+Når det gjelder induksjon, bør det tas i betraktning at den induserende prosessen trenger flere dager for å
+oppnå maksimal effekt, og også flere dager for å forsvinne. I motsetning til behandling i flere dager med
+en induktor, forventes kortvarig behandling å gi mindre åpenbar DDI med midazolam. Imidlertid kan
+relevant induksjon ikke utelukkes selv etter kortvarig behandling, for sterke induktorer.
+
+Det er ikke kjent at midazolam endrer farmakokinetikken til andre legemidler.
+
+Legemidler som hemmer CYP3A:
+Azol-fungicider
+•     Ketokonazol øker plasmakonsentrasjonen av intravenøs midazolam fem ganger, mens den
+      terminale halveringstiden øker med omtrent tre ganger. Dersom parenteral midazolam gis
+      samtidig med den sterke CYP3A-hemmeren ketokonazol, bør det gjøres på intensivavdeling eller
+      tilsvarende som sikrer nøye klinisk overvåkning og korrekt medisinsk behandling i tilfelle
+      respirasjonsdepresjon og/eller langvarig sedasjon. Trinnvis dosering og dosejustering bør
+      vurderes, særlig dersom mer enn en enkelt dose av midazolam gis. De samme anbefalingene kan
+      også gjelde for andre azol-fungicider (se under), siden økt sedativ effekt av intravenøs
+      midazolam, om enn i mindre grad, er rapportert.
+•     Vorikonazol øker eksponeringen (plasmakonsentrasjonen) for intravenøs midazolam tre ganger,
+      mens eliminasjonshalveringstiden øker med omtrent tre ganger.
+•     Både flukonazol og itrakonazol øker plasmakonsentrasjonen av intravenøs midazolam 2–3
+      ganger, i tillegg til en økning av terminal halveringstiden med 2,4 ganger for itrakonazol og 1,5
+      ganger for flukonazol.
+•     Posakonazol øker plasmakonsentrasjonen av intravenøs midazolam til det dobbelte.
+•     Det bør tas i betraktning at hvis midazolam gis oralt, vil eksponeringen bli drastisk mye høyere
+      enn det som er nevnt over, særlig for ketokonazol, itrakonazol og vorikonazol.
+
+Midazolam-ampuller/-glass er ikke indisert for oral administrering.
+
+Makrolidantibiotika
+• Erytromycin forårsaket en økning av plasmakonsentrasjonen for intravenøs midazolam med omtrent
+1,6–2 ganger, sammen med en økning av terminale halveringstiden for midazolam 1,5–1,8 ganger.
+• Klaritromycin økte plasmakonsentrasjonen av midazolam med opptil 2,5 ganger forbundet med en
+økning i halveringstiden på 1,5–2 ganger.
+
+Ytterligere informasjon om oral midazolam
+•      Telitromycin økte plasmanivåene av oral midazolam med 6 ganger.
+•      Roksitromycin: Det finnes ingen tilgjengelig informasjon om roksitromycin sammen med
+       intravenøs midazolam, men den svake effekten på terminal halveringstid for orale midazolam-

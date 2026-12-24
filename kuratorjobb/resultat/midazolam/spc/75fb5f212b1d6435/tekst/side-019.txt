@@ -1,0 +1,58 @@
+      Mindre enn 1 % av dosen gjenfinnes i urinen som uendret legemiddel.
+
+      Når midazolam gis som intravenøs infusjon, er eliminasjonskinetikken ikke forskjellig fra kinetikken
+      etter en bolusinjeksjon. Gjentatt administrering av midazolam induserer ikke
+      legemiddelmetaboliserende enzymer.
+
+      Farmakokinetikk hos spesielle populasjoner
+
+      Eldre
+      Hos voksne over 60 år kan halveringstiden være forlenget opptil fire ganger.
+
+      Barn
+      Rektal absorpsjonshastighet hos barn er tilsvarende som hos voksne, men biotilgjengeligheten er
+      lavere (5-18 %). Eliminasjonshalveringstiden etter intravenøs og rektal administrering er kortere hos
+      barn i alderen 3-10 år (1-1,5 timer) sammenlignet med voksne. Forskjellen samsvarer med økt
+      metabolsk clearance hos barn.
+
+      Nyfødte
+      Hos nyfødte er eliminasjonshalveringstiden i gjennomsnitt 12 timer, sannsynligvis på grunn av
+      umoden lever, og clearance er redusert (se pkt. 4.4). Nyfødte med asfyksirelatert nedsatt lever- og
+      nyrefunksjon har risiko for å få uventede høye midazolamkonsentrasjoner i serum på grunn av
+      signifikant redusert og variabel clearance.
+
+      Overvektige
+      Gjennomsnittlig halveringstid er lengre hos overvektige pasienter enn hos pasienter som ikke er
+      overvektige (5,9 versus 2,3 timer). Dette skyldes en økning på ca. 50 % i distribusjonsvolumet,
+      justert for total kroppsvekt. Clearance er ikke signifikant ulik hos overvektige og ikke-overvektige
+      pasienter.
+
+      Pasienter med nedsatt leverfunksjon
+      Clearance hos cirrhotiske pasienter kan være redusert, og eliminasjonen kan være lengre,
+      sammenlignet med friske frivillige (se pkt. 4.4).
+
+      Pasienter med nedsatt nyrefunksjon
+      Farmakokinetikken for ubundet midazolam er ikke endret hos pasienter med alvorlig nedsatt
+      nyrefunksjon. Den svakt farmakologisk aktive hovedmetabolitten av midazolam,
+      1’-hydroksymidazolamglukuronid, som utskilles via nyrene, akkumuleres hos pasienter med alvorlig
+      nedsatt nyrefunksjon. Denne akkumuleringen kan føre til forlenget sedasjon. Midazolam bør derfor
+      administreres med forsiktighet og titreres til ønsket effekt (se pkt. 4.4).
+
+      Alvorlig syke pasienter
+      Halveringstiden for midazolam forlenges opptil seks ganger hos alvorlig syke pasienter.
+
+      Pasienter med hjerteinsuffisiens
+      Halveringstiden er lengre hos pasienter med kongestiv hjertesvikt sammenlignet med friske personer
+      (se pkt. 4.4).
+
+5.3   Prekliniske sikkerhetsdata
+
+      Prekliniske data indikerer ingen spesiell fare for mennesker basert på konvensjonelle studier av
+      sikkerhetsfarmakologi, toksisitetstester ved gjentatt dosering, gentoksisitet, karsinogenisitet eller
+      reproduksjons- og utviklingstoksisitet.
+
+      Studier i neonatale mus tyder på at midazolam kan utløse apoptotisk nevrodegenerasjon i
+      musehjerner under utvikling, spesielt ved kombinasjon med andre anestetika. Disse effektene har
+      imidlertid ikke blitt reprodusert hos mennesker og dosen brukt hos mus var høyere enn anbefalt dose
+      av midazolam i den neonatale populasjonen.
+                                                     19

@@ -1,0 +1,59 @@
+•     Erytromycin resulterte i en økning i plasmakonsentrasjonen av intravenøs midazolam med ca.
+      1,6–2 ganger assosiert med en økning av den terminale halveringstiden til midazolam med 1,5–
+      1,8 ganger.
+•     Erytromycin økte plasmakonsentrasjonen av midazolam med opptil 2,5 ganger assosiert med en
+      økning av den terminale halveringstiden med 1,5–2 ganger.
+
+Intravenøs anestesi
+•     Disposisjon av intravenøs midazolam endret seg ved intravenøs propofol (AUC og halveringstid
+      økte med 1,6 ganger).
+
+Proteasehemmere
+•     Sakinavir og andre hiv-proteasehemmere: samtidig administrasjon med proteasehemmere kan
+      forårsake en stor økning i konsentrasjonen av midazolam. Ved samtidig administrering med
+      ritonavir-forsterket lopinavir økte plasmakonsentrasjonen av intravenøs midazolam med 5,4
+      ganger, assosiert med en tilsvarende økning i terminal halveringstid. Hvis parenteralt
+      midazolam administreres samtidig med hiv-proteasehemmere, skal behandlingsoppsettet følge
+      beskrivelsen i avsnittet ovenfor for azol-antifungale midler, ketokonazol.
+•     HCV-proteasehemmere: boceprevir og telaprevir reduserer clearance av midazolam. Denne
+      effekten resulterte i en 3,4 ganger økning av midazolam AUC etter i.v. administrering og
+      forlenget eliminasjonshalveringstiden 4 ganger.
+
+Kalsiumkanalblokkere
+•     Diltiazem: En enkeltdose diltiazem til pasienter som har gjennomgått en koronar bypass-
+      transplantasjon økte plasmakonsentrasjonen av intravenøs midazolam med ca. 25 % og den
+      terminale halveringstiden ble forlenget med 43 %.
+
+Forskjellige legemidler
+•     Atorvastatin viste en økning i plasmakonsentrasjoner på 1,4 ganger intravenøs midazolam
+      sammenlignet med kontrollgruppen.
+•     Intravenøs fentanyl er en svak hemmer for eliminasjon av midazolam: AUC og halveringstiden
+      for intravenøs midazolam ble økt med 1,5 ganger i nærvær av fentanyl.
+
+Legemidler som induserer CYP3A
+•    Rifampicin reduserte plasmakonsentrasjonen av intravenøs midazolam med ca. 60 % etter 7
+     dager med rifampicin 600 mg en gang daglig. Den terminale halveringstiden ble redusert med
+     ca. 50–60 %.
+•    Ticagrelor er en svak CYP3A-hemmer og har kun små effekter på intravenøst administrert
+     midazolam (-12 %) og 4-hydroksymidazolam (-23 %)
+
+Urter og mat
+•     Johannesurt reduserte plasmakonsentrasjonen av midazolam med ca. 20-40 % assosiert med en
+      reduksjon i terminal halveringstid på ca. 15–17%. Avhengig av det spesifikke ekstraktet fra
+      johannesurt, kan den CYP3A4-induserende effekten variere.
+
+Proteinbindingsforskyvning
+•     En økt konsentrasjon av fritt midazolam kan være et resultat av proteinbindingsforskyvning ved
+      bruk av valproinsyre. Klinisk relevans er ikke kjent.
+
+Farmakodynamiske legemiddelinteraksjoner
+Samtidig administrering av midazolam med andre sedativer/hypnotiske midler og CNS-dempende
+midler, inkludert alkohol, vil sannsynligvis føre til økt sedasjon og respirasjonsdepresjon.
+Eksempler inkluderer opiatderivater (enten de brukes som analgetika, hostestillende eller
+substitusjonsbehandlinger), antipsykotika, andre benzodiazepiner brukt som angstdempende eller
+hypnotika, barbiturater, propofol, ketamin, etomidat; sedative antidepressiva, eldre H1-antihistaminer
+og sentralt virkende antihypertensiva.
+
+
+
+                                                  7

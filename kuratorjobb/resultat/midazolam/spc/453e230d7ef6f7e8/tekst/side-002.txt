@@ -1,0 +1,59 @@
+  Mer informasjon er oppgitt etter tabellen.
+
+Indikasjon        Voksne <60 år                Voksne ≥60 år /           Barn (≥ 12 år)
+                                               svekkede eller kronisk
+                                               syke
+Bevisst           i.v.                         i.v                       i.v
+sedasjon          Initialdose: 2–2,5 mg        Initialdose: 0,5–1 mg     samme som voksne
+                  Titreringsdoser: 1 mg        Titreringsdoser: 0,5–
+                  Totaldose: 3,5–7,5 mg        1 mg                      i.m.
+                                               Totaldose: <3,5 mg        0,05–0,15 mg/kg
+Anestesi-         i.v.                         i.v.                      i.m.
+premedisinering   1–2 mg gjentatt              Initialdose: 0,5 mg       0,07–0,1 mg/kg
+                                               Langsom opptitrering
+                  i.m.0,07–0,1 mg/kg           etter behov
+
+                                               i.m. 0,025–0,05 mg/kg
+Anestesi-        i.v.                          i.v.
+induksjon        0,15–0,2 mg/kg                0,05–0,15 mg/kg
+                 (0,3–0,35 uten                (0,15–0,3 uten
+                 premedisinering)              premedisinering)
+Sedativ          i.v. intermitterende          i.v. lavere doser enn
+komponent i      doser på 0,03–                anbefalt for voksne
+kombinert        0,1 mg/kg eller               <60 år
+anestesi         kontinuerlig infusjon
+                 på 0,03–
+                 0,1 mg/kg/time
+Sedasjon på      i.v.                                                    i.v.
+intensivavdeling Metningsdose: 0,03–0,3 mg/kg med påfølgende             Metningsdose: 0,05–0,2 mg/kg
+                 doser på 1–2,5 mg                                       Vedlikeholdsdose: 0,03–
+                 Vedlikeholdsdose: 0,03–0,2 mg/kg/time                   0,12 mg/kg/time
+
+
+  Dosering ved bevisst sedasjon
+  For bevisst sedasjon før diagnostisk eller kirurgisk intervensjon administreres midazolam intravenøst.
+  Dosen skal individualiseres og titreres, og skal ikke administreres som en rask eller enkel
+  bolusinjeksjon. Starten av sedasjon kan variere individuelt avhengig av pasientens fysiske tilstand og
+  de detaljerte omstendighetene rundt doseringen (f.eks. administrasjonshastighet, dosemengde). Ved
+  behov kan etterfølgende doser administreres etter individuelt behov. Virkningen inntreffer ca. 2
+  minutter etter injeksjonen. Maksimum effekt oppnås i løpet av ca. 5 til 10 minutter.
+
+  Voksne:
+  Intravenøs injeksjon av midazolam skal gis langsomt ved en hastighet på ca. 1 mg på 30 sekunder.
+  Hos voksne under 60 år blir initialdosen 2 til 2,5 mg gitt 5 til 10 minutter før starten av prosedyren.
+  Ytterligere doser på 1 mg kan gis etter behov. Gjennomsnittlige totaldoser er vist å være fra 3,5 til
+  7,5 mg. En totaldose på mer enn 5 mg er som regel ikke nødvendig.
+
+  Hos voksne over 60 år, svekkede eller kronisk syke pasienter skal initialdosen reduseres til 0,5–1,0 mg
+  og gis 5–10 minutter før starten av prosedyren. Ytterligere doser på 0,5 til 1 mg kan gis etter behov.
+  Ettersom det kan ta lengre tid å nå maksimum effekt hos disse pasientene, bør ytterligere midazolam
+  titreres svært langsomt og forsiktig. En totaldose på mer enn 3,5 mg er som regel ikke nødvendig.
+
+  Barn (≥ 12 år):
+  Intravenøs administrasjon: Midazolam bør titreres langsomt til den ønskede kliniske effekten oppnås.
+  Initialdosen av midazolam skal administreres i løpet av 2 til 3 minutter. Man må vente ytterligere 2 til
+  5 minutter for å evaluere den sedative effekten fullstendig før en prosedyre startes eller en dose
+  gjentas. Hvis ytterligere sedasjon er nødvendig, skal titrering fortsettes i små trinn til egnet
+  sedasjonsnivå oppnås.
+
+                                                       2

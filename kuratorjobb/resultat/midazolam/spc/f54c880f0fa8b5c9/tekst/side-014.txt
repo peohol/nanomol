@@ -1,0 +1,52 @@
+Ikke kjent                Tretthet, erytem på injeksjonsstedet, smerte på injeksjonsstedet
+                  Skader, forgiftninger og komplikasjoner ved medisinske prosedyrer
+Ikke kjent                Fall, frakturer***
+                                               Sosiale forhold
+Ikke kjent                Angrep*
+
+*særlig etter parenteral administrering
+* Slike paradoksale legemiddelreaksjoner er rapportert særlig hos barn og eldre (se pkt 4.4).
+
+** Anterograd amnesi kan fortsatt finnes på slutten av prosedyren, og i noen tilfeller har langvarig
+hukommelsestap blitt rapportert (se pkt 4.4).
+
+*** Risikoen for fall og frakturer øker hos de som samtidig bruker beroligende midler (inkludert
+alkoholholdige drikker) og hos eldre.
+
+Avhengighet: Bruk av midazolam – selv i terapeutiske doser – kan medføre utvikling av fysisk
+avhengighet. Etter langvarig i.v. administrasjon, kan spesielt brå seponering av legemidlet medføre
+abstinenssymptomer, inklusive abstinenskramper (se pkt. 4.4). Tilfeller av misbruk er blitt rapportert.
+
+Alvorlige kardiorespiratoriske bivirkninger er rapportert. Det er større risiko for livstruende hendelser
+hos voksne over 60 år og hos pasienter med kjent respirasjonsinsuffisiens eller redusert hjertefunksjon,
+spesielt når injeksjonen gis for fort og når det gis høy dosering (se pkt. 4.4).
+
+Melding av mistenkte bivirkninger
+Melding av mistenkte bivirkninger etter godkjenning av legemidlet er viktig. Det gjør det mulig å
+overvåke forholdet mellom nytte og risiko for legemidlet kontinuerlig. Helsepersonell oppfordres til å
+melde enhver mistenkt bivirkning. Dette gjøres via meldeskjema som finnes på nettsiden til Statens
+legemiddelverk: www.legemiddelverket.no/meldeskjema
+
+4.9   Overdosering
+
+Symptomer
+Som andre benzodiazepiner, medfører midazolam vanligvis søvnighet, ataksi, dysartri og nystagmus.
+Overdosering av midazolam er sjelden livstruende dersom legemidlet er tatt alene, men kan medføre
+arefleksi, apné, hypotensjon, kardiorespiratorisk depresjon og i sjeldne tilfeller koma. Koma, dersom
+det oppstår, varer vanligvis kun få timer, men kan forlenges og være syklisk, spesielt hos eldre. Den
+respirasjonshemmende effekten av benzodiazepiner er mer alvorlig hos pasienter med respiratorisk
+sykdom.
+Benzodiazepiner øker effekten av andre legemidler som demper sentralnervesystemet, inkludert
+alkohol.
+
+Behandling
+Overvåking av pasientens vitale tegn. Initier støttebehandling i henhold til pasientens kliniske tilstand.
+Pasienter kan i visse tilfeller ha behov for symptomatisk behandling for kardiorespiratorisk effekt eller
+effekt på sentralnervesystemet. Dersom legemidlet er tatt oralt bør videre absorpsjon forebygges ved
+bruk av egnet metode, f.eks. behandling innen 1-2 timer med medisinsk kull. Dersom medisinsk kull
+brukes til døsige pasienter anbefales det å bruke luftveisbeskyttelse. Maveskylling er ikke anbefalt
+rutinemessig, men kan vurderes etter inntak av flere ulike midler.
+
+Bruk av flumazenil, en benzodiazepin-antagonist, bør vurderes dersom CNS-hemmingen er alvorlig.
+Dette skal kun administreres under nøye overvåkning. Flumazenil har en kort halveringstid (ca. en time),
+derfor vil pasienter som har fått flumazenil kreve nøye monitorering etter at effekten har utgått.

@@ -1,0 +1,59 @@
+      Alvorlige kardiorespiratoriske bivirkninger har forekommet. Livstruende hendelser er mer
+      sannsynlig hos voksne over 60 år og hos de som allerede har respirasjonssvikt eller nedsatt
+      hjertefunksjon, særlig når injeksjonen gis for raskt eller når det gis en høy dose (se pkt. 4.4).
+
+      Melding av mistenkte bivirkninger
+      Melding av mistenkte bivirkninger etter godkjenning av legemidlet er viktig. Det gjør det mulig å
+      overvåke forholdet mellom nytte og risiko for legemidlet kontinuerlig. Helsepersonell oppfordres til
+      å melde enhver mistenkt bivirkning. Dette gjøres via meldeskjema som finnes på nettsiden til Statens
+      legemiddelverk: www.legemiddelverket.no/meldeskjema.
+
+4.9   Overdosering
+
+      Symptomer
+
+      Som for andre benzodiazepiner, er vanlige bivirkninger døsighet, ataksi, dysartri og nystagmus.
+      Overdosering av midazolam er sjelden livstruende dersom legemidlet tas alene, men kan føre til
+      arefleksi, hypotensjon, kardiorespiratorisk depresjon, apné og i sjeldne tilfeller koma. Dersom koma
+      oppstår, varer det vanligvis noen få timer. Effekten kan være forlenget og klinisk signifikant, spesielt
+      hos eldre. Den respirasjonshemmende effekten av benzodiazepiner er langt mer alvorlig hos
+      pasienter med respiratorisk sykdom.
+
+      Benzodiazepiner øker effekten av andre legemidler som demper sentralnervesystemet, inkludert
+      alkohol.
+
+      Behandling
+
+      I de fleste tilfeller kreves det kun overvåking av vitale funksjoner. Ved behandling av overdosering
+      bør det på intensivavdelingen utvises spesiell oppmerksomhet med hensyn til respiratoriske og
+      kardiovaskulære funksjoner. Benzodiazepinantagonisten flumazenil er indisert i tilfeller med alvorlig
+      intoksikasjon ledsaget av koma eller respirasjonsdepresjon. Det har en kort halveringstid, og det
+      kreves derfor overvåking av pasienter som har fått flumazenil etter at effekten har avtatt.
+
+      Det må utvises forsiktighet ved bruk av flumazenil i tilfeller av overdosering med flere legemidler og
+      hos pasienter med epilepsi, som allerede behandles med benzodiazepiner.
+
+      Flumazenil bør ikke brukes til pasienter som behandles med trisykliske antidepressiver, epileptogene
+      legemidler, eller til pasienter med EKG-abnormaliteter (QRS- eller QT-forlengelse).
+
+
+5.    FARMAKOLOGISKE EGENSKAPER
+
+5.1   Farmakodynamiske egenskaper
+
+      Farmakoterapeutisk gruppe: Hypnotika og sedativer, benzodiazepinderivater, ATC-kode: N05CD08
+
+      Midazolam har hypnotiske og sedative egenskaper som karakteriseres ved rask innsettende effekt og
+      kort varighet. Det har også anxiolytiske, antikonvulsive og muskelrelakserende effekter. Midazolam
+      reduserer psykomotorisk funksjon etter enkle og/eller multiple doser, men forårsaker minimale
+      hemodynamiske endringer.
+
+      De sentraltvirkende effektene av benzodiazepiner medieres gjennom økt nevrotransmisjon via
+      GABA ved hemmende synapser. I nærvær av benzodiazepiner får GABA-reseptoren økt affinitet for
+      nevrotransmitteren gjennom positiv allosterisk modulering, noe som gjr økt aktivitet av frigitt GABA
+      på postsynaptisk transmembran kloridionstrøm.
+
+      Kjemisk sett, er midazolam et derivat i imidazobenzodiazepingruppen. Selv om den frie basen er en
+      lipofil forbindelse med lav oppløselighet i vann, gjør basisk nitrogen i posisjon 2 i
+
+                                                      17

@@ -1,0 +1,50 @@
+analgetika. Dosen og intervallet mellom dosene varierer i forhold til pasientens individuelle
+reaksjon.
+
+Til voksne over 60 år, svekkede eller kronisk syke pasienter, vil det være nødvendig med
+lavere vedlikeholdsdose.
+
+Sedasjon på intensivavdeling
+Ønsket sedasjonsnivå oppnås med trinnvis titrering av midazolam, etterfulgt av enten
+kontinuerlig infusjon eller intermitterende bolusdoser etter behov, klinisk status, alder og
+annen medisinering (se pkt. 4.5).
+
+Voksne
+
+Intravenøs initialdose: 0,03-0,3 mg/kg bør gis langsomt og trinnvis. Hvert trinn på 1-2,5 mg
+bør injiseres over 20-30 sekunder, og det bør gå 2 minutter mellom hver dose. Til pasienter
+med hypovolemi, vasokonstriksjon eller hypotermi, bør initialdosen reduseres eller utelates.
+
+Når midazolam gis sammen med potente analgetika, bør sistnevnte gis først slik at den
+sedative effekten av midazolam trygt kan titreres på toppen av eventuell sedasjon som er
+forårsaket av analgetika.
+
+Intravenøs vedlikeholdsdose: dosen kan variere fra 0,03-0,2 mg/kg/time. Til pasienter med
+hypovolemi, vasokonstriksjon eller hypotermi bør vedlikeholdsdosen reduseres.
+Sedasjonsnivået bør vurderes regelmessig. Ved sedasjon over lang tid, kan toleranse utvikles
+og det kan være nødvendig å øke dosen.
+
+Nyfødte og barn opptil 6 måneder:
+Midazolam bør gis som kontinuerlig i.v. infusjon. Start med 0,03 mg/kg/time (0,5 μg/kg/min)
+til nyfødte født før 32. svangerskapsuke, eller 0,06 mg/kg/time (1 μg/kg/min) til nyfødte født
+etter 32. svangerskapsuke og barn opptil 6 måneder.
+
+Intravenøse initialdoser anbefales ikke til premature spedbarn, nyfødte og barn opptil 6
+måneder. I stedet kan infusjonen løpe fortere i de første timene for å etablere terapeutisk
+plasmakonsentrasjon. Infusjonshastigheten bør vurderes regelmessig og nøye, særlig etter de
+første 24 timene, slik at lavest mulig effektiv dose administreres og reduserer potensialet for
+akkumulasjon av legemiddel.
+
+Nøye overvåkning av respirasjonsfrekvens og oksygenmetning er nødvendig.
+
+Barn over 6 måneder
+Til intuberte og ventilerte barn, bør det gis en initialdose på 0,05-0,2 mg/kg i.v., langsomt
+over minst 2-3 minutter for å oppnå ønsket klinisk effekt. Midazolam bør ikke administreres
+raskt intravenøst. Initialdosen følges opp av kontinuerlig i.v. infusjon ved 0,06-0,12
+mg/kg/time (1 til 2 μg/kg/min). Infusjonshastigheten kan økes eller minskes (vanligvis med
+25 % av starthastigheten eller senere infusjonshastighet) etter behov, eller supplerende i.v.
+doser av midazolam kan gis for å øke eller opprettholde ønsket effekt.
+Når det startes infusjon med midazolam til hemodynamisk ustabile pasienter, bør den vanlige
+initialdosen titreres trinnvis og pasienten må overvåkes for hemodynamisk ustabilitet, for
+eksempel hypotensjon. Disse pasientene er også utsatt for den respirasjonsdempende effekten
+av midazolam og krever nøye overvåkning av respirasjonsfrekvens og oksygenmetning.

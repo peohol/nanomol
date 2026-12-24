@@ -1,0 +1,46 @@
+bruke maskiner før de er helt restituert. Legen skal avgjøre når disse aktiviteter kan gjenopptas. Det
+anbefales at pasientene har en ledsager når de skal hjem etter avsluttet behandling.
+
+4.8   Bivirkninger
+
+Følgende bivirkninger er rapportert, når midazolam injiseres:
+
+Frekvenskategorier er som følger:
+Svært vanlige (≥1/10)
+Vanlige (≥1/100 til <1/10)
+Mindre vanlige (≥1/1000 til <1/100)
+Sjeldne (≥1/10 000 til <1/1000)
+Svært sjeldne (<1/10 000)
+Ikke kjent (kan ikke anslås utifra tilgjengelige data)
+
+
+                                      Forstyrrelser i immunsystemet
+Ikke kjent                Hypersensitivitet, angioødem, anafylaktisk sjokk
+                                           Psykiatriske lidelser
+                          Konfusjonstilstand, eufori, hallusinasjoner
+                          Agitasjon*,fiendtlighet*,raseri*,aggressivitet*,oppspilthet*
+Ikke kjent
+                          Fysisk legemiddelavhengighet og abstinenssyndrom
+                          Misbruk
+                                        Nevrologiske sykdommer
+                          Ufrivillige bevegelser (inkludert toniske/kloniske bevegelser og
+                          muskelskjelving)*, hyperaktivitet*
+                          Sedasjon (langvarig og postoperativ sedasjon), nedsatt oppmerksomhet,
+Ikke kjent                somnolens, hodepine, svimmelhet, ataksi, anterograd amnesi**, med en
+                          varighet som er direkte relatert til administrert dose
+                          Konvulsjoner er rapportert i premature spedbarn og nyfødte
+                          Konvulsjoner etter legemiddelseponering
+                                             Hjertesykdommer
+Ikke kjent                Hjertestans og bradykardi
+                          Kounis syndrom*
+                                              Karsykdommer
+Ikke kjent                Hypotensjon, vasodilatasjon, tromboflebitt, trombose
+                        Sykdommer i respirasjonsorganer, thorax og mediastinum
+
+Ikke kjent                Hypoventilasjon, apné, pustestans, dyspné, laryngospasme, hikke
+
+                                      Gastrointestinale sykdommer
+Ikke kjent                Kvalme, oppkast, forstoppelse, munntørrhet
+                                     Hud- og underhudssykdommer
+Ikke kjent                Utslett, urtikaria, pruritus
+                        Generelle lidelser og reaksjoner på administrasjonsstedet

@@ -1,0 +1,51 @@
+Midazolam, som andre benzodiazepiner, bør unngås hos pasienter med tidligere alkohol- eller
+stoffmisbruk.
+
+Utskrivningskriterier
+Etter å ha fått midazolam, bør pasientene kun utskrives fra sykehuset eller klinikken dersom dette
+anbefales av behandlende lege og de har en ledsager. Det anbefales at pasienten har ledsager når de
+reiser hjem etter utskrivelsen.
+
+Dette legemidlet inneholder mindre enn 1 mmol natrium (23 mg) per dose, dvs. det er praktisk talt
+‘natriumfritt’.
+
+4.5 Interaksjon med andre legemidler og andre former for interaksjon
+
+Farmakokinetiske interaksjoner
+Midazolam metaboliseres av CYP3A4 og CYP3A5.
+
+Midler som hemmer eller induserer CYP3A4, kan potensielt øke eller senke
+plasmakonsentrasjonen og dermed virkningen av midazolam, noe som kan kreve tilsvarende
+dosejustering.
+Farmakokinetiske interaksjoner med stoffer som hemmer eller induserer CYP3A4 er mer
+uttalt ved peroral administrasjon enn ved i.v. administrasjon av midazolam, særlig siden
+CYP3A4 også finnes i øvre gastrointestinaltraktus. Dette er fordi både systemisk clearance og
+tilgjengelighet vil endres ved peroral administrasjon, mens for parenteral administrasjon vil
+kun endringen i systemisk clearance ha påvirkning.
+Etter en enkelt dose i.v. midazolam, vil virkningen på maksimal klinisk effekt på grunn av
+hemming av CYP3A4 være mindre, mens varigheten av effekten kan være langvarig. Ved
+langvarig dosering av midazolam, vil imidlertid både styrke og varighet av effekt økes
+dersom CYP3A4 hemmes.
+
+Det er ingen tilgjengelige studier av hvordan CYP3A4-modulering påvirker
+farmakokinetikken til midazolam etter rektal eller intramuskulær administrasjon. Det
+forventes at disse interaksjonene vil være mindre uttalte ved rektal administrasjon enn ved
+peroral administrasjon, fordi gastrointestinaltraktus unngås, men etter intramuskulær
+administrasjon bør effekten av CYP3A4-modulering ikke være signifikant forskjellig fra det
+som sees ved intravenøs administrasjon av midazolam.
+
+ Når administrert sammen med en CYP3A4-hemmer, kan de kliniske virkningene av
+midazolam være sterkere og mer langvarige, og en lavere dose kan være nødvendig. Merk at
+administrasjon av midazolam i høye doser eller over lang tid til pasienter som får sterke
+CYP3A4-hemmere, f.eks under intensivbehandling, kan resultere i langvarig hypnotisk
+virkning, forsinket tilfriskning og nedsatt respirasjonsfunksjon, og det kan derfor være
+nødvendig med dosejustering. Det anbefales å nøye overvåke de kliniske effektene og vitale
+tegn under bruk av midazolam sammen med en CYP3A4-hemmer. Interaksjoner mellom
+midazolam og legemidler som hemmer CYP3A4 er listet i tabell 2.
+
+Effekten av midazolam kan være svakere og av kortere varighet ved administrering sammen
+med en CYP3A-indusator og en høyere dose kan bli nødvendig. Interaksjoner mellom
+midazolam og legemidler som induserer CYP3A4 er listet i tabell 3.
+
+Det børtas i betraktning at induksjonsprosessen trenger flere dager for å nå maksimal
+virkning og også flere dager for å forsvinne. I motsetning til behandling over flere dager med

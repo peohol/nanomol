@@ -1,18 +1,68 @@
 {
   "versjon": 1,
-  "status": "kjorer",
+  "status": "advarsel",
   "jobb": {
     "gren": "kuratorjobb/midazolam-heroin-20261224",
     "foresporsel_commit": "cf4530c592bd3032bd46d7f20dc1edf0da48c082",
     "foresporsel_sha256": "6bd8b152c23f725f18482026cbcc0a38f1b9b3217b5d749c6fce0a220f48d088",
     "kode_commit": "f3ebc8be69d425e852d328b765ff06fe5ce1b292",
     "kjoring": "https://github.com/peohol/nanomol/actions/runs/51663117922",
-    "startet_kl": "2026-12-24T20:39:23.913Z",
-    "ferdig_kl": null
+    "startet_kl": "2026-12-24T20:39:26.262Z",
+    "ferdig_kl": "2026-12-24T20:40:52.310Z"
   },
-  "foresporsel": null,
+  "foresporsel": {
+    "versjon": 1,
+    "stoffer": [
+      "midazolam",
+      "heroin"
+    ],
+    "oppgaver": [
+      "funksjonstest",
+      "spc"
+    ]
+  },
   "referanse": null,
   "feil": [],
-  "bruker": [],
-  "stoffer": {}
+  "bruker": [
+    {
+      "id": "innlogging",
+      "status": "ok",
+      "melding": "Testbrukeren logget inn som appen gjør."
+    },
+    {
+      "id": "bruker",
+      "status": "ok",
+      "melding": "Testbrukeren er en vanlig innlogget bruker, ikke administrator.",
+      "rpc": "er_admin",
+      "ms": 247
+    }
+  ],
+  "stoffer": {
+    "midazolam": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/midazolam/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/midazolam/spc.json"
+        }
+      }
+    },
+    "heroin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/heroin/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/heroin/spc.json"
+        }
+      }
+    }
+  }
 }

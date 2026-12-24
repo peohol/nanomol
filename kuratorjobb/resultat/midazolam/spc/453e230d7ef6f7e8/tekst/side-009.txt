@@ -1,0 +1,58 @@
+ Tyrosinkinasehemmere er vist å være potente hemmere av CYP3A in vitro (imatinib, lapatinib)
+  eller in vivo (idelalisib). Etter samtidig administrasjon av idelalisib økte oral
+  midazolameksponering gjennomsnittlig 5,4 ganger.
+ NK1-reseptorantagonister (aprepitant, netupiant, kasoprepitant) ga en doseavhengig økning i
+  plasmakonsentrasjonene av oral midazolam på opptil ca. 2,5–3,5 ganger og økte terminal
+  halveringstid med omtrent 1,5–2 ganger.
+ Det ble observert en svak interaksjon med midazolams eliminasjon med samtidige endringer i
+  eksponering (endring i AUC < 2 ganger) (everolimus, cyklosporin, simeprevir, propiverin) for flere
+  legemidler og plantebaserte legemidler. Disse svake interaksjonene er forventet å være ytterligere
+  svekket etter i.v. administrasjon.
+
+Legemidler som induserer CYP3A
+ Rifampicin reduserte plasmakonsentrasjonene av intravenøs midazolam med ca. 60 % etter 7 dager
+   med rifampicin 600 mg én gang daglig. Den terminale halveringstiden ble redusert med ca. 50–
+   60 %.
+ Tikagrelor er en svak CYP3A-induktor, men har kun små effekter på eksponering for intravenøst
+   administrert midazolam (-12 %) og 4-hydroksy-midazolam (-23 %).
+
+Tilleggsinformasjon om oral midazolam
+ Rifampicin reduserte plasmakonsentrasjonene av oral midazolam med 96 % hos friske
+   forsøkspersoner, og de psykomotoriske effektene forsvant nesten helt.
+ Karbamazepin/fenytoin: Gjentatt dosering av karbamazepin eller fenytoin resulterte i en reduksjon i
+   plasmakonsentrasjoner av oral midazolam med opptil 90 % og en forkortelse av terminal
+   halveringstid med ca. 60 %.
+ Den svært sterke CYP3A4-induksjonen som observeres etter mitotan eller enzalutamid, resulterte i
+   en sterk og langvarig reduksjon i midazolamnivåer hos kreftpasienter. AUC for oralt administrert
+   midazolam ble redusert til henholdsvis 5 % og 14 % av normalverdiene.
+ Klobazam og efavirenz er svake induktorer for midazolammetabolisme og reduserer AUC for
+   hovedforbindelsen med ca. 30 %. Det forekommer en resulterende 4,5 ganger økning i forholdet
+   mellom den aktive metabolitten (α-hydroksy-midazolam) og hovedforbindelsen, men den kliniske
+   signifikansen av dette er ukjent.
+ Vemurafenib modulerer CYP-isozymer og induserer CYP3A4 lett: Gjentatt doseadministrering
+   resulterte i en gjennomsnittlig reduksjon i oral midazolameksponering på 39 % (opptil 80 % hos
+   enkeltpersoner).
+
+Plantebasert legemiddel og mat
+ Johannesurt reduserte plasmakonsentrasjoner av midazolam med ca. 20–40 %, assosiert med en
+   reduksjon i terminal halveringstid på ca. 15–17 %. Den CYP3A4-induserende effekten kan variere
+   avhengig av den spesifikke johannesurtekstrakten.
+
+Tilleggsinformasjon om oral midazolam
+ Både kversetin (også til stede i Gingko biloba) og Panax ginseng har svake enzyminduserende
+    effekter og reduserte eksponering for midazolam etter oral administrasjon til 20–30 %.
+
+Akutt proteinfortrengning
+ Valproinsyre: Økt konsentrasjon av fritt midazolam grunnet fortrengning fra
+  plasmaproteinbindingsseter av valproinsyre kan ikke utelukkes, selv om den kliniske relevansen av
+  denne interaksjonen ikke er kjent.
+
+Farmakodynamikk:
+Legemiddelinteraksjoner (DDI):
+Samtidig administrasjon av midazolam med andre sedative/hypnotiske legemidler og CNS-depressiva,
+inkludert alkohol, vil sannsynligvis resultere i forsterket sedasjon og kardiorespiratorisk depresjon.
+Eksempler inkluderer opiatderivater (brukt som analgetika, antitussiva eller
+substitusjonsbehandlinger), antipsykotika, andre benzodiazepiner brukt som anksiolytika eller
+
+
+                                                  9

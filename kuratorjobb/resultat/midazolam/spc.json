@@ -1,0 +1,1991 @@
+{
+  "stoff": "midazolam",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-24T04:15:55.724974+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 31,
+    "hentet": 16,
+    "dokumenter": 9,
+    "mangler": [
+      {
+        "merkevare_id": "ID_060126A4-6588-467A-9CF5-2FCEB25FB8EF",
+        "varenavn": "Midazolam-ratiopharm",
+        "navn_form_styrke": "Midazolam-ratiopharm mikst oppl 2 mg/ml",
+        "produsent": "Ratiopharm",
+        "atc": "N05CD08",
+        "legemiddelform": "Mikstur, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_2CD6734F-8162-47B0-A091-873F03A87524",
+        "varenavn": "Dormicum",
+        "navn_form_styrke": "Dormicum tab 7,5 mg",
+        "produsent": "Cheplapharm",
+        "atc": "N05CD08",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_2F4A1628-2FB3-498E-8775-55E7F3135CF7",
+        "varenavn": "Buccolam",
+        "navn_form_styrke": "Buccolam munnvann oppl 7,5 mg/sprøyte",
+        "produsent": "Neuraxpharm Pharmaceuticals S.L.",
+        "atc": "N05CD08",
+        "legemiddelform": "Munnvann, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_36643B56-4718-4FBD-BFD8-6DDB42276899",
+        "varenavn": "Epistatus",
+        "navn_form_styrke": "Epistatus munnvann oppl 10 mg/ml",
+        "produsent": "Special Products Ltd",
+        "atc": "N05CD08",
+        "legemiddelform": "Munnvann, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_42046E3F-A470-473B-BFFE-9BB27A85BCE5",
+        "varenavn": "Midazolam HCl tiofarma",
+        "navn_form_styrke": "Midazolam HCl tiofarma nesespray oppl 5 mg/dose",
+        "produsent": "Tiofarma",
+        "atc": "N05CD08",
+        "legemiddelform": "Nesespray, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_5467C36A-62DD-44E9-9526-F7A096D360A7",
+        "varenavn": "Midazolam fagron",
+        "navn_form_styrke": "Midazolam fagron nesespray oppl 3,75 mg/dose",
+        "produsent": "Fagron",
+        "atc": "N05CD08",
+        "legemiddelform": "Nesespray, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_5C84C421-EAC9-44BC-8CCF-A57E6BB14E28",
+        "varenavn": "Midazolam-ratiopharm",
+        "navn_form_styrke": "Midazolam-ratiopharm mikst oppl med bringebærsmak 2 mg/ml",
+        "produsent": "Ratiopharm",
+        "atc": "N05CD08",
+        "legemiddelform": "Mikstur, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_769100C2-189A-492C-87A8-9B0D48079024",
+        "varenavn": "Midazolam SA",
+        "navn_form_styrke": "Midazolam SA mikst oppl 2 mg/ml",
+        "produsent": "Sykehusapotekene  HF",
+        "atc": "N05CD08",
+        "legemiddelform": "Mikstur, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_819F3557-EF40-487E-91DF-73503A3C9FB8",
+        "varenavn": "Midazolam fagron",
+        "navn_form_styrke": "Midazolam fagron nesespray oppl 2,5 mg/dose",
+        "produsent": "Fagron",
+        "atc": "N05CD08",
+        "legemiddelform": "Nesespray, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_8497024A-430F-47F8-956C-5BE4C5C2B742",
+        "varenavn": "Buccolam",
+        "navn_form_styrke": "Buccolam munnvann oppl 5 mg/sprøyte",
+        "produsent": "Neuraxpharm Pharmaceuticals S.L.",
+        "atc": "N05CD08",
+        "legemiddelform": "Munnvann, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_8F33AF47-E77C-4C49-856F-D143EF62B3A6",
+        "varenavn": "Buccolam",
+        "navn_form_styrke": "Buccolam munnvann oppl 10 mg/sprøyte",
+        "produsent": "Neuraxpharm Pharmaceuticals S.L.",
+        "atc": "N05CD08",
+        "legemiddelform": "Munnvann, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_92E8205D-59E0-4EF0-934F-BDBAA125CAD7",
+        "varenavn": "Buccolam",
+        "navn_form_styrke": "Buccolam munnvann oppl 2,5 mg/sprøyte",
+        "produsent": "Neuraxpharm Pharmaceuticals S.L.",
+        "atc": "N05CD08",
+        "legemiddelform": "Munnvann, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_99D5BE27-5670-4698-9E54-65372D9A450F",
+        "varenavn": "Midazolam SA",
+        "navn_form_styrke": "Midazolam SA mikst oppl 2 mg/ml",
+        "produsent": "Sykehusapotekene HF",
+        "atc": "N05CD08",
+        "legemiddelform": "Mikstur, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_C06F2440-0445-4565-B208-D97CB5F50AB2",
+        "varenavn": "Midazolam HCl tiofarma",
+        "navn_form_styrke": "Midazolam HCl tiofarma nesespray oppl 2,5 mg/dose",
+        "produsent": "Tiofarma",
+        "atc": "N05CD08",
+        "legemiddelform": "Nesespray, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_F16E86C9-45BB-4170-B84E-B2B69512661B",
+        "varenavn": "Midazolam fagron",
+        "navn_form_styrke": "Midazolam fagron nesespray oppl 5 mg/dose",
+        "produsent": "Fagron",
+        "atc": "N05CD08",
+        "legemiddelform": "Nesespray, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 16 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 16,
+        "ikke_dmp": 0,
+        "uten_omtale": 15
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "15 av 31 preparater i FEST mangler en hentet preparatomtale fra DMP: 15 uten preparatomtale i FEST (f.eks. sentralt godkjente, med omtalen hos EMA). SPC-behovet er ikke dekket; se «dekning.mangler».",
+      "antall": {
+        "preparater": 31,
+        "hentet": 16,
+        "mangler": 15,
+        "dokumenter": 9
+      }
+    }
+  ],
+  "adresser": [
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/19-13041.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/19-13041.pdf",
+      "hentet_kl": "2026-12-24T20:39:32.310Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "313527",
+        "content-md5": "yLOiJEXYGdt9/KcKPEtuVA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:51 GMT",
+        "etag": "0x8DE53793D5D1CF1",
+        "date": "Thu, 24 Dec 2026 20:39:33 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_20266D72-8C30-4C1D-B13C-3DA8F28D2E1A",
+          "varenavn": "Midazolam Medical Valley",
+          "navn_form_styrke": "Midazolam Medical Valley munnvann oppl 10 mg/sprøyte",
+          "produsent": "Medical Valley Invest AB",
+          "atc": "N05CD08",
+          "legemiddelform": "Munnvann, oppløsning"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/19-13041.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (313527 byte).",
+          "antall": {
+            "bytes": 313527
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "b1e9e471b8e843a05c9cd9b9571b1684ace14ed1d39ceefcefdc487fc55b7668"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/05-3759.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/05-3759.pdf",
+      "hentet_kl": "2026-12-24T20:39:37.826Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "390982",
+        "content-md5": "kb2zzPV7cr6qwWSL2NzUqw==",
+        "last-modified": "Thu, 19 Mar 2026 20:48:12 GMT",
+        "etag": "0x8DE85F8D608A06B",
+        "date": "Thu, 24 Dec 2026 20:39:38 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_22EF322E-E129-4B91-A109-38FE2311FD2A",
+          "varenavn": "Midazolam Panpharma",
+          "navn_form_styrke": "Midazolam Panpharma inj, oppl 1 mg/ml",
+          "produsent": "Panpharma SA",
+          "atc": "N05CD08",
+          "legemiddelform": "Injeksjonsvæske, oppløsning"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/05-3759.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (390982 byte).",
+          "antall": {
+            "bytes": 390982
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "f54c880f0fa8b5c917ce2462f1e45b468b1b8d0d6f2f950e2c8ae88703bd7cd6"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/19-12805.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/19-12805.pdf",
+      "hentet_kl": "2026-12-24T20:39:45.880Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "418533",
+        "content-md5": "PW+yJdO/LKanQRgj7HodTQ==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:56 GMT",
+        "etag": "0x8DE53794064208F",
+        "date": "Thu, 24 Dec 2026 20:39:46 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_43E04229-5A22-4DE6-BFB9-E18AEEEB66D0",
+          "varenavn": "Midazolam Accordpharma",
+          "navn_form_styrke": "Midazolam Accordpharma inj/inf, oppl 1 mg/ml",
+          "produsent": "Accord Healthcare B.V.",
+          "atc": "N05CD08",
+          "legemiddelform": "Injeksjons-/infusjonsvæske, oppløsning i ferdigfylt sprøyte"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/19-12805.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (418533 byte).",
+          "antall": {
+            "bytes": 418533
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "453e230d7ef6f7e8147b1384562fafe90ca992826ad1c60ee18b48cc3891cc58"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/05-3761.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/05-3761.pdf",
+      "hentet_kl": "2026-12-24T20:39:53.703Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "390982",
+        "content-md5": "kb2zzPV7cr6qwWSL2NzUqw==",
+        "last-modified": "Thu, 19 Mar 2026 20:48:12 GMT",
+        "etag": "0x8DE85F8D60BD442",
+        "date": "Thu, 24 Dec 2026 20:39:54 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_556B76BA-142B-4503-A9F3-B113B9BF722D",
+          "varenavn": "Midazolam Panpharma",
+          "navn_form_styrke": "Midazolam Panpharma inj, oppl 5 mg/ml",
+          "produsent": "Panpharma SA",
+          "atc": "N05CD08",
+          "legemiddelform": "Injeksjonsvæske, oppløsning"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/05-3761.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (390982 byte).",
+          "antall": {
+            "bytes": 390982
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "f54c880f0fa8b5c917ce2462f1e45b468b1b8d0d6f2f950e2c8ae88703bd7cd6"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/19-13040.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/19-13040.pdf",
+      "hentet_kl": "2026-12-24T20:39:55.235Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "313527",
+        "content-md5": "yLOiJEXYGdt9/KcKPEtuVA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:57 GMT",
+        "etag": "0x8DE537940F3538C",
+        "date": "Thu, 24 Dec 2026 20:39:55 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_58C3A4FE-94E5-42B1-ADBF-EC3D8A2C0519",
+          "varenavn": "Midazolam Medical Valley",
+          "navn_form_styrke": "Midazolam Medical Valley munnvann oppl 7,5 mg/sprøyte",
+          "produsent": "Medical Valley Invest AB",
+          "atc": "N05CD08",
+          "legemiddelform": "Munnvann, oppløsning"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/19-13040.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (313527 byte).",
+          "antall": {
+            "bytes": 313527
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "b1e9e471b8e843a05c9cd9b9571b1684ace14ed1d39ceefcefdc487fc55b7668"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/06-4297.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/06-4297.pdf",
+      "hentet_kl": "2026-12-24T20:39:56.460Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "451462",
+        "content-md5": "1pZner/CQEej5TkRNl8D0w==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:52 GMT",
+        "etag": "0x8DE53793DD8A3B9",
+        "date": "Thu, 24 Dec 2026 20:39:56 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_5B4EE77C-3FDA-47CE-8674-E3A88F7319BB",
+          "varenavn": "Midazolam B.Braun",
+          "navn_form_styrke": "Midazolam B.Braun inj/inf, oppl 5 mg/ml",
+          "produsent": "B. Braun Melsungen AG",
+          "atc": "N05CD08",
+          "legemiddelform": "Injeksjons-/infusjonsvæske, oppløsning"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/06-4297.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (451462 byte).",
+          "antall": {
+            "bytes": 451462
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "75fb5f212b1d643512e2576fb4865c1d1ec08853e0ed4ec99a356114c9c21c2c"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/19-13038.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/19-13038.pdf",
+      "hentet_kl": "2026-12-24T20:40:04.219Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "313527",
+        "content-md5": "yLOiJEXYGdt9/KcKPEtuVA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:53 GMT",
+        "etag": "0x8DE53793E381B10",
+        "date": "Thu, 24 Dec 2026 20:40:05 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_63763BB0-F1A4-48A8-8688-33D7E3C150DB",
+          "varenavn": "Midazolam Medical Valley",
+          "navn_form_styrke": "Midazolam Medical Valley munnvann oppl 2,5 mg/sprøyte",
+          "produsent": "Medical Valley Invest AB",
+          "atc": "N05CD08",
+          "legemiddelform": "Munnvann, oppløsning"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/19-13038.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (313527 byte).",
+          "antall": {
+            "bytes": 313527
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "b1e9e471b8e843a05c9cd9b9571b1684ace14ed1d39ceefcefdc487fc55b7668"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5069.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5069.pdf",
+      "hentet_kl": "2026-12-24T20:40:05.644Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "349454",
+        "content-md5": "FCBSznrBGrADfqfiYwE6hg==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:49 GMT",
+        "etag": "0x8DE53793C25663F",
+        "date": "Thu, 24 Dec 2026 20:40:06 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_646B064B-9D5E-40B1-81C2-B670855D2CDB",
+          "varenavn": "Midazolam Accord",
+          "navn_form_styrke": "Midazolam Accord inj/inf, oppl 5 mg/ml",
+          "produsent": "Accord Healthcare B.V.",
+          "atc": "N05CD08",
+          "legemiddelform": "Injeksjons-/infusjonsvæske, oppløsning"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5069.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (349454 byte).",
+          "antall": {
+            "bytes": 349454
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "7f82e8fd0c9b4bc29c090e4003d0063ec1f53ccbe71f2d79e1fa7973fcacd136"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13818.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13818.pdf",
+      "hentet_kl": "2026-12-24T20:40:14.766Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "418446",
+        "content-md5": "kAHgixgiUzi4ikV2prpymw==",
+        "last-modified": "Thu, 19 Mar 2026 20:49:10 GMT",
+        "etag": "0x8DE85F8F8752CF2",
+        "date": "Thu, 24 Dec 2026 20:40:15 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_787463D9-FCC4-4CAB-AA49-6CD7C9D9D3B7",
+          "varenavn": "Midazolam hameln",
+          "navn_form_styrke": "Midazolam hameln inj/inf, oppl 5 mg/ml",
+          "produsent": "hameln pharma GmbH",
+          "atc": "N05CD08",
+          "legemiddelform": "Injeksjons-/infusjonsvæske, oppløsning"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13818.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (418446 byte).",
+          "antall": {
+            "bytes": 418446
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "80e3f6bb244d05f4b4f33e971b510056ed53fc95f3b9bd9ec3ab1b98caa0edd7"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5068.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5068.pdf",
+      "hentet_kl": "2026-12-24T20:40:23.876Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "349454",
+        "content-md5": "FCBSznrBGrADfqfiYwE6hg==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:54 GMT",
+        "etag": "0x8DE53793F140362",
+        "date": "Thu, 24 Dec 2026 20:40:24 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_7A75DDDF-CBEB-4F8E-8FD4-E6A2764F2F74",
+          "varenavn": "Midazolam Accord",
+          "navn_form_styrke": "Midazolam Accord inj/inf, oppl 1 mg/ml",
+          "produsent": "Accord Healthcare B.V.",
+          "atc": "N05CD08",
+          "legemiddelform": "Injeksjons-/infusjonsvæske, oppløsning"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5068.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (349454 byte).",
+          "antall": {
+            "bytes": 349454
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "7f82e8fd0c9b4bc29c090e4003d0063ec1f53ccbe71f2d79e1fa7973fcacd136"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13329.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13329.pdf",
+      "hentet_kl": "2026-12-24T20:40:24.295Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "350611",
+        "content-md5": "LdOX8PcHMDleZqw+kNt1wg==",
+        "last-modified": "Thu, 08 Oct 2026 06:50:21 GMT",
+        "etag": "0x8DF25086C68FD30",
+        "date": "Thu, 24 Dec 2026 20:40:24 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_87B1FBDF-D776-436C-BFAC-A14BFBC641D7",
+          "varenavn": "Midazolam FrostPharma",
+          "navn_form_styrke": "Midazolam FrostPharma nesespray oppl 3,75 mg",
+          "produsent": "FrostPharma AB",
+          "atc": "N05CD08",
+          "legemiddelform": "Nesespray, oppløsning i endosebeholder"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13329.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (350611 byte).",
+          "antall": {
+            "bytes": 350611
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "8f9f108bab71ed604f4f37ad47b63e0cceade0bd4101bd8b14eb9e9760d12a04"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13330.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13330.pdf",
+      "hentet_kl": "2026-12-24T20:40:30.225Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "350611",
+        "content-md5": "LdOX8PcHMDleZqw+kNt1wg==",
+        "last-modified": "Thu, 08 Oct 2026 06:50:21 GMT",
+        "etag": "0x8DF25086C6B94D9",
+        "date": "Thu, 24 Dec 2026 20:40:30 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_984B889A-5647-47B2-90E0-141D0A2C0E98",
+          "varenavn": "Midazolam FrostPharma",
+          "navn_form_styrke": "Midazolam FrostPharma nesespray oppl 5 mg",
+          "produsent": "FrostPharma AB",
+          "atc": "N05CD08",
+          "legemiddelform": "Nesespray, oppløsning i endosebeholder"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13330.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (350611 byte).",
+          "antall": {
+            "bytes": 350611
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "8f9f108bab71ed604f4f37ad47b63e0cceade0bd4101bd8b14eb9e9760d12a04"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13328.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13328.pdf",
+      "hentet_kl": "2026-12-24T20:40:31.437Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "350611",
+        "content-md5": "LdOX8PcHMDleZqw+kNt1wg==",
+        "last-modified": "Thu, 08 Oct 2026 06:50:21 GMT",
+        "etag": "0x8DF25086C663E76",
+        "date": "Thu, 24 Dec 2026 20:40:32 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_9A4787C4-9528-4756-9770-CFBFA5773575",
+          "varenavn": "Midazolam FrostPharma",
+          "navn_form_styrke": "Midazolam FrostPharma nesespray oppl 2,5 mg",
+          "produsent": "FrostPharma AB",
+          "atc": "N05CD08",
+          "legemiddelform": "Nesespray, oppløsning i endosebeholder"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13328.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (350611 byte).",
+          "antall": {
+            "bytes": 350611
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "8f9f108bab71ed604f4f37ad47b63e0cceade0bd4101bd8b14eb9e9760d12a04"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/16-11339.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/16-11339.pdf",
+      "hentet_kl": "2026-12-24T20:40:32.853Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "542588",
+        "content-md5": "G66DsmGaT/zlSDgqOYFTfQ==",
+        "last-modified": "Thu, 08 Oct 2026 06:50:08 GMT",
+        "etag": "0x8DF2508648192A1",
+        "date": "Thu, 24 Dec 2026 20:40:33 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_C39507F8-A3BF-40EA-8E4A-02DC5710B911",
+          "varenavn": "Ozalin",
+          "navn_form_styrke": "Ozalin mikst oppl 2 mg/ml",
+          "produsent": "Istituto Gentili S.r.l.",
+          "atc": "N05CD08",
+          "legemiddelform": "Mikstur, oppløsning i endosebeholder"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/16-11339.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (542588 byte).",
+          "antall": {
+            "bytes": 542588
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "c404103e716936badf6f88ec1a9e0fad54f10c3f1c1db8bd576c40380c8930bf"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/06-4296.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/06-4296.pdf",
+      "hentet_kl": "2026-12-24T20:40:37.629Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "481565",
+        "content-md5": "k45hV5W8DiEJHNsD1Ck7rg==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:45 GMT",
+        "etag": "0x8DE537939C845B9",
+        "date": "Thu, 24 Dec 2026 20:40:38 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_EB63AC07-90A6-400D-83B6-B2ADC418783D",
+          "varenavn": "Midazolam B.Braun",
+          "navn_form_styrke": "Midazolam B.Braun inj/inf, oppl 1 mg/ml",
+          "produsent": "B. Braun Melsungen AG",
+          "atc": "N05CD08",
+          "legemiddelform": "Injeksjons-/infusjonsvæske, oppløsning"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/06-4296.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (481565 byte).",
+          "antall": {
+            "bytes": 481565
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "be768aca367622b0930fb34219e6f0ea309ca862eca901f5601249cea0eac5ba"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/19-13039.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/19-13039.pdf",
+      "hentet_kl": "2026-12-24T20:40:46.511Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "313527",
+        "content-md5": "yLOiJEXYGdt9/KcKPEtuVA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:54 GMT",
+        "etag": "0x8DE53793EA858CF",
+        "date": "Thu, 24 Dec 2026 20:40:47 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_EF3F10AD-59D2-469E-8A2E-CA63F25C9310",
+          "varenavn": "Midazolam Medical Valley",
+          "navn_form_styrke": "Midazolam Medical Valley munnvann oppl 5 mg/sprøyte",
+          "produsent": "Medical Valley Invest AB",
+          "atc": "N05CD08",
+          "legemiddelform": "Munnvann, oppløsning"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/19-13039.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (313527 byte).",
+          "antall": {
+            "bytes": 313527
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "b1e9e471b8e843a05c9cd9b9571b1684ace14ed1d39ceefcefdc487fc55b7668"
+    }
+  ],
+  "dokumenter": [
+    {
+      "sha256": "b1e9e471b8e843a05c9cd9b9571b1684ace14ed1d39ceefcefdc487fc55b7668",
+      "bytes": 313527,
+      "mappe": "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0",
+      "pdf": {
+        "sider": 13,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": null,
+        "laget": "Thu Apr 10 08:51:39 2025 UTC",
+        "endret": "Thu Apr 10 08:51:39 2025 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/original.pdf",
+        "tekst": "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/tekst/side-001.txt",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/tekst/side-002.txt",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/tekst/side-003.txt",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/tekst/side-004.txt",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/tekst/side-005.txt",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/tekst/side-006.txt",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/tekst/side-007.txt",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/tekst/side-008.txt",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/tekst/side-009.txt",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/tekst/side-010.txt",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/tekst/side-011.txt",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/tekst/side-012.txt",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/tekst/side-013.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/sider/side-001.png",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/sider/side-002.png",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/sider/side-003.png",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/sider/side-004.png",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/sider/side-005.png",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/sider/side-006.png",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/sider/side-007.png",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/sider/side-008.png",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/sider/side-009.png",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/sider/side-010.png",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/sider/side-011.png",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/sider/side-012.png",
+          "kuratorjobb/resultat/midazolam/spc/b1e9e471b8e843a0/sider/side-013.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 6,
+        "til": 7
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (13 sider).",
+          "antall": {
+            "sider": 13
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 22646
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 6."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 13
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "f54c880f0fa8b5c917ce2462f1e45b468b1b8d0d6f2f950e2c8ae88703bd7cd6",
+      "bytes": 390982,
+      "mappe": "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9",
+      "pdf": {
+        "sider": 17,
+        "pdfversjon": "1.7",
+        "kryptert": false,
+        "tittel": null,
+        "laget": "Sat Mar 14 13:47:53 2026 UTC",
+        "endret": "Sat Mar 14 13:47:53 2026 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/original.pdf",
+        "tekst": "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/tekst/side-001.txt",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/tekst/side-002.txt",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/tekst/side-003.txt",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/tekst/side-004.txt",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/tekst/side-005.txt",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/tekst/side-006.txt",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/tekst/side-007.txt",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/tekst/side-008.txt",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/tekst/side-009.txt",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/tekst/side-010.txt",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/tekst/side-011.txt",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/tekst/side-012.txt",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/tekst/side-013.txt",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/tekst/side-014.txt",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/tekst/side-015.txt",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/tekst/side-016.txt",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/tekst/side-017.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/sider/side-001.png",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/sider/side-002.png",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/sider/side-003.png",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/sider/side-004.png",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/sider/side-005.png",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/sider/side-006.png",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/sider/side-007.png",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/sider/side-008.png",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/sider/side-009.png",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/sider/side-010.png",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/sider/side-011.png",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/sider/side-012.png",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/sider/side-013.png",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/sider/side-014.png",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/sider/side-015.png",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/sider/side-016.png",
+          "kuratorjobb/resultat/midazolam/spc/f54c880f0fa8b5c9/sider/side-017.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 13,
+        "til": 14
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (17 sider).",
+          "antall": {
+            "sider": 17
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 38555
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 13."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 17
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "453e230d7ef6f7e8147b1384562fafe90ca992826ad1c60ee18b48cc3891cc58",
+      "bytes": 418533,
+      "mappe": "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8",
+      "pdf": {
+        "sider": 16,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": null,
+        "laget": "Wed Nov 20 14:12:05 2024 UTC",
+        "endret": "Wed Nov 20 14:12:05 2024 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/original.pdf",
+        "tekst": "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/tekst/side-001.txt",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/tekst/side-002.txt",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/tekst/side-003.txt",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/tekst/side-004.txt",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/tekst/side-005.txt",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/tekst/side-006.txt",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/tekst/side-007.txt",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/tekst/side-008.txt",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/tekst/side-009.txt",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/tekst/side-010.txt",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/tekst/side-011.txt",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/tekst/side-012.txt",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/tekst/side-013.txt",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/tekst/side-014.txt",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/tekst/side-015.txt",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/tekst/side-016.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/sider/side-001.png",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/sider/side-002.png",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/sider/side-003.png",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/sider/side-004.png",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/sider/side-005.png",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/sider/side-006.png",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/sider/side-007.png",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/sider/side-008.png",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/sider/side-009.png",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/sider/side-010.png",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/sider/side-011.png",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/sider/side-012.png",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/sider/side-013.png",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/sider/side-014.png",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/sider/side-015.png",
+          "kuratorjobb/resultat/midazolam/spc/453e230d7ef6f7e8/sider/side-016.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 10,
+        "til": 12
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (16 sider).",
+          "antall": {
+            "sider": 16
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 39064
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 10."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 16
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "75fb5f212b1d643512e2576fb4865c1d1ec08853e0ed4ec99a356114c9c21c2c",
+      "bytes": 451462,
+      "mappe": "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435",
+      "pdf": {
+        "sider": 22,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": "PREPARATOMTALE",
+        "laget": "Wed Mar  6 09:54:42 2024 UTC",
+        "endret": "Wed Mar  6 09:54:42 2024 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/original.pdf",
+        "tekst": "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-001.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-002.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-003.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-004.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-005.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-006.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-007.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-008.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-009.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-010.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-011.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-012.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-013.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-014.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-015.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-016.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-017.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-018.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-019.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-020.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-021.txt",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/tekst/side-022.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-001.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-002.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-003.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-004.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-005.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-006.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-007.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-008.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-009.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-010.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-011.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-012.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-013.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-014.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-015.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-016.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-017.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-018.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-019.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-020.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-021.png",
+          "kuratorjobb/resultat/midazolam/spc/75fb5f212b1d6435/sider/side-022.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 15,
+        "til": 17
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (22 sider).",
+          "antall": {
+            "sider": 22
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 45476
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 15."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 22
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "7f82e8fd0c9b4bc29c090e4003d0063ec1f53ccbe71f2d79e1fa7973fcacd136",
+      "bytes": 349454,
+      "mappe": "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2",
+      "pdf": {
+        "sider": 22,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": "1",
+        "laget": "Wed Sep 18 07:40:20 2024 UTC",
+        "endret": "Wed Sep 18 07:40:20 2024 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/original.pdf",
+        "tekst": "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-001.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-002.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-003.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-004.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-005.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-006.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-007.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-008.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-009.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-010.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-011.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-012.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-013.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-014.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-015.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-016.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-017.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-018.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-019.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-020.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-021.txt",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/tekst/side-022.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-001.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-002.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-003.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-004.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-005.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-006.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-007.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-008.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-009.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-010.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-011.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-012.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-013.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-014.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-015.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-016.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-017.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-018.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-019.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-020.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-021.png",
+          "kuratorjobb/resultat/midazolam/spc/7f82e8fd0c9b4bc2/sider/side-022.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 15,
+        "til": 17
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (22 sider).",
+          "antall": {
+            "sider": 22
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 44406
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 15."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 22
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "80e3f6bb244d05f4b4f33e971b510056ed53fc95f3b9bd9ec3ab1b98caa0edd7",
+      "bytes": 418446,
+      "mappe": "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4",
+      "pdf": {
+        "sider": 19,
+        "pdfversjon": "1.7",
+        "kryptert": false,
+        "tittel": "Listung FENTANYL-Mängel",
+        "laget": "Thu Dec 11 11:13:06 2025 UTC",
+        "endret": "Thu Dec 11 11:13:06 2025 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/original.pdf",
+        "tekst": "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-001.txt",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-002.txt",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-003.txt",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-004.txt",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-005.txt",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-006.txt",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-007.txt",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-008.txt",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-009.txt",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-010.txt",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-011.txt",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-012.txt",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-013.txt",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-014.txt",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-015.txt",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-016.txt",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-017.txt",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-018.txt",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/tekst/side-019.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-001.png",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-002.png",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-003.png",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-004.png",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-005.png",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-006.png",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-007.png",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-008.png",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-009.png",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-010.png",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-011.png",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-012.png",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-013.png",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-014.png",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-015.png",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-016.png",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-017.png",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-018.png",
+          "kuratorjobb/resultat/midazolam/spc/80e3f6bb244d05f4/sider/side-019.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 12,
+        "til": 13
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (19 sider).",
+          "antall": {
+            "sider": 19
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 45218
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 12."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 19
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "8f9f108bab71ed604f4f37ad47b63e0cceade0bd4101bd8b14eb9e9760d12a04",
+      "bytes": 350611,
+      "mappe": "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60",
+      "pdf": {
+        "sider": 14,
+        "pdfversjon": "1.7",
+        "kryptert": false,
+        "tittel": "mutual-recognition-decentralised-referral-pi-template-version-42_en_CLEAN_NO",
+        "laget": "Tue Jun 23 06:22:13 2026 UTC",
+        "endret": "Tue Jun 23 06:22:13 2026 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/original.pdf",
+        "tekst": "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/tekst/side-001.txt",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/tekst/side-002.txt",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/tekst/side-003.txt",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/tekst/side-004.txt",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/tekst/side-005.txt",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/tekst/side-006.txt",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/tekst/side-007.txt",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/tekst/side-008.txt",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/tekst/side-009.txt",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/tekst/side-010.txt",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/tekst/side-011.txt",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/tekst/side-012.txt",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/tekst/side-013.txt",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/tekst/side-014.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/sider/side-001.png",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/sider/side-002.png",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/sider/side-003.png",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/sider/side-004.png",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/sider/side-005.png",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/sider/side-006.png",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/sider/side-007.png",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/sider/side-008.png",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/sider/side-009.png",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/sider/side-010.png",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/sider/side-011.png",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/sider/side-012.png",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/sider/side-013.png",
+          "kuratorjobb/resultat/midazolam/spc/8f9f108bab71ed60/sider/side-014.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 8,
+        "til": 10
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (14 sider).",
+          "antall": {
+            "sider": 14
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 33667
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 8."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 14
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "c404103e716936badf6f88ec1a9e0fad54f10c3f1c1db8bd576c40380c8930bf",
+      "bytes": 542588,
+      "mappe": "kuratorjobb/resultat/midazolam/spc/c404103e716936ba",
+      "pdf": {
+        "sider": 12,
+        "pdfversjon": "1.7",
+        "kryptert": false,
+        "tittel": "Hreferralspccleanen",
+        "laget": "Fri Apr 17 11:35:11 2026 UTC",
+        "endret": "Fri Apr 17 11:35:11 2026 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/original.pdf",
+        "tekst": "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/tekst/side-001.txt",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/tekst/side-002.txt",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/tekst/side-003.txt",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/tekst/side-004.txt",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/tekst/side-005.txt",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/tekst/side-006.txt",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/tekst/side-007.txt",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/tekst/side-008.txt",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/tekst/side-009.txt",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/tekst/side-010.txt",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/tekst/side-011.txt",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/tekst/side-012.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/sider/side-001.png",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/sider/side-002.png",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/sider/side-003.png",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/sider/side-004.png",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/sider/side-005.png",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/sider/side-006.png",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/sider/side-007.png",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/sider/side-008.png",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/sider/side-009.png",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/sider/side-010.png",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/sider/side-011.png",
+          "kuratorjobb/resultat/midazolam/spc/c404103e716936ba/sider/side-012.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 6,
+        "til": 6
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (12 sider).",
+          "antall": {
+            "sider": 12
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 23570
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 6."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 12
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "be768aca367622b0930fb34219e6f0ea309ca862eca901f5601249cea0eac5ba",
+      "bytes": 481565,
+      "mappe": "kuratorjobb/resultat/midazolam/spc/be768aca367622b0",
+      "pdf": {
+        "sider": 22,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": "PREPARATOMTALE",
+        "laget": "Tue Sep 12 10:02:38 2023 UTC",
+        "endret": "Tue Sep 12 10:02:38 2023 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/original.pdf",
+        "tekst": "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-001.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-002.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-003.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-004.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-005.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-006.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-007.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-008.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-009.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-010.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-011.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-012.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-013.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-014.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-015.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-016.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-017.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-018.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-019.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-020.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-021.txt",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/tekst/side-022.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-001.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-002.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-003.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-004.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-005.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-006.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-007.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-008.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-009.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-010.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-011.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-012.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-013.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-014.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-015.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-016.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-017.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-018.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-019.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-020.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-021.png",
+          "kuratorjobb/resultat/midazolam/spc/be768aca367622b0/sider/side-022.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 15,
+        "til": 17
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (22 sider).",
+          "antall": {
+            "sider": 22
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 45939
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 15."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 22
+          }
+        }
+      ]
+    }
+  ],
+  "utelatt": []
+}

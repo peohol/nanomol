@@ -1,0 +1,58 @@
+Fedme
+Gjennomsnittlig halveringstid for midazolam etter administrering i munnhulen hos voksne med en
+BMI mellom 30 og 34 er lik hos voksne med en BMI mellom 25 og 30 (8,4 versus 5,5 timer).
+Halveringstiden hos voksne med BMI over 34 er ukjent, men kan øke etter intravenøs administrasjon.
+Gjennomsnittlig halveringstid er lengre hos overvektige enn hos ikke-overvektige pasienter (5,9 vs.
+2,3 timer). Dette skyldes ca. 50 % større distribusjonsvolum korrigert for total kroppsvekt. Clearance
+er ikke signifikant forskjellig hos overvektige og ikke-overvektige pasienter.
+
+Nedsatt leverfunksjon
+Eliminasjonshalveringstiden hos cirrhotiske pasienter kan være lengre og clearance lavere enn hos
+friske forsøkspersoner (se pkt. 4.4).
+
+Nedsatt nyrefunksjon
+Eliminasjonshalveringstiden hos pasienter med kronisk nyresvikt er tilsvarende som hos friske
+forsøkspersoner.
+Eliminasjonshalveringstiden til midazolam er inntil seks ganger lengre hos kritisk syke pasienter.
+
+Hjerteinsuffisiens
+Eliminasjonshalveringstiden er lengre hos pasienter med stuvningssvikt enn hos friske forsøkspersoner
+(se pkt. 4.4).
+
+Eksponering etter en ekstra dose ved samme anfallsepisode
+Simulerte eksponeringsdata viser at samlet AUC omtrent dobles når det gis en ny dose 10, 30 og
+60 minutter etter første dose. En ny dose etter 10 minutter ga 1,7 til 1,9 ganger høyere gjennomsnittlig
+Cmax, en signifikant økning. Etter 30 minutter og 60 minutter har allerede en signifikant eliminering av
+midazolam oppstått, og derfor er økningen i gjennomsnittlig Cmax mindre uttalt – henholdsvis 1,3 til
+1,6 og 1,2 til 1,5 ganger (se pkt. 4.2).
+
+Etnisitet
+Kliniske studier har omfattet pasienter fra japanske og ikke-japanske grupper, og det er ikke
+identifisert forskjeller i farmakokinetisk profil ved eksponering for midazolam.
+
+Ingen dosejustering er nødvendig.
+
+5.3   Prekliniske sikkerhetsdata
+
+I en fertilitetsstudie på rotter ble det ikke observert noen bivirkninger på fertilitet hos dyr som fikk
+doser på opptil ti ganger klinisk dose.
+
+Det foreligger ingen andre prekliniske data av relevans for forskriver utover de som allerede er
+inkludert i andre deler av denne preparatomtalen.
+
+
+6.    FARMASØYTISKE OPPLYSNINGER
+
+6.1   Hjelpestoffer
+
+Natriumklorid
+Vann, renset
+Saltsyre (til pH-justering og omdanning av midazolam til hydrokloridsalt)
+Natriumhydroksid (til pH-justering)
+
+6.2   Uforlikeligheter
+
+Ikke relevant.
+
+
+                                                     10

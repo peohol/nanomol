@@ -1,0 +1,59 @@
+av leveren er estimert til å være 30–60 %. Midazolam hydroksyleres av cytokrom P4503A4-isozymet
+og hovedmetabolitten i urin og plasma er alfa-hydroksymidazolam. Plasmakonsentrasjoner av alfa-
+hydroksymidazolam etter administrering av Midazolam FrostPharma hos friske voksne er 17 % av
+moderstoffet. Alfa-hydroksymidazolam er farmakologisk aktivt, men bidrar bare minimalt (ca. 10 %)
+til effekten av intravenøs midazolam.
+
+Eliminasjon
+Hos friske frivillige er halveringstiden for midazolam etter intravenøs administrering mellom 1,5–2,5
+timer. Etter intranasal administrering er dette 3–6 timer. Plasmaclearance er i området 300–500
+ml/min. Midazolam skilles hovedsakelig ut via nyrene (60-80 % av den injiserte dosen) og gjenvinnes
+som glukurokonjugert alfa-hydroksymidazolam. Mindre enn 1 % av dosen gjenfinnes i urinen som
+uendret legemiddel.
+
+Eksponering etter en andre dose
+Siden farmakokinetikken til midazolam er lineær over det angitte doseområdet, vil en andre dose
+midazolam administrert til det andre neseboret sammen med en første dose i det første neseboret øke
+AUC for midazolam med 100 %. Administrering av en andre dose 10 minutter etter den første dosen
+fører til en økning av Cmax på omtrent 1,7 til 1,9 ganger basert på farmakokinetiske
+silikonsimuleringer.
+
+Farmakokinetikk i spesielle populasjoner
+Eldre
+Hos voksne over 60 år kan eliminasjonshalveringstiden forlenges opptil fire ganger.
+
+Barn
+Eliminasjonshalveringstiden etter intravenøs og rektal administrering er kortere hos barn 3-10 år (1-
+1,5 timer) sammenlignet med voksne. Forskjellen kan forklares med økt metabolsk clearance hos barn
+i denne aldersgruppen.
+
+Overvektige
+Gjennomsnittlig halveringstid er høyere hos overvektige enn hos ikke-overvektige pasienter (5,9 vs.
+2,3 timer). Dette skyldes en økning på ca. 50 % i distribusjonsvolumet korrigert for total kroppsvekt.
+Clearance er ikke signifikant forskjellig hos overvektige og ikke-overvektige pasienter.
+Hos overvektige pasienter fører administrering av intranasal midazolam av en dose på 2,5 mg, 3,75
+mg eller 5 mg til en langsommere reduksjon i midazolamkonsentrasjoner ved subkliniske nivåer.
+Denne forlengelsen på subkliniske nivåer forventes ikke å føre til forlengelse av farmakologisk effekt
+hos overvektige pasienter i forhold til ikke-overvektige pasienter.
+
+Pasienter med nedsatt leverfunksjon
+Eliminasjonshalveringstiden hos cirrhotiske pasienter kan være lengre og clearance mindre
+sammenlignet med hos friske frivillige (se pkt. 4.4).
+
+Pasienter med nedsatt nyrefunksjon
+Farmakokinetikken til ubundet midazolam er ikke endret hos pasienter med alvorlig nedsatt
+nyrefunksjon. Den farmakologisk mildt aktive hovedmetabolitten av midazolam (1'-hydroksy-
+midazolam-glukuronid), som skilles ut gjennom nyrene, akkumuleres hos pasienter med alvorlig
+nedsatt nyrefunksjon. Denne opphopningen kan forlenge sedasjon. Midazolam skal administreres
+forsiktig.
+
+Kritisk syke pasienter
+Eliminasjonshalveringstiden for midazolam forlenges opptil 6 ganger hos kritisk syke.
+
+Pasienter med hjertesvikt
+Eliminasjonshalveringstiden er lengre hos pasienter med kongestiv hjertesvikt sammenlignet med hos
+friske personer (se pkt. 4.4).
+
+Eksponering etter en ny dose for bevisst sedasjon, premedisinering eller behandling av langvarige,
+
+                                                  12

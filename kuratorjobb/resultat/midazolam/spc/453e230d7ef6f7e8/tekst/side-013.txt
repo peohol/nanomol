@@ -1,0 +1,58 @@
+De sentralnervøse virkningene av benzodiazepiner medieres via en forbedring av GABAerg
+nevrotransmisjon av inhibitoriske synapser. Ved tilstedeværelse av benzodiazepiner forsterkes
+affiniteten av GABA-reseptoren for nevrotransmitteren via positiv allosterisk modulering, hvilket
+resulterer i økt virkning av frigjort GABA på postsynaptisk transmembran kloridionfluks.
+
+Kjemisk sett er midazolam et derivat i imidazobenzodiazepingruppen. Selv om den frie basen er en
+lipofil substans med lav oppløselighet i vann, gjør det grunnleggende nitrogenet i posisjon 2 i
+imidazobenzodiazepinringsystemet at virkestoffet midazolam kan danne vannløselige salter med syrer.
+Disse produserer en stabil og godt tolerert injeksjonsoppløsning og er, i tillegg til rask metabolsk
+transformasjon, grunnen til effektenes raske virkning og korte varighet. Den lave toksisiteten gjør at
+midazolam har et bredt terapeutisk område.
+
+Etter i.m. eller i.v. administrasjon oppstår det kortvarig anterograd amnesi (pasienten husker ikke
+hendelser som inntraff under maksimal aktivitet av den aktive substansen).
+
+Farmakodynamiske effekter
+Midazolam har hypnotiske og sedative effekter som er karakterisert av rask virkning og kort varighet.
+Det har også angstdempende, krampestillende og muskelrelakserende effekter. Midazolam hemmer
+psykomotorisk funksjon etter enkle og/eller flere doser, men forårsaker minimale hemodynamiske
+endringer.
+5.2 Farmakokinetiske egenskaper
+
+Absorpsjon
+Absorpsjon etter i.m. injeksjon
+Absorpsjonen av midazolam fra muskelvevet er rask og fullstendig. Maksimale plasmakonsentrasjoner
+nås innen 30 minutter. Den absolutte biotilgjengeligheten etter i.m. injeksjon er over 90 %.
+
+Distribusjon:
+Når midazolam injiseres i.v., viser plasmakonsentrasjon/tid-kurven én eller to klare disposisjonsfaser.
+Distribusjonsvolumet ved steady state er 0,7–1,2 l/kg. 96–98 % av midazolam er bundet til
+plasmaproteiner. Det primære bindingsproteinet er albumin. Midazolam passerer inn i
+cerebrospinalvæsken langsomt og i ubetydelig grad. Hos mennesker er midazolam påvist å krysse
+placenta langsomt og gå inn i den føtale sirkulasjonen. Små mengder midazolam finnes i morsmelk
+hos mennesker. Midazolam er ikke et substrat for legemiddeltransportører.
+
+Metabolisme:
+Midazolam elimineres nesten fullstendig via biotransformasjon. Fraksjonen av dosen som ekstraheres
+av leveren anslås å være 30–60 %. Midazolam hydroksyleres av cytokrom P450 CYP3A4- og
+CYP3A5-isozymer, og den primære urin- og plasmametabolitten er 1’- hydroksymidazolam (også kalt
+alfa-hydroksymidazolam). Plasmakonsentrasjoner av 1’-hydroksymidazolam er 12 % av de til
+hovedforbindelsen. 1’-hydroksymidazolam er farmakologisk aktivt, men bidrar kun minimalt (ca.
+10 %) til effektene av intravenøs midazolam.
+
+Eliminasjon
+Hos unge, friske frivillige er eliminasjonshalveringstiden til midazolam fra 1,5 til 2,5 timer. Ettersom
+eliminasjonshalveringstiden til metabolitten er under én time, avtar konsentrasjonen av
+hovedforbindelsen og hovedmetabolitten parallelt etter administrasjon av midazolam. Plasmaclearance
+av midazolam er i området 300–500 ml/min. Metabolittene til midazolam utskilles primært via nyrene
+(60–80 % av den injiserte dosen) og gjenfinnes som glukurokonjugert 1’-hydroksymidazolam. Mindre
+enn 1 % av dosen gjenfinnes i urin som uendret legemiddel. Eliminasjonshalveringstiden til
+alfahydroksymidazolam er kortere enn 1 time.
+
+Når midazolam gis via i.v. infusjon, er ikke eliminasjonskinetikken ulik den etter bolusinjeksjon.
+Gjentatte administrasjoner av midazolam induserer ikke legemiddelmetaboliserende enzymer.
+
+
+
+                                                   13

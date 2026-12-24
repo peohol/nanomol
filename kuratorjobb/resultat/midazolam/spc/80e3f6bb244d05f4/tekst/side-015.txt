@@ -1,0 +1,57 @@
+Absorpsjon etter intramuskulær injeksjon
+Midazolam absorberes raskt og fullstendig fra muskelvev. Maksimal plasmakonsentrasjon nås innen 30
+minutter. Absolutt biotilgjengelighet etter intramuskulær injeksjon er over 90 %.
+
+Absorpsjon etter rektal administrasjon
+Midazolam absorberes raskt etter rektal administrasjon. Maksimal plasmakonsentrasjon nås etter
+omtrent 30 minutter. Absolutt biotilgjengelighet er omtrent 50 %.
+
+Distribusjon
+Etter intravenøs injeksjon av midazolam kan man se én eller to tydelige distribusjonsfaser på
+plasmakonsentrasjon/tid-kurven. Distribusjonsvolum ved steady-state er 0,7–1,2 l/kg. 96–98 % av
+midazolam bindes til plasmaproteiner. Mesteparten av plasmaproteinbindingen skyldes albumin.
+Midazolam passerer langsomt og i liten mengde over i cerebrospinalvæsken. Det er vist at midazolam
+krysser placenta og går langsomt over i fosterets blodomløp hos mennesker. Små mengder midazolam
+er funnet i brystmelk hos mennesker. Midazolam er ikke et substrat for legemiddeltransportører.
+
+Biotranformasjon
+Midazolam metaboliseres nesten fullstendig gjennom biotransformasjon. Det er antatt at 30–60 % av
+dosen elimineres via leveren. Midazolam hydroksylyseres av cytokrom P-450 CYP3A4- og CYP3A5-
+isoenzymet og hovedmetabolitten i urin og plasma er 1'-hydroksy-midazolam (også kjent som alfa-
+hydroksy-midazolam). Plasmakonsentrasjonen av 1'-hydroksy-midazolam er 12 % av den opprinnelige
+forbindelsen. 1'-hydroksy-midazolam er farmakologisk aktivt, men bidrar i liten grad (omtrent 10 %) til
+effekten av intravenøs midazolam.
+
+Eliminasjon
+Hos friske forsøkspersoner er halveringstiden for eliminasjon av midazolam 1,5–2,5 timer.
+Eliminasjonshalveringstiden er under en time, derfor reduseres konsentrasjonen av den opprinnelige
+forbindelsen og hovedmetabolitten parallelt etter midazolamadministrasjon. Plasmaclearance er i
+området 300–500 ml/min. Midazolam elimineres primært gjennom nyrene (60–80 % av injisert dose) og
+gjenfinnes som glukuronid-konjugert 1'-hydroksy-midazolam. Mindre enn 1 % av dosen gjenfinnes som
+uendret stoff i urinen. Eliminasjonskinetikken for midazolam er den samme for intravenøs infusjon som
+for bolusinjeksjon. Gjentatte administrasjoner av midazolam induserer ikke
+medikamentmetaboliserende enzymer involvert i biotransformasjon.
+
+Farmakokinetikk hos høyrisikopasienter
+
+Eldre
+Hos voksne over 60 år, kan eliminasjonshalveringstiden være forlenget med opptil fire ganger.
+
+Barn
+Den rektale absorpsjonshastigheten hos barn tilsvarer absorpsjonshastigheten hos voksne, selv om
+biotilgjengeligheten er lavere (5–18 %). Eliminasjons-halveringstiden etter rektal og intravenøs tilførsel
+er kortere hos barn i alderen 3–10 år (1–1,5 timer) enn hos voksne. Forskjellen tilsvarer den høyere
+metabolske clearance hos barn.
+
+Nyfødte
+Eliminasjonshalveringstiden hos premature og fullfødte nyfødte er gjennomsnittlig 6–12 timer,
+antagelig på grunn av umoden lever, dessuten er clearance redusert. Nyfødte med asfyksi-relatert
+nedsatt lever- og nyrefunksjon risikerer å generere uventet høy serum midazolam-konsentrasjon på
+grunn av signifikant redusert og variabel clearance (se pkt. 4.4).
+
+Overvektige
+Hos overvektige pasienter er gjennomsnittlig halveringstid lenger enn hos normalvektige personer (5,9
+timer sammenlignet med 2,3 timer). Dette skyldes en økning i distribusjonsvolum på omtrent 50 %,
+korrigert for kroppsvekt. Clearance er lik hos overvektige og normalvektige personer.
+
+Pasienter med nedsatt leverfunksjon
