@@ -110,7 +110,7 @@ Begrepene holdes fra hverandre:
   `analyttkomponenter`) — tabellene fra før, med hovedside og komponenter. De
   står med sin historikk, og appen bruker dem ikke lenger til å finne eller
   lage sider. Fortolkningens referanseområder står i analyttkatalogen
-  (`analyttkatalog_oppforinger.referanseomrade`, lest med `les_analyttkatalog`);
+  (`analyttkatalog_koder.referanseomrade`, lest med `les_analyttkatalog`);
   lesingen gjennom disse tabellene (`les_referanseomrader`) ble fjernet 20.12.2026.
 - **Innholdselement** — et kort, felt eller tekststykke på en
   fagside. `panel` og `elementtype` er nøkler (små bokstaver, tall og

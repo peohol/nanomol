@@ -40,6 +40,13 @@ dokumentet er fasit for skillet; andre dokumenter viser hit.
 - **Alle moderstoffer skal ha fagside.** Måler et laboratorium en metabolitt,
   er det moderstoffet som skal ha siden. Peder har avgjort ett unntak:
   fosfenytoin er et prodrug og omtales på fenytoinsiden (10.12.2026).
+- **Elleve moderstoffer er utsatt.** En gjennomgang av laboratoriene i
+  Farmakologiportalen fant elleve moderstoffer uten side, og Peder bestemte
+  24.12.2026 at ingen av dem skal opprettes nå: bromazepam, triazolam,
+  karisoprodol, dekstropropoksyfen, azatioprin, merkaptopurin, tioguanin,
+  imatinib, itrakonazol, mykofenolatmofetil og acetylsalisylsyre. Det er en
+  utsettelse, ikke et varig unntak. Opprett ingen av dem før Peder har bedt om
+  det.
 
 **Fortolkningen følger analyttene.** En metabolitt et laboratorium svarer ut,
 har sin egen kode, sitt eget referanseområde og sine egne regler og
