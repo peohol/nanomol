@@ -1,8 +1,9 @@
 # Fortolkningen og fagsidene: to adskilte domener
 
 Bestemt av Peder 18.11.2026: fortolkningssidene og fagsidene er helt adskilte
-domener i appen. Dette dokumentet er fasit for skillet; andre dokumenter
-viser hit.
+domener i appen. 24.12.2026 bestemte han også hva hvert domene handler om:
+**fagsidene om legemidler og rusmidler, fortolkningen om analytter.** Dette
+dokumentet er fasit for skillet; andre dokumenter viser hit.
 
 ## Prinsippet
 
@@ -24,6 +25,27 @@ viser hit.
     fører til fortolkningen av koden, aldri til en fagside.
 - Begge kan bruke det samme forbindelsesregisteret (`src/kjemi/forbindelser.ts`)
   og de samme kildene, men aldri hverandres data.
+
+## Hva som får fagside
+
+- **Legemidler og rusmidler får fagside.** Det som avgjør, er hva pasientene
+  bruker, ikke hva laboratoriene måler.
+- **En metabolitt får ikke egen fagside**, heller ikke når et laboratorium bare
+  måler og fortolker metabolitten. Det faglige om den står på siden til
+  moderstoffet, og navnet er et alias der (norfluoksetin på Fluoksetin).
+- **Unntaket er en metabolitt som selv brukes** som legemiddel eller rusmiddel,
+  som nortriptylin, oksazepam, paliperidon og morfin. Den har fagside som det
+  legemidlet eller rusmidlet den er. At den er legemiddel bare i andre land, er
+  ikke nok (O-desmetylvenlafaksin).
+- **Alle moderstoffer skal ha fagside.** Måler et laboratorium en metabolitt,
+  er det moderstoffet som skal ha siden. Peder har avgjort ett unntak:
+  fosfenytoin er et prodrug og omtales på fenytoinsiden (10.12.2026).
+
+**Fortolkningen følger analyttene.** En metabolitt et laboratorium svarer ut,
+har sin egen kode, sitt eget referanseområde og sine egne regler og
+kommentarer, uansett om det finnes noen fagside. At analytten mangler fagside,
+er derfor ingen mangel, og at en fagside opprettes eller tas bort, endrer
+ingenting i fortolkningen.
 
 ## Referanseområdene i fortolkningen
 

@@ -130,6 +130,11 @@ begge i samme PR.
   dokumenterte avgjørelse.
 - Repoet og GitHub-loggene er offentlige. Ingen fagtekst, utdrag fra
   preparatomtaler eller evidensjournaler skal dit.
+- Fagsidene handler om legemidler og rusmidler, fortolkningen om analytter. En
+  metabolitt som ikke selv brukes som legemiddel eller rusmiddel, får ikke
+  fagside og kurateres ikke, heller ikke når et laboratorium bare måler
+  metabolitten; moderstoffet skal ha siden
+  ([domener.md](../domener.md), «Hva som får fagside»).
 - Ordene er «fagside» og «monografi», aldri «stoffside» eller «monograf», i alt
   brukeren leser.
 

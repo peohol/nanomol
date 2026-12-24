@@ -84,7 +84,9 @@ kategorien de velger. Nanomol Fag, som eier opprettelsen og aktiveringen av
 fagsider (`docs/prosjektansvar.md` §1), gjør det med kuratornøkkelen og
 handlingen `ny_fagside` i stedet (`docs/kurateringsgrener.md`, «Fagsidene og
 laboratoriene»): samme side, publisert og plassert, og ført i
-endringsloggen på agenten.
+endringsloggen på agenten. Hvilke stoffer som får fagside, står i
+`docs/domener.md` («Hva som får fagside»): legemidler og rusmidler, ikke
+metabolittene deres.
 
 ### Dra-og-slipp i redigeringen
 

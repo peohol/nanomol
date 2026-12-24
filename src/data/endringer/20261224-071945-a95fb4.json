@@ -1,0 +1,15 @@
+{
+  "id": "20261224-071945-a95fb4",
+  "semver": "patch",
+  "opprettet": "2026-12-24T07:19:45Z",
+  "sammendrag": "Prinsippet for hva som får fagside, er skrevet ned",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Fagsidene handler om legemidler og rusmidler, fortolkningen om analytter. En metabolitt får ikke egen fagside når det er moderstoffet pasientene bruker.",
+    "Fortolkningen er uendret."
+  ],
+  "utenVarsel": true
+}

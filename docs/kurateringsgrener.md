@@ -252,6 +252,8 @@ Dev og uten appen. Fire handlinger går gjennom den samme inngangen som grenene
   ble kontrollert. Utgåtte er bare med når `med_utgatte` er sann. Den samme
   lesingen som søket i appen; ingen bredere tilgang til databasen.
 - **`ny_fagside`** (bare kuratoren): `{navn, nokkel?, kategori?, oppsummering?}`.
+  Bare for legemidler og rusmidler, ikke for metabolittene deres
+  (`docs/domener.md`, «Hva som får fagside»); databasen kontrollerer det ikke.
   Lager fagsiden uten faginnhold, publiserer den og legger den i kategorien
   (stien fra `fagsider`; uten står den under «Andre stoffer»), som «Ny
   fagside» i stoffregisteret. Uten nøkkel får den nøkkelen navnet gir. En side
