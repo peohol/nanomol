@@ -104,21 +104,24 @@ teksten med kuratorprotokollen etter.
      Funksjonstesten står i `kuratorjobb/resultat/<stoff>/funksjonstest.json`.
      Du kan også hente preparatomtalen selv fra DMP.
    - **De automatiske lagene** (krav 8: FEST, CYPinfo, PubChem,
-     Farmakologiportalen og de strukturerte bivirkningene) kontrolleres med
-     funksjonstesten, ikke mot originalkildene. Se at den er bestått, og at
-     det den ikke dekker, står som gjenstående i evidensjournalen.
-     Funksjonstesten dekker CYPinfo fra 23.11.2026, med kontrollene `cypinfo`
-     og `cypinfovisning` (krav 8). **Se etter `cypinfovisning`, ikke bare etter
-     at testen er grønn.** Er siden koblet, men oppslaget gir null legemidler,
-     blir `cypinfo` `ok` og `cypinfovisning` lages ikke, så testen er grønn
-     uten at visningen er kontrollert (sak 557). Står `cypinfo` med
-     `legemidler: 0` på en side som skal ha CYPinfo, er det et sperrende funn.
-     Testen bekrefter ellers at visningen bygges, ikke at CYPinfos innhold er
-     faglig riktig. Akseptkontrollen (sak #533) godkjente **gjengivelsen** mot
-     CYPinfos eget API, ikke kildens egne faglige anbefalinger. Du skal derfor
-     verken revalidere anbefalingene per side eller kvittere dem ut som
-     kontrollerte: de står på kildeeierens ansvar. Ser noe galt ut i selve
-     innholdet, er det en melding til CYPinfo, ikke et funn mot kuratoren.
+     Farmakologiportalen, de faste grensene for kjøring og de strukturerte
+     bivirkningene) kontrolleres med funksjonstesten, ikke mot
+     originalkildene. Unntaket er de faste grensene, som også sammenlignes med
+     forskriften («Påvirkning av kjøreevne» under). Se at funksjonstesten er
+     bestått, og at det den ikke dekker, står som gjenstående i
+     evidensjournalen. Funksjonstesten dekker CYPinfo fra 23.11.2026, med
+     kontrollene `cypinfo` og `cypinfovisning` (krav 8). **Se etter
+     `cypinfovisning`, ikke bare etter at testen er grønn.** Er siden koblet,
+     men oppslaget gir null legemidler, blir `cypinfo` `ok` og
+     `cypinfovisning` lages ikke, så testen er grønn uten at visningen er
+     kontrollert (sak 557). Står `cypinfo` med `legemidler: 0` på en side som
+     skal ha CYPinfo, er det et sperrende funn. Testen bekrefter ellers at
+     visningen bygges, ikke at CYPinfos innhold er faglig riktig.
+     Akseptkontrollen (sak #533) godkjente **gjengivelsen** mot CYPinfos eget
+     API, ikke kildens egne faglige anbefalinger. Du skal derfor verken
+     revalidere anbefalingene per side eller kvittere dem ut som kontrollerte:
+     de står på kildeeierens ansvar. Ser noe galt ut i selve innholdet, er det
+     en melding til CYPinfo, ikke et funn mot kuratoren.
    - **Farmakogenetikk i teksten** (protokollen, «Farmakogenetikk i teksten»):
      CYPinfo er fra 23.11.2026 den eneste automatiske farmakogenetiske kilden,
      og ClinPGx, CPIC og DPWG er vanlige vitenskapelige kilder. Et
@@ -174,24 +177,29 @@ teksten med kuratorprotokollen etter.
      tvil, retter grenen bare noe i kortet (som en vaktmestergren med et
      annet formål), eller har et kort med ett tema en overskrift det ikke
      trenger, er det en merknad.
-   - **Påvirkning av kjøreevne** (protokollen, «Påvirkning av kjøreevne»):
-     slå opp selv stoffet i vedlegg I i forskriften, i alle tre rapportene og i
-     førerkortveilederen før du leser kuratorens begrunnelser; kildene ligger i
-     `/mnt/project-files/felles-kilder/kjoreevne/`, og de levende sidene åpnes i
-     tillegg. Sperrende tråder er: en gjeldende grense som avviker fra
-     forskriften eller er hentet fra en rapport, et fullblodstall som ikke er
-     merket som det eller er satt rett opp mot et serumtall, en begrunnelse
-     tillagt en rapport som ikke gir den, et flertall gjengitt uten
-     mindretallet, og en studie fra rapportens litteraturliste som er sitert for
-     noe den ikke sier eller som ikke er lest. I førerkortvurderingen er det et
-     utelatt eller endret vilkår, et gruppekrav skrevet som om stoffet er
-     navngitt, sammenblanding av helsekravene og de faste grensene, og en
-     konklusjon veilederen ikke har. Varseltrekanten er et automatisk lag og
-     skal ikke stå i teksten. Er kortene lagt til på en side som alt var
-     kuratert, kontrollerer du de nye punktene, at resten av siden står som i
-     grunnversjonen, og at det som er ført videre («Fra gren <id>:»), stemmer med
-     den grenen; et videreført punkt som er skrevet som kontrollert nå, er en
-     sperrende tråd.
+   - **Påvirkning av kjøreevne** (protokollen, «Påvirkning av kjøreevne»): slå
+     opp selv stoffet i vedlegg I i forskriften, i alle tre rapportene og i
+     førerkortveilederen før du leser kuratorens begrunnelser; kildene ligger
+     i `/mnt/project-files/felles-kilder/kjoreevne/`, og de levende sidene
+     åpnes i tillegg. De gjeldende grensene og varseltrekanten viser appen
+     selv: se etter `faste_grenser` og `varseltrekant` i funksjonstesten, og
+     sammenlign grensene på siden med forskriften. Et avvik der er en sak til
+     Dev, ikke et funn mot kuratoren. Sperrende tråder er: en gjeldende grense
+     gjentatt i teksten, en tidligere grense som kan leses som gjeldende,
+     unntaket for legemidler etter resept som mangler eller er omskrevet på en
+     side som viser en fast grense, når stoffet på siden forskrives, et
+     fullblodstall som ikke er merket som det eller er satt rett opp mot et
+     serumtall, en begrunnelse tillagt en rapport som ikke gir den, et
+     flertall gjengitt uten mindretallet, og en studie fra rapportens
+     litteraturliste som er sitert for noe den ikke sier eller som ikke er
+     lest. I førerkortvurderingen er det et utelatt eller endret vilkår, et
+     gruppekrav skrevet som om stoffet er navngitt, sammenblanding av
+     helsekravene og de faste grensene, og en konklusjon veilederen ikke har.
+     Varseltrekanten skal ikke stå i teksten. Er kortene lagt til på en side
+     som alt var kuratert, kontrollerer du de nye punktene, at resten av siden
+     står som i grunnversjonen, og at det som er ført videre («Fra gren
+     <id>:»), stemmer med den grenen; et videreført punkt som er skrevet som
+     kontrollert nå, er en sperrende tråd.
    - **Et kort stoppet av sikkerhetsfilteret** (protokollen, «Når
      sikkerhetsfilteret stopper arbeidet»): et kort med en merknad fra
      kuratoren (på kortet, eller på seksjonen når kortet ikke finnes) som begynner «Stoppet av sikkerhetsfilteret:», er ikke i seg
