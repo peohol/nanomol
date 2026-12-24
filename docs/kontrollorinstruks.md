@@ -176,7 +176,7 @@ teksten med kuratorprotokollen etter.
      trenger, er det en merknad.
    - **Påvirkning av kjøreevne** (protokollen, «Påvirkning av kjøreevne»):
      slå opp selv stoffet i vedlegg I i forskriften, i alle tre rapportene og i
-     førerkortveilederen før du leser kortet; kildene ligger i
+     førerkortveilederen før du leser kuratorens begrunnelser; kildene ligger i
      `/mnt/project-files/felles-kilder/kjoreevne/`, og de levende sidene åpnes i
      tillegg. Sperrende tråder er: en gjeldende grense som avviker fra
      forskriften eller er hentet fra en rapport, et fullblodstall som ikke er
@@ -187,7 +187,11 @@ teksten med kuratorprotokollen etter.
      utelatt eller endret vilkår, et gruppekrav skrevet som om stoffet er
      navngitt, sammenblanding av helsekravene og de faste grensene, og en
      konklusjon veilederen ikke har. Varseltrekanten er et automatisk lag og
-     skal ikke stå i teksten.
+     skal ikke stå i teksten. Er kortene lagt til på en side som alt var
+     kuratert, kontrollerer du de nye punktene, at resten av siden står som i
+     grunnversjonen, og at det som er ført videre («Fra gren <id>:»), stemmer med
+     den grenen; et videreført punkt som er skrevet som kontrollert nå, er en
+     sperrende tråd.
    - **Et kort stoppet av sikkerhetsfilteret** (protokollen, «Når
      sikkerhetsfilteret stopper arbeidet»): et kort med en merknad fra
      kuratoren (på kortet, eller på seksjonen når kortet ikke finnes) som begynner «Stoppet av sikkerhetsfilteret:», er ikke i seg

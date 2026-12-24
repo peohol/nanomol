@@ -369,7 +369,9 @@ etter det ene, sier ingenting om det andre.
 førerkortveilederen nevner ved navn eller som en tydelig avgrenset gruppe
 (opioider, benzodiazepiner). For et stoff som ikke omfattes, står kortet tomt,
 og dekningsmatrisen fører det som `tomt_begrunnet` med at vedlegg I i
-forskriften og førerkortveilederen er lest. Mangler et stoff med fast grense
+forskriften og førerkortveilederen er lest. Det gjelder også «Faste grenser»
+for et stoff rapportene har vurdert uten at det fikk noen grense, med mindre det
+omdannes til et stoff med grense (under). Mangler et stoff med fast grense
 fagside, opprettes den ikke uten en bestilling fra fagansvarlig
 (`docs/domener.md`, «Hva som får fagside»).
 
@@ -394,7 +396,8 @@ gjelder den levende siden.
 - **Teksten gjengir den faglige vurderingen bak grensen**: hva
   gruppen bak rapporten bygde på (dosen og konsentrasjonen den gikk ut fra,
   studiene av kjøreevne og ulykkesrisiko, og sammenligningen med alkohol), hva
-  den regnet som usikkert, og hvorfor en grense er endret eller ikke fastsatt.
+  den regnet som usikkert, og hvorfor en grense er endret, eller hvorfor
+  stoffet bare har straffbarhetsgrense.
   Kortet er en gjengivelse; kuratorens egen vurdering av grensen hører i
   evidensjournalen.
 - **Vurderingen hentes fra rapporten som faktisk gjorde den.** Det er tre:
@@ -420,8 +423,12 @@ gjelder den levende siden.
 - **Unntaket for legemidler tatt etter gyldig resept** gjengis slik
   vegtrafikkloven § 22 og forskriften § 1 har det. Det skrives aldri om til at
   det er trygt eller tillatt å kjøre.
-- Summeringen av benzodiazepiner og opioider omtales bare når forskriften har en
-  omregningsfaktor for stoffet, og med forskriftens vilkår for når den brukes.
+- **Summeringen** av benzodiazepiner og opioider omtales bare for stoffene som
+  inngår i den etter vedlegg II: stoffene med omregningsfaktor, og
+  referansestoffene diazepam og morfin, som de andre regnes om til og derfor
+  ikke har noen faktor i forskriften. Teksten sier at summen vurderes mot
+  straffeutmålingsgrensene for referansestoffet, og at konsentrasjoner under
+  straffbarhetsgrensen ikke summeres (forskriften § 1).
 
 ### Førerkortvurdering
 
@@ -434,10 +441,11 @@ gjelder den levende siden.
   (og hvilken), eller bare av det generelle kravet i § 35. Et krav for en gruppe
   skrives ikke som om veilederen nevner stoffet. Nevner den ikke stoffet,
   betyr det verken at kravet er oppfylt eller at det ikke er det.
-- **Vilkårene gjengis samlet**: indikasjonen, høyeste døgndose, tiden fra inntak
-  til kjøring, stabil behandling, varigheten, og hva som gjelder ved flere
-  midler samtidig. Et vilkår som utelates, gjør teksten feil. Førerkortgruppe 1
-  og gruppe 2 og 3 holdes fra hverandre.
+- **Alle vilkårene gjengis samlet**, blant annet indikasjonen, høyeste
+  døgndose, legemiddelformen (som kravet om langtidsvirkende opioid), tiden fra
+  inntak til kjøring, stabil behandling, dokumentert rusfrihet, varigheten, og
+  hva som gjelder ved flere midler samtidig. Et vilkår som utelates, gjør
+  teksten feil. Førerkortgruppe 1 og gruppe 2 og 3 holdes fra hverandre.
 - Legemiddelbruk etter forskrivning og bruk som rusmiddel har egne krav.
   Kan stoffet brukes på begge måter, står begge, hver for seg.
 - Kortet gir ingen egen konklusjon ut over veilederen. Der den overlater
@@ -457,9 +465,29 @@ gjelder den levende siden.
 ### På sider som alt er kuratert
 
 Kortene legges til i en egen gren (`kuratering`) med dette som formål, og resten
-av siden røres ikke. Dekningsmatrisen lages på nytt mot modellen med de nye
-kontrollpunktene. Finner kuratoren en feil et annet sted på siden, er det en egen
-sak.
+av siden røres ikke. Bare de nye kontrollpunktene er kontrollert i grenen, og
+dokumentene sier det:
+
+- **Dokumentene føres videre** fra den siste publiserte grenen på siden, på
+  samme måte som i steg 3 i «Gangen» i vaktmesterskillen
+  (`.claude/skills/vaktmester/SKILL.md`): det grenen ikke endrer, står med status
+  og belegg som før, med «Fra gren <id>:» foran. Statusen er da den forrige
+  grenens, ikke en ny kontroll. Et punkt den førte som
+  `utsatt_sikkerhetsfilter`, er fortsatt det. Dekningsmatrisen må stemme med
+  modellen med de nye punktene (`dekning-gren`).
+- **De nye punktene** kureres fullt ut etter reglene her: egne søk, hovedkilder
+  og påstander i evidensjournalen, og `nytt_eller_oppdatert` eller
+  `tomt_begrunnet` i dekningsmatrisen. Panelet og hvert av kortene er egne punkter.
+- **Kunnskapsgrensen står som før**, for den gjelder hele siden. Datoen kildene
+  til de nye punktene ble lest, står i `kontrollert` på hver av hovedkildene og i
+  `merknad` i journalen, som sier at bare disse punktene er søkt til den datoen.
+  For dem gjelder krav 10 den datoen.
+- **Selvtesten** har bevis for det grenen gjør. For et krav grenen ikke berører,
+  føres beviset videre med «Fra gren <id>:».
+- **Har siden ingen publisert gren** å føre videre fra, åpnes ingen slik gren.
+  Siden kurateres først de novo, og kortene skrives som en del av den.
+
+Finner kuratoren en feil et annet sted på siden, er det en egen sak.
 
 ## Konsentrasjonene i teksten
 
