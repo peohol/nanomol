@@ -254,6 +254,7 @@ export const STATISKE_RESSURSER: Readonly<Record<string, StatiskKlassifisering>>
   'src/data/analyttkoblinger.json': s('lokal', 'Koblingene fra OUS sine analyttkoder til stoffene (§3); importgrunnlag (P4c)'),
   'src/data/stoffregister.json': s('felles', 'Stoffene er felles (§3); koblingene står i analyttkatalogen (P4c)'),
   'src/data/forbindelser.ts': s('felles', 'Forbindelsesregisteret (§3)'),
+  'src/data/faste-grenser.ts': s('felles', 'Forskriftens faste grenser for påvirkning, like for alle (§3)'),
   'src/data/endringslogg.ts': s('felles', 'Appens endringslogg (§3)'),
   'src/data/endringshistorikk.ts': s('felles', 'Appens endringslogg: det frosne arkivet med de eldre føringene (§3)'),
   'src/data/endringer': s('felles', 'Appens endringslogg: én fil per endring etter arkivet (§3)'),

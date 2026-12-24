@@ -497,6 +497,7 @@ describe('sidemodellen', () => {
       'virkninger',
       'bivirkninger',
       'toksisitet_forgiftning',
+      'kjoreevne',
       'indikasjon',
       'preparater',
       'dosering',

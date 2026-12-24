@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useId, useMemo, useRef, type ReactNode } from 'react'
 import { Bevaringsomrade, useBevart } from '../../oppdatering/Bevaring'
 import { byggSidemodell, harFaginnhold, referanseunivers } from '../../faginnhold/stoffside'
-import { FARMAKOGENETIKKPANEL, PANELER } from '../../faginnhold/paneler'
+import { FARMAKOGENETIKKPANEL, KJOREEVNEPANEL, PANELER } from '../../faginnhold/paneler'
 import { taRedigeringsonske } from '../../faginnhold/redigeringsonske'
 import { indekserSide, sokeord, stoffidentitet } from '../../faginnhold/sok'
 import { useLukkMedEscape } from '../../hooks/useLukkMedEscape'
@@ -57,6 +57,9 @@ import { Bivirkningspanel as BivirkningspanelRen, bivirkningssoketekster, harBiv
 import { BIVIRKNINGSPANEL, bivirkningsreferanser } from '../../bivirkninger/referanser'
 import { visningForKort } from '../../bivirkninger/stoffside'
 import type { Visning } from '../../bivirkninger/modell'
+import { Kjoreevnepanel as KjoreevnepanelRen } from './Kjoreevnepanel'
+import { finnGrensekort, grensereferanser, grenserFor, grensesoketekster } from '../../kjoreevne/fasteGrenser'
+import { byggVarseltrekant, varseltrekantreferanser, varseltrekantsoketekster } from '../../kjoreevne/varseltrekant'
 import { useStoffside, type Sidemodus } from './useStoffside'
 import { INTERAKSJONSPANEL, PREPARATPANEL } from '../../legemiddeldata/stoffside'
 import type { Stoff, Stoffregister } from '../../domain/stoffregister'
@@ -75,6 +78,7 @@ const ViktigeData = memo(ViktigeDataRen)
 const Tekstpanel = memo(TekstpanelRen)
 const Farmakogenetikkpanel = memo(FarmakogenetikkpanelRen)
 const Bivirkningspanel = memo(BivirkningspanelRen)
+const Kjoreevnepanel = memo(KjoreevnepanelRen)
 const Kortpanel = memo(KortpanelRen)
 const Mekanismepanel = memo(MekanismepanelRen)
 const Tabellpanel = memo(TabellpanelRen)
@@ -192,10 +196,15 @@ function Innhold({ stoff: slug, sted, register, onLukk, utgave }: StoffsideProps
   const bivirkninger = useBivirkninger(slug).tilstand
   const kjemi = useKjemi(slug)
   const laboratorier = useLaboratorieanalyser(slug, kjemi)
-  // Konsentrasjonene i teksten kan gjelde forbindelser som ikke hører til stoffet.
+  const grenser = useMemo(() => grenserFor(slug), [slug])
+  const varseltrekant = useMemo(() => (legemidler.status === 'klar' ? byggVarseltrekant(legemidler.visning) : null), [legemidler])
+  // Konsentrasjonene i teksten og de faste grensene kan gjelde forbindelser som ikke hører til stoffet.
   const nevnte = useMemo(
-    () => finnNoder(side.data.elementer, NODER.konsentrasjon).flatMap((n) => (typeof n.attrs?.forbindelse === 'string' ? [n.attrs.forbindelse] : [])),
-    [side.data.elementer],
+    () => [
+      ...finnNoder(side.data.elementer, NODER.konsentrasjon).flatMap((n) => (typeof n.attrs?.forbindelse === 'string' ? [n.attrs.forbindelse] : [])),
+      ...grenser.map((g) => g.forbindelse),
+    ],
+    [side.data.elementer, grenser],
   )
   const molvekter = useMolvekter(kjemi, nevnte)
   const sideforbindelser = useMemo(() => kjemi.rader.map((r) => r.forbindelse), [kjemi])
@@ -210,12 +219,15 @@ function Innhold({ stoff: slug, sted, register, onLukk, utgave }: StoffsideProps
         slaSammenAutomatiske(
           ventendeKilder({
             [PREPARATPANEL]: [legemidler],
+            [KJOREEVNEPANEL]: [legemidler],
             [INTERAKSJONSPANEL]: [legemidler, interaksjoner],
             [FARMAKOGENETIKKPANEL]: [cypinfo],
             [BIVIRKNINGSPANEL]: [bivirkninger],
             [LABPANEL]: [laboratorier],
             [KJEMIPANEL]: [kjemi],
           }),
+          grensereferanser(grenser),
+          varseltrekantreferanser(varseltrekant, legemidler.status === 'klar' ? legemidler.utvalg : null),
           festreferanser(
             legemidler.status === 'klar' ? legemidler.utvalg : null,
             interaksjoner.status === 'klar' ? interaksjoner.visning : null,
@@ -226,7 +238,7 @@ function Innhold({ stoff: slug, sted, register, onLukk, utgave }: StoffsideProps
           pubchemreferanser(kjemi),
         ),
       ),
-    [modell, legemidler, interaksjoner, cypinfo, bivirkninger, kjemi, laboratorier],
+    [modell, grenser, varseltrekant, legemidler, interaksjoner, cypinfo, bivirkninger, kjemi, laboratorier],
   )
 
   // Konsentrasjonene i teksten slik leseren ser dem: i oppsummeringene og i søket på siden.
@@ -255,11 +267,13 @@ function Innhold({ stoff: slug, sted, register, onLukk, utgave }: StoffsideProps
               ...bivirkningssoketekster(bivirkninger, bivirkningsvisning),
               ...labsoketekster(laboratorier),
               ...kjemisoketekster(kjemi),
+              ...grensesoketekster(grenser, finnGrensekort(modell)?.id ?? null, konsentrasjon),
+              ...varseltrekantsoketekster(varseltrekant),
             ],
             konsentrasjon,
           )
         : [],
-    [soker, slug, navn, kjent, modell, legemidler, interaksjoner, cypinfo, bivirkninger, bivirkningsvisning, kjemi, laboratorier, konsentrasjon],
+    [soker, slug, navn, kjent, modell, legemidler, interaksjoner, cypinfo, bivirkninger, bivirkningsvisning, kjemi, laboratorier, grenser, varseltrekant, konsentrasjon],
   )
   // Det et forslag kan gjelde: det publiserte på siden, slik leseren ser det.
   const visesPublisert = modus === 'lese' && !utgave && side.status === 'klar' && side.tilstand === 'publisert'
@@ -296,7 +310,7 @@ function Innhold({ stoff: slug, sted, register, onLukk, utgave }: StoffsideProps
   // OUSFAR henter selv (preparatene fra FEST, kjemien, laboratoriene).
   // Det sies først når kildene som avgjør det, er hentet, så det aldri står feil et øyeblikk.
   const utenFaginnhold = !harFaginnhold(modell) && !harBivirkninger(bivirkninger)
-  const harData = modell.paneler.size > 0 || kjemi.rader.some((r) => r.data) || laboratorier.tabeller.length > 0
+  const harData = modell.paneler.size > 0 || grenser.length > 0 || kjemi.rader.some((r) => r.data) || laboratorier.tabeller.length > 0
   const avgjort = ![bivirkninger, kjemi, laboratorier].some((kilde) => kilde.status === 'laster')
 
   // En side som åpnes, begynner øverst, med fokus på navnet — så tastaturet og
@@ -469,6 +483,15 @@ function Innhold({ stoff: slug, sted, register, onLukk, utgave }: StoffsideProps
                             tilstand={bivirkninger}
                             visning={bivirkningsvisning}
                             onVelgVisning={setBivirkningsvisning}
+                          />
+                        ) : definisjon.nokkel === KJOREEVNEPANEL ? (
+                          <Kjoreevnepanel
+                            key={definisjon.nokkel}
+                            definisjon={definisjon}
+                            kontekst={kontekst}
+                            stoffnavn={navn || slug}
+                            grenser={grenser}
+                            varseltrekant={varseltrekant}
                           />
                         ) : (
                           <Kortpanel key={definisjon.nokkel} definisjon={definisjon} kontekst={kontekst} />

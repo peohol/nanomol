@@ -151,9 +151,21 @@ describe('lesingen av FEST', () => {
       referanseprodukt: 'Sarotex',
       preparatomtale: 'https://produktinformasjon.legemiddelsok.no/preparatomtaler/16-11420.pdf',
       svart_trekant: false,
+      varseltrekant: null,
       virkestoff_med_styrke: ['ID_48B84A5E-0EC8-4696-967C-95E7CEC550A9'],
       virkestoff_uten_styrke: [],
     })
+  })
+
+  it('skiller preparater uten varseltrekant fra dem FEST ikke oppgir det for', async () => {
+    const merker = async (xml: string) =>
+      Object.fromEntries((await les(xml)).poster.filter((p) => p.entitet === 'merkevare').map((p) => [(p.data as Merkevaredata).navn_form_styrke, (p.data as Merkevaredata).varseltrekant]))
+    const fra = await merker(UTDRAG)
+    expect(fra['Sarotex tab 25 mg']).toBe(false)
+    expect(fra['Saroten Retard depotkaps, hard 50 mg']).toBeNull()
+    const merket = await merker(UTDRAG.replaceAll('<Varseltrekant>false<', '<Varseltrekant>true<'))
+    expect(merket['Sarotex tab 25 mg']).toBe(true)
+    expect(merket['Saroten Retard depotkaps, hard 50 mg']).toBeNull()
   })
 
   it('leser styrken med nevner', async () => {

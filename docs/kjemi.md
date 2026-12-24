@@ -85,7 +85,9 @@ psilocin ble koblet 21. oktober 2026. De 16 fagsidene for Nanomol Verktøy fikk
 hver sin forbindelse 27. oktober 2026; 14 ble koblet. De tre som sto uavklart
 fordi verken ClinPGx eller ChEBI hadde dem (desmetylklomipramin, dosulepin og
 penfluridol), ble koblet 23. november 2026: GSRS har samme InChIKey som
-PubChem for alle tre. Alle 154 forbindelser er nå koblet; ingen står uavklart.
+PubChem for alle tre. LSD og heroin ble koblet 24. desember 2026, med
+InChIKey bekreftet av GSRS, og morfin er lagt til som metabolitt av heroin.
+Alle 173 forbindelser er nå koblet; ingen står uavklart.
 
 ## Synkroniseringen
 

@@ -10,6 +10,7 @@ import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays, weekdayIndex } from '@delt/personal/dates'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { feilFra } from '../hjelp/testdatabase'
+import { arbeidsdagFra } from './arbeidsdager'
 import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, settPublisertTil, syntetiskFagmiljo, type Personaldatabase } from './database'
 
 let p: Personaldatabase
@@ -187,10 +188,12 @@ describe('siste arbeidsdag for en medarbeider (#1237)', () => {
 
   it('avslutter gjentakelsene på datoen', async () => {
     const siri = await medarbeider('Siri Testesen')
-    const forst = hverdag(addDays(iDag, 1))
+    // Helligdager får ikke gjentakelsen, så ukedagen velges slik at ingen av de seks ukene treffer en (jula, påsken og mai).
+    const uker = [0, 7, 14, 21, 28, 35]
+    const forst = Array.from({ length: 14 }, (_, i) => addDays(iDag, i + 1)).find((d) => uker.every((n) => arbeidsdagFra(addDays(d, n)) === addDays(d, n)))!
     const deler = [{ fra: forst, anker: forst, status: S_ID.research, regel: { frekvens: 'uke', intervall: 1, ukedager: [weekdayIndex(forst) + 1], slutt: { type: 'antall', antall: 6 } } }]
     await p.kall(konto.pia, 'select public.personal_lagre_statusserie($1, $2, $3, null, null)', [R, siri.id, JSON.stringify(deler)])
-    expect(await dagerMed(siri.id, iDag, addDays(forst, 40))).toEqual([0, 7, 14, 21, 28, 35].map((n) => addDays(forst, n)))
+    expect(await dagerMed(siri.id, iDag, addDays(forst, 40))).toEqual(uker.map((n) => addDays(forst, n)))
 
     const slutt = addDays(forst, 10)
     const { fjernes } = await settBekreftet(konto.pia, R, siri.id, slutt, siri.revisjon)

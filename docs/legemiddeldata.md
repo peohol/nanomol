@@ -123,6 +123,7 @@ er usannsynlig lav:
 | Merkevare | har varenavn, navn med form og styrke, legemiddelform, virkestoff | 100 % | 90 % |
 | Merkevare | styrkene den peker på, finnes i uttrekket | 100 % | 90 % |
 | Merkevare | har ATC-kode / reseptgruppe / administrasjonsvei | 97 / 100 / 100 % | 70 / 80 / 80 % |
+| Merkevare | har opplysning om varseltrekant, ja eller nei | 31 % | 10 % |
 | Pakning | har varenummer; peker på merkevarer, som finnes i uttrekket | 100 % | 90 % |
 | Pakning | hører til en byttegruppe; byttegruppene finnes i uttrekket | 43 % / 100 % | 15 % / 90 % |
 | Byttegruppe | har kode | 100 % | 90 % |
@@ -230,6 +231,7 @@ trengs ikke for seg.
 | Knusing | `…/AdministreringLegemiddel/KanKnuses` | 1 ja, 2 nei, 9 ukjent |
 | Åpning av kapsel | `…/AdministreringLegemiddel/KanApnes` | 1 ja, 2 nei, 9 ukjent |
 | ATC | `…/Atc` | Mangler på noen få |
+| Varseltrekant | `…/ProduktInfo/Varseltrekant` | `true` (400) eller `false` (2 399); mangler på 6 171 merkevarer (23.12.2026) og lagres da som `null`. Kom til i parserversjon 4 |
 | Reseptgruppe | `…/Reseptgruppe` | A, B, C, CF, F, og K («Kosttilskudd»); teksten vises som FEST skriver den |
 | Preparattype | `…/Preparattype` | Bl.a. «Legemiddel», «Krever godkj. fritak» (uregistrert), «Sykehuspreparat», «Magistrell» |
 | Særlig overvåkning | `…/SvartTrekant` | Svart trekant |
@@ -416,7 +418,9 @@ godkjenningsfritak». Visningen går
   den samme lista. Andre preparattyper enn vanlige legemidler, f.eks.
   «Sykehuspreparat», og kombinasjoner er også merker. Det samme er
   **særlig overvåkning** (FESTs svarte trekant): «▼ Særlig overvåkning», der
-  teksten og ikke trekanten bærer betydningen.
+  teksten og ikke trekanten bærer betydningen. **Varseltrekant** er et eget
+  merke, bare når FEST uttrykkelig oppgir den; de merkede preparatene samles
+  også i «Påvirkning av kjøreevne» (`docs/faginnhold.md`).
 - **Preparatvinduet** åpnes fra et preparatnavn. Det handler om preparatet,
   med alle styrkene: reseptgruppe, administrasjonsvei, virkestoff (saltet når
   styrken er oppgitt for et salt), ATC og den lange formen når den sier mer.
@@ -588,6 +592,9 @@ regnes ikke om (`src/verktoy/motor/byggesteiner.ts`,
   brukes ikke.
 - **Preparatomtalelenken** mangler for om lag 60 % av merkevarene, blant annet
   mange uregistrerte preparater.
+- **Varseltrekanten** mangler for om lag to av tre merkevarer, de fleste
+  uregistrerte. At feltet mangler, betyr ikke at preparatet er uten merke, og
+  siden sier det for seg (`docs/faginnhold.md`, «Påvirkning av kjøreevne»).
 - **Deling og knusing** er ofte «ikke spesifisert» eller «ukjent». Bare
   eksplisitte ja/nei vises.
 - **Uregistrerte preparater** («Krever godkj. fritak», 2 670 merkevarer) utgjør

@@ -717,7 +717,8 @@ describe('Nortriptylin: ingen analysekoder på fagsiden', () => {
 describe('THC: fagsiden viser ingenting om analysene fortolkningen har', () => {
   it('viser verken kodene THC og IRCAK, analysemetodene eller hva IRCAK måler', async () => {
     const { leser } = vis('thc', kilde({ data: () => TOM_STOFFSIDE, regler: () => null, thc: () => thcRegelsettutgave() }))
-    expect(await screen.findByText('Denne siden har ikke fått faginnhold ennå.')).toBeTruthy()
+    // Den faste grensen for påvirkning vises også uten side i databasen.
+    expect(await screen.findByText('Denne siden har ikke fått faginnhold ennå og er ikke faglig kuratert. Det som står her, er hentet automatisk fra offentlige datakilder.')).toBeTruthy()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('THC')
     expect(document.title).toBe('THC – Nanomol')
     expect(identiteten().querySelector('.metalinje')!.textContent).toBe('Cannabinoider')
@@ -1046,7 +1047,8 @@ describe('lesemodus', () => {
 describe('veiene ut av siden', () => {
   it('har ingen vei til fortolkningen, heller ikke for et stoff fortolkningen har en analyse for', async () => {
     vis('oksazepam', kilde({ data: () => TOM_STOFFSIDE }))
-    expect(await screen.findByText('Denne siden har ikke fått faginnhold ennå.')).toBeTruthy()
+    // Den faste grensen for påvirkning vises også uten side i databasen.
+    expect(await screen.findByText('Denne siden har ikke fått faginnhold ennå og er ikke faglig kuratert. Det som står her, er hentet automatisk fra offentlige datakilder.')).toBeTruthy()
     utenFortolkningen('OXA')
   })
 
@@ -2402,9 +2404,9 @@ describe('kortene i farmakokinetikken', () => {
     expect(within(toksRed).queryByRole('button', { name: 'Legg til kort' })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Flytt (opp|ned): Behandling ved forgiftning$/ })).toBeNull()
 
-    // Toksisiteten står mellom bivirkningene og indikasjonen, graviditeten rett før avhengigheten.
+    // Toksisiteten står etter bivirkningene og foran kjøreevnen, graviditeten rett før avhengigheten.
     const rekkefolge = titler()
-    expect(rekkefolge.slice(rekkefolge.indexOf('Bivirkninger'), rekkefolge.indexOf('Indikasjon') + 1)).toEqual(['Bivirkninger', TOKS, 'Indikasjon'])
+    expect(rekkefolge.slice(rekkefolge.indexOf('Bivirkninger'), rekkefolge.indexOf('Indikasjon') + 1)).toEqual(['Bivirkninger', TOKS, 'Påvirkning av kjøreevne', 'Indikasjon'])
     expect(rekkefolge[rekkefolge.indexOf('Avhengighet, toleranse og tilbakeslagseffekter') - 1]).toBe(GRAV)
     await apneSkuff(user, GRAV)
     const grav = screen.getByRole('region', { name: GRAV })
@@ -3434,5 +3436,101 @@ describe('CYPinfo i «Farmakogenetikk»', () => {
     vis('amitriptylin', cypinfokilde(), { sted: ['farmakogenetikk', 'cypinfo-amitriptylin'] })
     await waitFor(() => expect(skuffen('amitriptylin').getAttribute('aria-expanded')).toBe('true'))
     expect(skuffen('Farmakogenetikk').getAttribute('aria-expanded')).toBe('true')
+  })
+})
+
+describe('«Påvirkning av kjøreevne»', () => {
+  const KJOREEVNE = 'Påvirkning av kjøreevne'
+  const seksjonen = () => screen.getByRole('region', { name: KJOREEVNE })
+  const kortene = () => within(seksjonen()).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
+  const tekstkort = (id: string, tittel: string, tekst: string, posisjon: number) =>
+    utgave(id, {
+      infoside: 'x',
+      panel: 'kjoreevne',
+      posisjon,
+      elementtype: 'kinetikkort',
+      data: { tittel, dokument: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: tekst }] }] } },
+    })
+  const medPreparater = (merke: (varenavn: string) => boolean | null): Legemiddelleser => ({
+    ...legemiddelleser(),
+    les: vi.fn(async () => ({ ...UTVALG, merkevarer: UTVALG.merkevarer.map((m) => ({ ...m, varseltrekant: merke(m.varenavn) })) })),
+  })
+  /** THC-siden med redaksjonell tekst i de faste kortene, og preparatene fra det syntetiske utvalget. */
+  const THC = { id: 'x', slug: 'thc', navn: 'THC' }
+  const thcside = (): Stoffsidedata => ({
+    stoff: THC,
+    infoside: utgave('x', { navn: 'THC', slug: 'thc' }),
+    elementer: [
+      tekstkort('forerkort', 'Førerkortvurdering', 'Syntetisk vurdering.', 1),
+      tekstkort('grenser', 'Faste grenser', 'Syntetisk tolkning.', 0),
+      ...bareKobling('publisert').elementer,
+    ],
+    referanser: [],
+  })
+
+  it('viser grensene i leserens måleenhet, med forskriftens tall ved siden av, uten redaksjonell tekst', async () => {
+    const user = userEvent.setup()
+    localStorage.setItem(MALEENHET.lagring, 'nmol/L')
+    vis('kodein', kilde({ data: () => TOM_STOFFSIDE }))
+    await apneSkuff(user, KJOREEVNE)
+    expect(seksjonen().querySelector('[data-ikon="bil"]')).not.toBeNull()
+    expect(kortene()).toEqual(['Faste grenser'])
+    await apneSkuff(user, 'Faste grenser')
+    const tabell = within(seksjonen()).getByRole('table', { name: /Konsentrasjon i fullblod/ })
+    expect(within(tabell).getByRole('rowheader').textContent).toBe('MorfinMetabolitt')
+    expect(within(tabell).getAllByRole('cell').map((c) => c.textContent)).toEqual([
+      '30 nmol/L, vis alle enheter0,030 µmol/L',
+      '80 nmol/L, vis alle enheter0,080 µmol/L',
+      '200 nmol/L, vis alle enheter0,200 µmol/L',
+    ])
+    expect(seksjonen().textContent).toContain('Forskriften har ingen egen grense for kodein. Grensen gjelder morfin, som er en metabolitt.')
+    expect(within(seksjonen()).getByRole('link', { name: /Forskriften om faste grenser/ }).getAttribute('href')).toBe('https://lovdata.no/dokument/SF/forskrift/2012-01-20-85')
+    expect(seksjonen().textContent).toContain('Sist kontrollert 24. desember 2026.')
+    const liste = screen.getByRole('region', { name: 'Referanser' })
+    expect(within(liste).getByText('Automatisk fra Lovdata')).toBeTruthy()
+  })
+
+  it('skriver «ikke fastsatt» der forskriften har en stjerne', async () => {
+    const user = userEvent.setup()
+    vis('kokain', kilde({ data: () => TOM_STOFFSIDE }))
+    await apneSkuff(user, KJOREEVNE)
+    await apneSkuff(user, 'Faste grenser')
+    const celler = within(within(seksjonen()).getByRole('table')).getAllByRole('cell')
+    expect(celler.slice(1).map((c) => c.textContent)).toEqual(['Ikke fastsatt', 'Ikke fastsatt'])
+    expect(seksjonen().textContent).toMatch(/svært variabel eller dårlig dokumentert/)
+  })
+
+  it('har grensene øverst i det redaksjonelle kortet, så førerkortvurderingen, så varseltrekanten', async () => {
+    const user = userEvent.setup()
+    vis('thc', { ...kilde({ data: thcside }), legemidler: medPreparater((n) => (n === 'Tabletto' ? true : n === 'Retardo' ? false : null)) })
+    await screen.findByText('Faste grenser · Førerkortvurdering · Varseltrekant')
+    await apneSkuff(user, KJOREEVNE)
+    expect(kortene()).toEqual(['Faste grenser', 'Førerkortvurdering', 'Varseltrekant'])
+    await apneSkuff(user, 'Faste grenser')
+    const kort = document.getElementById(elementAnker('grenser'))!
+    const tekst = kort.textContent!
+    expect(tekst.indexOf('Straffbarhetsgrense')).toBeGreaterThan(-1)
+    expect(tekst.indexOf('Syntetisk tolkning.')).toBeGreaterThan(tekst.indexOf('Sist kontrollert'))
+    await apneSkuff(user, 'Varseltrekant')
+    const varsel = document.getElementById(elementAnker('varseltrekant'))!
+    expect(within(varsel).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Tabletto'])
+    expect(varsel.textContent).toContain('Uten varseltrekant i FEST: Retardo.')
+    // Manglende opplysning står aldri som nei.
+    expect(varsel.textContent).toContain('For 1 annet preparat har FEST ingen opplysning om varseltrekant.')
+  })
+
+  it('finner stoffene, tallene og de merkede preparatene i søket på siden', async () => {
+    const user = userEvent.setup()
+    vis('thc', { ...kilde({ data: thcside }), legemidler: medPreparater((n) => (n === 'Tabletto' ? true : null)) })
+    await screen.findByText('Faste grenser · Førerkortvurdering · Varseltrekant')
+    await user.type(screen.getByRole('searchbox', { name: 'Søk på denne siden' }), '0,004{Enter}')
+    await waitFor(() => expect(skuffen('Faste grenser').getAttribute('aria-expanded')).toBe('true'))
+    expect(skuffen(KJOREEVNE).getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('finnes ikke på en side uten grenser, tekst og merkede preparater', async () => {
+    vis('amitriptylin', { ...kilde({ data: medKobling }), legemidler: medPreparater((n) => (n === 'Tabletto' ? false : null)) })
+    await screen.findByText('3 preparater · 2 legemiddelformer · 3 styrker · 1 med godkjenningsfritak')
+    expect(screen.queryByRole('region', { name: KJOREEVNE })).toBeNull()
   })
 })

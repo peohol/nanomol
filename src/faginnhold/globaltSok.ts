@@ -51,6 +51,7 @@ import type { Mellomlager } from '../auth/mellomlager'
 import { erOverbelastet, Overbelastet } from '../auth/databasefeil'
 import { byggSidemodell, type Sidemodell } from './stoffside'
 import { tilFeil } from './lagring'
+import { konsentrasjonstekst } from './riktekst'
 import { TOM_STOFFSIDE, type Stoffsidedata, type Utgave } from './lesing'
 import type { Referanseinnhold, Tilstand } from './modell'
 import { indekserSide, lagSokeindeks, stoffidentitet, type Sokedokument, type Sokeindeks, type Tilleggstekst } from './sok'
@@ -67,6 +68,7 @@ import { cypinfoFor, slaSammenIder, type Cypinfosok, type Cypinfoutvalg } from '
 import { byggCypinfovisning, cypinfoForesporsel, cypinfosoketekster } from '../cypinfo/stoffside'
 import type { Labsokedata, Labsokleser } from '../farmakologiportalen/lesing'
 import { alleLabkomponenter, labsoketeksterFor } from '../farmakologiportalen/stoffside'
+import { finnGrensekort, grenserFor, grensesoketekster } from '../kjoreevne/fasteGrenser'
 
 /** Kildene søket leser, hver for seg. */
 export type Sokekilde = 'sider' | 'preparater' | 'interaksjoner' | 'cypinfo' | 'laboratorier'
@@ -633,6 +635,13 @@ const cypinfoteksteneFor = husket((utvalg: Cypinfoutvalg, nokkel: string) =>
 
 const labteksteneFor = husket((sokedata: Labsokedata, stoff: string) => labsoketeksterFor(stoff, sokedata))
 
+/**
+ * De faste grensene for påvirkning. De ligger i appen, ikke i databasen, så
+ * tallene står som i forskriften uansett måleenhet.
+ */
+const grensetekster = (modell: Sidemodell, stoff: string) =>
+  grensesoketekster(grenserFor(stoff), finnGrensekort(modell)?.id ?? null, konsentrasjonstekst)
+
 /** Tekstene fra de andre kildene på én side, de samme som søket på siden får. */
 function tilleggstekster(base: Kunnskapsbase, side: Stoffsidedata, stoff: string): Tilleggstekst[] {
   const modell = modellFor(side)
@@ -643,6 +652,7 @@ function tilleggstekster(base: Kunnskapsbase, side: Stoffsidedata, stoff: string
     ...(kobling && base.interaksjoner ? interaksjonsteksteneFor(base.interaksjoner, kobling) : []),
     ...(cypinfoider.length > 0 && base.cypinfo ? cypinfoteksteneFor(base.cypinfo, JSON.stringify(cypinfoider)) : []),
     ...labtekster(base, stoff),
+    ...grensetekster(modell, stoff),
   ]
 }
 
@@ -693,7 +703,7 @@ function stoffdokumenter(base: Kunnskapsbase, { registerdata = STOFFREGISTERDATA
       const data = perSlug.get(stoff.slug)
       const modell = data ? modellFor(data) : TOM_MODELL
       const identitet = stoffidentitet(stoff)
-      return indekserSide(identitet, modell, data ? tilleggstekster(base, data, stoff.slug) : labtekster(base, stoff.slug))
+      return indekserSide(identitet, modell, data ? tilleggstekster(base, data, stoff.slug) : [...labtekster(base, stoff.slug), ...grensetekster(modell, stoff.slug)])
     },
   }
 }

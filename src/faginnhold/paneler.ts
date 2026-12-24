@@ -134,6 +134,16 @@ export const PANELER = [
       'Behandling ved forgiftning',
     ],
   },
+  {
+    nokkel: 'kjoreevne',
+    tittel: 'Påvirkning av kjøreevne',
+    form: 'kort',
+    kort: ['Faste grenser', 'Førerkortvurdering'],
+    veiledning: {
+      'Faste grenser': 'Den faglige vurderingen bak grensene, med kilder. Tallene hentes fra forskriften og står over teksten, så de gjentas ikke her.',
+      Førerkortvurdering: 'Hvordan stoffet er omfattet av helsekravene til førerkort, med kilder.',
+    },
+  },
   { nokkel: 'indikasjon', tittel: 'Indikasjon', form: 'tekst' },
   { nokkel: 'preparater', tittel: 'Preparater', form: 'legemidler' },
   { nokkel: 'dosering', tittel: 'Dosering', form: 'tekst' },
@@ -173,6 +183,13 @@ export type Panelnokkel = (typeof PANELER)[number]['nokkel']
  */
 export const FARMAKOGENETIKKPANEL = 'farmakogenetikk' satisfies Panelnokkel
 
+/**
+ * Seksjonen «Påvirkning av kjøreevne»: de to faste kortene, og de automatiske
+ * delene: grensene fra forskriften om faste grenser og varseltrekanten fra
+ * FEST (`src/kjoreevne/`).
+ */
+export const KJOREEVNEPANEL = 'kjoreevne' satisfies Panelnokkel
+
 /** Panelene i den rekkefølgen siden viser dem — også rekkefølgen referansene nummereres i. */
 export const PANELREKKEFOLGE: readonly string[] = PANELER.map((p) => p.nokkel)
 
@@ -180,7 +197,7 @@ export const PANELREKKEFOLGE: readonly string[] = PANELER.map((p) => p.nokkel)
  * Panelene med faste kort (`kort` eller `grupper`). Hvert fast kort kan stå én
  * gang per side og tilstand, etter overskriften (se {@link erFastOverskrift}).
  * Databasen håndhever det (`innholdselementer_fast_kort_idx`, sist laget i
- * migrasjonen `fenomenologi`), så to som legger til det samme kortet
+ * migrasjonen `kjoreevne`), så to som legger til det samme kortet
  * samtidig, ikke begge får det lagret. Testene kontrollerer at listene stemmer.
  */
 export const PANELER_MED_FASTE_KORT: readonly string[] = PANELER.filter((p) => fasteKort(p)).map((p) => p.nokkel)

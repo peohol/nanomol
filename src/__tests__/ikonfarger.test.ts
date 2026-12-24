@@ -11,6 +11,9 @@ import type { Stoffregister } from '../domain/stoffregister'
 import { ADMINVALG } from '../components/konto/adminvisning'
 import { BRUKERROLLER } from '../components/konto/brukerroller'
 import { fagmeny } from '../components/meny/fagmeny'
+import { kinetikkikon } from '../components/stoffside/panelvisning'
+import { GRENSEKORT } from '../kjoreevne/fasteGrenser'
+import { VARSELKORT } from '../kjoreevne/varseltrekant'
 import { erStandardmodul, FORSIDEMODULER, MODULREKKEFOLGE } from '../forside/moduler'
 import { KALENDERFANEDEFINISJONER } from '../personal/faner'
 import { forventHverSinFarge, hovedfarge } from './hjelp/ikonfarger'
@@ -28,6 +31,7 @@ const GRUPPER: Record<string, readonly string[]> = {
   'Fag': FAG.undermeny!.avsnitt.flatMap((a) => a.punkter.map((p) => p.ikon!)),
   'Administrasjon': ADMINVALG.map((v) => v.ikon),
   'Brukerrollene': BRUKERROLLER.map((r) => r.ikon),
+  'Påvirkning av kjøreevne': [GRENSEKORT, 'Førerkortvurdering', VARSELKORT].map(kinetikkikon),
   'Kalenderfanene': KALENDERFANEDEFINISJONER.map((f) => f.ikon),
   'Forsidens standardpaneler': MODULREKKEFOLGE.filter(erStandardmodul).map((m) => FORSIDEMODULER[m].ikon),
 }

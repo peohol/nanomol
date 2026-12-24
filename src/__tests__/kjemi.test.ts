@@ -49,7 +49,7 @@ const TELLING = { forbindelser: 1, feilet: 0, konflikter: 0, strukturavvik: 0, u
 /* --- Registeret ----------------------------------------------------------- */
 
 /** Fagsidene som er laget i appen og bare finnes i databasen, men har forbindelser i registeret. */
-const FAGSIDER_I_DATABASEN = ['psilocybin']
+const FAGSIDER_I_DATABASEN = ['heroin', 'lsd', 'psilocybin']
 
 describe('registeret over forbindelser', () => {
   const stoffer = new Set([...stoffregister.stoffer.map((s) => s.slug), ...FAGSIDER_I_DATABASEN])
@@ -67,6 +67,7 @@ describe('registeret over forbindelser', () => {
     expect(FORBINDELSER.forStoff('thc').map((f) => f.nokkel)).toEqual(['thc', 'thc-oh', 'thc-cooh'])
     expect(FORBINDELSER.forStoff('bupropion').map((f) => f.nokkel)).toEqual(['bupropion', 'hydroksybupropion'])
     expect(FORBINDELSER.forStoff('psilocybin').map((f) => f.nokkel)).toEqual(['psilocybin', 'psilocin'])
+    expect(FORBINDELSER.forStoff('heroin').map((f) => f.nokkel)).toEqual(['heroin', 'morfin'])
   })
 
   it('lar én forbindelse høre til flere fagsider', () => {

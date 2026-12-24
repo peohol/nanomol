@@ -504,6 +504,9 @@ describe('funksjonstesten', () => {
       endringslogg: 'ok',
       fest: 'ok',
       preparatvisning: 'ok',
+      // Preparatene i utdraget er uten varseltrekant, og forskriften har ingen grense for stoffet.
+      varseltrekant: 'ikke_aktuelt',
+      faste_grenser: 'ikke_aktuelt',
       interaksjoner: 'ok',
       interaksjonsvisning: 'ok',
       bivirkninger: 'ikke_aktuelt',
@@ -578,6 +581,26 @@ describe('funksjonstesten', () => {
       },
     } as unknown as SupabaseClient
     expect((await funksjonstest(klient, 'amitriptylin')).kontroller.find((k) => k.id === 'fest')).toMatchObject({ status: 'ok', antall: { merkevarer: 0 } })
+  })
+
+  it('kontrollerer at siden viser varseltrekanten for hvert preparat FEST har merket', async () => {
+    /** Svaret fra databasen, med varseltrekanten på preparatene satt av testen. */
+    const med = (merke: (varenavn: string) => boolean | null | undefined) =>
+      ({
+        rpc: async (funksjon: string, argumenter?: Record<string, unknown>) => {
+          const svar = await brukerklient.rpc(funksjon, argumenter)
+          if (funksjon !== 'les_legemidler') return svar
+          const data = svar.data as { merkevarer: { varenavn: string }[] }
+          return { ...svar, data: { ...data, merkevarer: data.merkevarer.map((m) => ({ ...m, varseltrekant: merke(m.varenavn) })) } }
+        },
+      }) as unknown as SupabaseClient
+    const kontroll = async (klient: SupabaseClient) => (await funksjonstest(klient, 'amitriptylin')).kontroller.find((k) => k.id === 'varseltrekant')!
+    expect(await kontroll(med((navn) => navn === 'Sarotex'))).toMatchObject({ status: 'ok', antall: { merkede_preparater: 1, uten_opplysning: 0 } })
+    // Uten opplysning er ikke det samme som uten merke.
+    expect(await kontroll(med((navn) => (navn === 'Sarotex' ? true : null)))).toMatchObject({ status: 'ok', antall: { merkede_preparater: 1, uten_opplysning: expect.any(Number) } })
+    expect(await kontroll(med(() => null))).toMatchObject({ status: 'ikke_aktuelt' })
+    // Rader lest før feltet kom med: siden kan ikke vise det ennå.
+    expect(await kontroll(med(() => undefined))).toMatchObject({ status: 'advarsel', melding: expect.stringContaining('neste henting') })
   })
 
   it('sier fra når en vanlig bruker ser utkastet', async () => {
@@ -662,6 +685,16 @@ describe('funksjonstesten: kjemiske grunndata og laboratorieanalysene', () => {
     const publisert = JSON.stringify(resultat)
     for (const lab of FPLISTER['/labs']!) expect(publisert).not.toContain(String(lab.name))
     expect(publisert).not.toContain('C20H21FN2O')
+  })
+
+  it('kontrollerer de faste grensene, og sier fra når de ikke kan regnes om', async () => {
+    const grenser = async (stoff: string, valg = {}) => (await funksjonstest(brukerklient, stoff, valg)).kontroller.find((k) => k.id === 'faste_grenser')
+    // Molekylvektene for disse er ikke hentet i denne databasen.
+    expect(await grenser('diazepam')).toMatchObject({ status: 'advarsel', antall: { grenser: 3, uten_molvekt: 3 } })
+    expect(await grenser('citalopram')).toMatchObject({ status: 'ikke_aktuelt' })
+    // Et register der stoffet har mistet forbindelsen sin, ville tatt grensen bort fra siden.
+    const register = byggForbindelsesregister([{ ...finn('nordiazepam'), stoffer: [{ stoff: 'diazepam', relasjon: 'metabolitt' }] }])
+    expect(await grenser('diazepam', { register })).toMatchObject({ status: 'feil' })
   })
 
   it('melder en kobling som ikke stemmer med kopien', async () => {

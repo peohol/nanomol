@@ -87,7 +87,7 @@ describe('på fagsiden', () => {
   it('står ikke reglene, heller ikke på sidene til stoffene analyttene i modulen er koblet til', async () => {
     for (const stoff of ['oksazepam', 'diazepam']) {
       const leser = visSide(stoff)
-      await screen.findByText('Denne siden har ikke fått faginnhold ennå.')
+      await screen.findByText(/^Denne siden har ikke fått faginnhold ennå/)
       expect(screen.queryByRole('heading', { level: 2, name: 'Fortolkningsregler' })).toBeNull()
       expect(leser.finnScenarioregelsett).not.toHaveBeenCalled()
       cleanup()

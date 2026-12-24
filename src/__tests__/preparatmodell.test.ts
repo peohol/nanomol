@@ -676,3 +676,31 @@ describe('særlig overvåkning', () => {
     expect(fordelMerker(v.preparater.get('53:Beta')!)).toEqual({ felles: [overvaking], egne: [[]] })
   })
 })
+
+describe('varseltrekanten', () => {
+  it('merker preparatet bare der FEST sier at det har den, og holder manglende opplysning og nei fra hverandre', () => {
+    const v = byggPreparatvisning(
+      utvalg(
+        [styrke('s1', 'mor'), styrke('s2', 'mor', { styrke: mengde(50, 'mg') })],
+        [
+          merkevare('m1', 'Alfa', ['s1'], { varseltrekant: true }),
+          merkevare('m2', 'Alfa', ['s2'], { varseltrekant: null }),
+          merkevare('m3', 'Beta', ['s1'], { varseltrekant: false }),
+          // Rader lest før FEST-feltet kom med, har det ikke.
+          merkevare('m4', 'Gamma', ['s1']),
+        ],
+      ),
+      ['mor'],
+    )
+    const merke = { type: 'varseltrekant', tekst: 'Varseltrekant' }
+    expect(v.former[0]!.styrker.map((s) => s.preparater.map((p) => [p.navn, p.merker]))).toEqual([
+      [
+        ['Alfa', [merke]],
+        ['Beta', []],
+        ['Gamma', []],
+      ],
+      [['Alfa', []]],
+    ])
+    expect(['Alfa', 'Beta', 'Gamma'].map((n) => v.preparater.get(`53:${n}`)!.varseltrekant)).toEqual([true, false, null])
+  })
+})

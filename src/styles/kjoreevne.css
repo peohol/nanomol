@@ -1,0 +1,115 @@
+/* Seksjonen «Påvirkning av kjøreevne»
+   (src/components/stoffside/Kjoreevnepanel.tsx): grensene fra forskriften, i
+   tabelloppsettet fra serumtabellen (monograf.css), og preparatene med
+   varseltrekant. */
+
+.kjoreevne {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-3);
+  width: 100%;
+}
+
+.kjoreevne p {
+  margin: 0;
+}
+
+.kjoreevne__tekst {
+  font: var(--vekt-normal) var(--tekst-ui) / 1.5 var(--skrift-ui);
+}
+
+.kjoreevne__prove {
+  font: var(--vekt-normal) var(--tekst-ui) / var(--linjehoyde-tett) var(--skrift-ui);
+  color: var(--blekk);
+}
+
+.serumtabell__tabell.kjoreevne__grenser th,
+.serumtabell__tabell.kjoreevne__grenser td {
+  text-align: left;
+  vertical-align: top;
+  white-space: normal;
+  line-height: 1.3;
+}
+
+.serumtabell__tabell.kjoreevne__grenser tbody th[scope='row'] {
+  text-align: left;
+  font: var(--vekt-halvfet) var(--tekst-ui) / 1.3 var(--skrift-ui);
+  color: var(--blekk-sterk);
+  background: none;
+}
+
+.kjoreevne__promille,
+.kjoreevne__relasjon,
+.kjoreevne__kilde {
+  display: block;
+  margin-top: var(--rom-1);
+  font: var(--vekt-normal) var(--tekst-liten) / 1.3 var(--skrift-ui);
+  color: var(--blekk-dempet);
+}
+
+.kjoreevne__kilde {
+  font-variant-numeric: tabular-nums;
+}
+
+.kjoreevne__mangler {
+  color: var(--blekk-dempet);
+}
+
+.kjoreevne__merknad {
+  max-width: 48rem;
+  font: var(--vekt-normal) var(--tekst-liten) / 1.4 var(--skrift-ui);
+  color: var(--blekk-dempet);
+}
+
+.kjoreevne__preparater {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-1) var(--rom-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--vekt-halvfet) var(--tekst-ui) / 1.5 var(--skrift-ui);
+  color: var(--blekk);
+}
+
+/* På smale flater står stoffet på en egen linje over de tre grensene, så lange
+   navn («Desmetyldiazepam») er hele og tabellen ikke ruller. */
+@media (max-width: 30em) {
+  .kjoreevne__grenser tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kjoreevne__grenser thead th:first-child {
+    display: none;
+  }
+
+  .kjoreevne__grenser tbody th[scope='row'] {
+    grid-column: 1 / -1;
+  }
+
+  .kjoreevne__relasjon {
+    display: inline;
+    margin-left: var(--rom-2);
+  }
+
+  .serumtabell__tabell.kjoreevne__grenser th,
+  .serumtabell__tabell.kjoreevne__grenser td {
+    padding-inline: var(--rom-2);
+    hyphens: auto;
+  }
+
+  .serumtabell__tabell.kjoreevne__grenser tbody th[scope='row'] {
+    padding-bottom: 0;
+  }
+
+  /* Skillelinjen står over navnet, ikke mellom navnet og grensene. */
+  .serumtabell__tabell.kjoreevne__grenser tbody td {
+    border-top: 0;
+  }
+}
+
+.kjoreevne__merknad .preparatlenke {
+  min-height: 0;
+  align-items: baseline;
+}

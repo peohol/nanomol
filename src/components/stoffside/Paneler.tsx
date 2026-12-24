@@ -354,6 +354,8 @@ const KINETIKKORT: Korttype<Kinetikkdata> = {
   Skjema: KinetikkSkjema,
 }
 
+const INGEN_AUTOMATISKE_KORT: readonly Automatiskkort[] = []
+
 /** Kortene av en type i et panel, i rekkefølge. */
 function kortAvType(kontekst: Panelkontekst, nokkel: string, elementtype: string): Sideelement[] {
   return (kontekst.modell.paneler.get(nokkel) ?? []).filter((e) => e.elementtype === elementtype)
@@ -384,6 +386,20 @@ export function Kortpanel({ definisjon, kontekst }: { definisjon: Paneldefinisjo
 }
 
 /**
+ * Automatisk innhold som står som et kort i en kortserie, fra data appen har
+ * eller henter. Har tittelen et fast kort i panelet (`fasteKort`), er det det
+ * samme kortet: det automatiske står øverst, og den redaksjonelle teksten
+ * under når siden har den. Ellers står det som et eget kort etter de andre.
+ */
+export interface Automatiskkort {
+  /** Nøkkelen til kortet, i adressen og i søket, når det ikke har noe redaksjonelt element. */
+  id: string
+  tittel: string
+  oppsummering: string
+  innhold: ReactNode
+}
+
+/**
  * Kinetikkortene i et panel, som detaljkort i et rutenett. `ettAlene` sier om
  * et eneste kort skal stå åpent fra start; det skal det ikke når seksjonen
  * har annet innhold ved siden av.
@@ -393,6 +409,7 @@ export function Redaksjonskort(props: {
   kontekst: Panelkontekst
   elementer: readonly Sideelement[]
   ettAlene?: boolean
+  automatiske?: readonly Automatiskkort[]
 }) {
   return <Kortserie {...props} type={KINETIKKORT} />
 }
@@ -406,7 +423,8 @@ export function Redaksjonskort(props: {
  * ikke flyttes, og overskriften kan ikke endres. Er de faste kortene delt i
  * grupper (`Paneldefinisjon.grupper`), er hver gruppe et detaljkort tegnet som
  * en overskrift, med kortene sine som underkort (`Underkortrutenett`) og
- * knappene for å legge dem til.
+ * knappene for å legge dem til. `automatiske` er kort med innhold fra data
+ * (se {@link Automatiskkort}).
  */
 function Kortserie<T>({
   definisjon,
@@ -414,6 +432,7 @@ function Kortserie<T>({
   elementer,
   type,
   ettAlene = true,
+  automatiske = INGEN_AUTOMATISKE_KORT,
   leggTilTekst = 'Legg til kort',
 }: {
   definisjon: Paneldefinisjon
@@ -421,6 +440,7 @@ function Kortserie<T>({
   elementer: readonly Sideelement[]
   type: Korttype<T>
   ettAlene?: boolean
+  automatiske?: readonly Automatiskkort[]
   leggTilTekst?: string
 }) {
   // `true` er et kort med fri overskrift; en tekst er det faste kortet med den overskriften.
@@ -447,14 +467,15 @@ function Kortserie<T>({
     const kort = type.les(element.data)
     const navn = type.navn(kort)
     const i = frie.indexOf(element)
+    const automatisk = automatiske.find((a) => a.tittel === navn)
     // Kortet åpnes bare når det har mer å vise. Redaktøren åpner det for å komme til knappene.
-    const kanApnes = redigerer || type.harMer(kort)
+    const kanApnes = redigerer || Boolean(automatisk) || type.harMer(kort)
     const hode = {
       id: element.id,
       kanApnes,
       ikon: type.ikon(kort),
       tittel: type.tittel(kort),
-      oppsummering: kanApnes ? type.oppsummering(kort, kontekst) : undefined,
+      oppsummering: automatisk ? automatisk.oppsummering : kanApnes ? type.oppsummering(kort, kontekst) : undefined,
       className: type.klasse?.(kort),
     }
     // Hvert kort har sitt eget område, åpnet eller fast, så figurene i det tas vare på for seg (`Figur`).
@@ -462,6 +483,7 @@ function Kortserie<T>({
     // Ankeret søket peker på står inne i kortet, så å gå dit åpner også kortet.
     const innhold = (
       <div id={elementAnker(element.id)} className="infokort__innhold">
+        {automatisk?.innhold}
         {kanApnes ? (
           <Redigerbar
             navn={navn}
@@ -539,6 +561,17 @@ function Kortserie<T>({
     )
   }
 
+  /** Et kort som bare har automatisk innhold. */
+  const automatiskKort = (a: Automatiskkort, apenFraStart: boolean) => (
+    <li key={a.id} className="infokort__kort">
+      <Detaljkort id={a.id} ikon={kinetikkikon(a.tittel)} tittel={<Uthev tekst={a.tittel} />} oppsummering={a.oppsummering} apenFraStart={apenFraStart}>
+        <div id={elementAnker(a.id)} className="infokort__innhold">
+          {a.innhold}
+        </div>
+      </Detaljkort>
+    </li>
+  )
+
   /** Knappene for de faste kortene som ikke er lagt til ennå, med det de skal brukes til. */
   const leggTilFaste = (titler: readonly string[]) =>
     redigerer &&
@@ -575,6 +608,17 @@ function Kortserie<T>({
   const gruppert = grupper?.map((gruppe) => ({ gruppe, kort: elementer.filter((e) => gruppe.kort.includes(navnPaa(e))) }))
   const synlige = gruppert?.filter((g) => redigerer || g.kort.length > 0) ?? []
   const utenGruppe = grupper ? elementer.filter((e) => !faste?.includes(navnPaa(e))) : elementer
+  // De automatiske kortene uten redaksjonell tekst: på den faste plassen når de har en, ellers til slutt.
+  const bareAutomatiske = automatiske.filter((a) => !elementer.some((e) => navnPaa(e) === a.tittel))
+  const plass = (tittel: string) => {
+    const i = faste?.indexOf(tittel) ?? -1
+    return i === -1 ? Infinity : i
+  }
+  const kortene: (Sideelement | Automatiskkort)[] = [...utenGruppe]
+  for (const a of bareAutomatiske) {
+    const i = kortene.findIndex((k) => plass('tittel' in k ? k.tittel : navnPaa(k)) > plass(a.tittel))
+    kortene.splice(i === -1 ? kortene.length : i, 0, a)
+  }
 
   return (
     <>
@@ -601,10 +645,13 @@ function Kortserie<T>({
           ))}
         </ul>
       )}
-      {utenGruppe.length > 0 && (
+      {kortene.length > 0 && (
         <Skuffrutenett className="infokort">
           {/* Står det bare ett kort i seksjonen, er det ingenting å velge mellom. */}
-          {utenGruppe.map((element) => kortet(element, ettAlene && elementer.length === 1))}
+          {kortene.map((k) => {
+            const alene = ettAlene && elementer.length + bareAutomatiske.length === 1
+            return 'tittel' in k ? automatiskKort(k, alene) : kortet(k, alene)
+          })}
         </Skuffrutenett>
       )}
       {redigerer && tillaterFrie && (

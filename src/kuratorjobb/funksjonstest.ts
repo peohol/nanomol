@@ -11,7 +11,8 @@
  * innholdet — det er kuratorens arbeid — men finner ut om appens faktiske
  * leseoperasjoner virker: `les_stoff`, legemiddeldataene fra FEST,
  * bivirkningene fra preparatomtalene, CYPinfo, de kjemiske grunndataene
- * fra PubChem og laboratorieanalysene fra Farmakologiportalen.
+ * fra PubChem, laboratorieanalysene fra Farmakologiportalen, og de automatiske
+ * delene av «Påvirkning av kjøreevne» (de faste grensene og varseltrekanten).
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { lesBivirkningsdata } from '../bivirkninger/lesing'
@@ -21,20 +22,24 @@ import { byggCypinfovisning, cypinfoForesporsel } from '../cypinfo/stoffside'
 import { STANSEDE_KILDER, stansFor, stansmelding, type Stans } from '../datakilder/stans'
 import { lagEndringsloggleser } from '../endringslogg/api'
 import type { Datakilde } from '../datakilder/status'
-import { VISNINGSENHETER } from '../enheter/konsentrasjon'
+import { VISNINGSENHETER, visKonsentrasjon } from '../enheter/konsentrasjon'
 import { lagFaginnholdsleser, type Stoffsidedata } from '../faginnhold/lesing'
 import { forekomster } from '../faginnhold/referanser'
+import { konsentrasjonstekst } from '../faginnhold/riktekst'
 import { byggSidemodell } from '../faginnhold/stoffside'
+import { FASTE_GRENSER } from '../data/faste-grenser'
+import { GRENSENIVAER, grensekonsentrasjon, grensereferanser, grensesoketekster, grenserFor } from '../kjoreevne/fasteGrenser'
+import { byggVarseltrekant, varseltrekantreferanser, varseltrekantsoketekster } from '../kjoreevne/varseltrekant'
 import { byggInteraksjoner } from '../legemiddeldata/interaksjoner'
 import { lagLegemiddelleser, type Legemiddelutvalg } from '../legemiddeldata/lesing'
-import { byggPreparatvisning } from '../legemiddeldata/preparatmodell'
+import { byggPreparatvisning, type Preparatvisning } from '../legemiddeldata/preparatmodell'
 import { finnKobling } from '../legemiddeldata/stoffside'
 import { komponentnavn, forbindelsesnavn } from '../farmakologiportalen/kurering'
 import { lagLableser, type Labutvalg } from '../farmakologiportalen/lesing'
 import { bemerkning, byggLabvisning, laboppsummering, labkomponenter, labsoketekster, maleomrade } from '../farmakologiportalen/stoffside'
 import { FORBINDELSER, type Forbindelsesregister } from '../kjemi/forbindelser'
 import { lagKjemileser, type Kjemiutvalg } from '../kjemi/lesing'
-import { byggKjemivisning, formeltekst, kjemicider, kjemioppsummering, kjemisoketekster, molvekttekst, type Kjemivisning } from '../kjemi/stoffside'
+import { byggKjemivisning, formeltekst, kjemicider, kjemioppsummering, kjemisoketekster, molvekter, molvekttekst, type Kjemivisning } from '../kjemi/stoffside'
 import { offentligFeil, samletStatus, type Kontroll, type Utfall } from './modell'
 
 /**
@@ -236,7 +241,13 @@ export async function funksjonstest(
       if (u.merkevarer.length === 0) return { status: 'ok', melding: 'Koblet, men FEST har ingen preparater med virkestoffene; preparater, interaksjoner og preparatomtaler mangler derfor.', antall }
       return { status: 'ok', melding: `Legemiddeldataene ble lest (FEST kontrollert ${u.kontrollert_kl}).`, antall }
     })
-    if (utvalg) bygg('preparatvisning', 'Preparatseksjonen', () => byggPreparatvisning(utvalg, virkestoff))
+    if (utvalg) {
+      let visning: Preparatvisning | null = null
+      bygg('preparatvisning', 'Preparatseksjonen', () => {
+        visning = byggPreparatvisning(utvalg, virkestoff)
+      })
+      if (visning) varseltrekantkontroll(utvalg, visning)
+    }
     // Interaksjonene leses fra de koblede virkestoffene, som på siden, og trenger ikke preparatene.
     const interaksjoner = await kall('interaksjoner', 'les_sideinteraksjoner', () => legemidler.interaksjoner(virkestoff), (i) => ({
       status: 'ok',
@@ -294,6 +305,78 @@ export async function funksjonstest(
   const forbindelser = register.forStoff(stoff)
   const kjemi = await kjemikontroller()
   await labkontroller(kjemi)
+  grensekontroll(kjemi)
+
+  /**
+   * Varseltrekanten: hvert preparatnavn FEST har merket, skal stå som merket i
+   * seksjonen «Påvirkning av kjøreevne». Tellingen går rett på radene fra
+   * FEST, utenom koden som bygger seksjonen.
+   */
+  function varseltrekantkontroll(utvalg: Legemiddelutvalg, preparater: Preparatvisning) {
+    const id = 'varseltrekant'
+    const rader = utvalg.merkevarer
+    const navn = (merket: typeof rader) => new Set(merket.map((m) => m.varenavn.toLocaleLowerCase('nb')))
+    const merket = navn(rader.filter((m) => m.varseltrekant === true))
+    const antall = { merkevarer: rader.length, merkede_preparater: merket.size, uten_opplysning: rader.filter((m) => typeof m.varseltrekant !== 'boolean').length }
+    if (rader.length === 0) return legg({ id, status: 'ikke_aktuelt', melding: 'Siden har ingen preparater i FEST.', antall })
+    if (rader.every((m) => m.varseltrekant === undefined)) {
+      return legg({ id, status: 'advarsel', melding: 'FEST-kopien er lest før varseltrekanten kom med. Den kommer med neste henting.', antall })
+    }
+    try {
+      const visning = byggVarseltrekant(preparater)
+      const vist = new Set(visning?.merket.map((p) => p.navn.toLocaleLowerCase('nb')))
+      varseltrekantsoketekster(visning)
+      varseltrekantreferanser(visning, utvalg)
+      const mangler = [...merket].filter((n) => !vist.has(n)).length
+      const uriktige = [...vist].filter((n) => !merket.has(n)).length
+      if (mangler + uriktige > 0) {
+        return legg({ id, status: 'feil', melding: `Varseltrekanten på siden stemmer ikke med FEST: ${mangler} merkede preparater mangler, og ${uriktige} er vist som merket uten å være det.`, antall: { ...antall, mangler, uriktige } })
+      }
+      legg(
+        merket.size === 0
+          ? { id, status: 'ikke_aktuelt', melding: 'FEST har ikke merket noen av preparatene med varseltrekant, så siden viser den ikke.', antall }
+          : { id, status: 'ok', melding: 'Siden viser varseltrekanten for alle preparatene FEST har merket.', antall },
+      )
+    } catch (e) {
+      legg({ id, status: 'feil', melding: `Varseltrekanten kan ikke bygges av svaret (${offentligFeil(e)}).` })
+    }
+  }
+
+  /** De faste grensene i «Påvirkning av kjøreevne», i alle enhetene leseren kan velge. */
+  function grensekontroll(kjemivisning: Kjemivisning | null) {
+    const id = 'faste_grenser'
+    const grenser = grenserFor(stoff, register)
+    const antall = { grenser: grenser.length }
+    if (FASTE_GRENSER.some((g) => g.forbindelse === stoff) && !grenser.some((g) => g.forbindelse === stoff)) {
+      return legg({ id, status: 'feil', melding: 'Forskriften har en grense for stoffet, men siden viser den ikke.', antall })
+    }
+    if (grenser.length === 0) return legg({ id, status: 'ikke_aktuelt', melding: 'Forskriften har ingen grense for stoffet eller metabolittene siden har.', antall })
+    try {
+      const vekter = molvekter(kjemivisning?.rader ?? [])
+      let utenMolvekt = 0
+      for (const g of grenser) {
+        const molvekt = vekter.get(g.forbindelse)
+        if (molvekt === undefined) utenMolvekt += 1
+        for (const { felt } of GRENSENIVAER) {
+          const k = grensekonsentrasjon(g, felt)
+          if (!k) continue
+          for (const enhet of VISNINGSENHETER) {
+            const vist = visKonsentrasjon(k, enhet, molvekt === undefined ? null : Number(molvekt))
+            if (!vist.tekst || (molvekt !== undefined && enhet !== k.enhet && !vist.omregnet)) throw new Error('En grense kan ikke regnes om.')
+          }
+        }
+      }
+      grensesoketekster(grenser, null, konsentrasjonstekst)
+      grensereferanser(grenser)
+      legg(
+        utenMolvekt > 0
+          ? { id, status: 'advarsel', melding: `${utenMolvekt} av grensene mangler molekylvekt og kan ikke vises i µg/L.`, antall: { ...antall, uten_molvekt: utenMolvekt } }
+          : { id, status: 'ok', melding: 'Siden viser de faste grensene, i alle enhetene.', antall },
+      )
+    } catch (e) {
+      legg({ id, status: 'feil', melding: `De faste grensene kan ikke bygges (${offentligFeil(e)}).` })
+    }
+  }
 
   /** `les_kjemi` og seksjonen «Kjemiske grunndata». Gir visningen laboratorieanalysene regner om med. */
   async function kjemikontroller(): Promise<Kjemivisning | null> {
