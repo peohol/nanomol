@@ -72,41 +72,61 @@
   color: var(--blekk);
 }
 
-/* På smale flater står stoffet på en egen linje over de tre grensene, så lange
-   navn («Desmetyldiazepam») er hele og tabellen ikke ruller. */
-@media (max-width: 30em) {
-  .kjoreevne__grenser tr {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+/* Får tabellen ikke plass i bredden (`useFaarPlass`), står grensene under
+ hverandre, med stoffet over og nivået foran hvert tall, så de lengste («0,0006 µmol/L») alltid er hele.
+ Kolonneoverskriftene er da bare for skjermleseren. */
+.kjoreevne__ramme[data-stablet] .kjoreevne__grenser thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 
-  .kjoreevne__grenser thead th:first-child {
-    display: none;
-  }
+.kjoreevne__ramme[data-stablet] .kjoreevne__grenser tbody tr {
+  display: block;
+  padding-block: var(--rom-3);
+}
 
-  .kjoreevne__grenser tbody th[scope='row'] {
-    grid-column: 1 / -1;
-  }
+.kjoreevne__ramme[data-stablet] .kjoreevne__grenser tbody tr + tr {
+  border-top: var(--kant) solid var(--linje);
+}
 
-  .kjoreevne__relasjon {
-    display: inline;
-    margin-left: var(--rom-2);
-  }
+.kjoreevne__ramme[data-stablet] .serumtabell__tabell.kjoreevne__grenser tbody th[scope='row'],
+.kjoreevne__ramme[data-stablet] .serumtabell__tabell.kjoreevne__grenser tbody td {
+  display: block;
+  padding: var(--rom-1) var(--rom-3);
+  border-top: 0;
+}
 
-  .serumtabell__tabell.kjoreevne__grenser th,
-  .serumtabell__tabell.kjoreevne__grenser td {
-    padding-inline: var(--rom-2);
-    hyphens: auto;
-  }
+.kjoreevne__ramme[data-stablet] .serumtabell__tabell.kjoreevne__grenser tbody td {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(max-content, 8rem);
+  column-gap: var(--rom-3);
+  align-items: baseline;
+  text-align: right;
+}
 
-  .serumtabell__tabell.kjoreevne__grenser tbody th[scope='row'] {
-    padding-bottom: 0;
-  }
+.kjoreevne__ramme[data-stablet] .kjoreevne__grenser td::before {
+  content: attr(data-niva);
+  /* Skjermleseren har nivået fra kolonneoverskriften. */
+  content: attr(data-niva) / '';
+  font: var(--vekt-normal) var(--tekst-liten) / 1.3 var(--skrift-ui);
+  color: var(--blekk-dempet);
+  text-align: left;
+  /* Ved siden av både tallet og forskriftens eget tall under det. */
+  grid-row: span 2;
+  /* Nivået på en egen linje under navnet på grensen. */
+  white-space: pre-line;
+}
 
-  /* Skillelinjen står over navnet, ikke mellom navnet og grensene. */
-  .serumtabell__tabell.kjoreevne__grenser tbody td {
-    border-top: 0;
-  }
+.kjoreevne__ramme[data-stablet] .kjoreevne__kilde {
+  grid-column: 2;
+}
+
+.kjoreevne__ramme[data-stablet] .kjoreevne__relasjon {
+  display: inline;
+  margin-left: var(--rom-2);
 }
 
 .kjoreevne__merknad .preparatlenke {

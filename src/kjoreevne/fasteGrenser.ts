@@ -58,7 +58,7 @@ export const IKKE_FASTSATT = 'Ikke fastsatt'
 
 /** Forklaringen forskriften gir til stjernen i vedlegg I. */
 export const IKKE_FASTSATT_FORKLARING =
-  'Straffeutmålingsgrensene er ikke fastsatt, fordi sammenhengen mellom konsentrasjonen i blodet og ulykkesrisikoen er svært variabel eller dårlig dokumentert (vedlegg I).'
+  'Straffeutmålingsgrensene er ikke fastsatt, fordi sammenhengen mellom konsentrasjonen i blodet og ulykkesrisiko eller prestasjonsforringelse er svært variabel eller dårlig dokumentert (vedlegg I).'
 
 /** En grense slik siden viser den, og om den gjelder stoffet selv eller en metabolitt. */
 export interface Sidegrense extends Forskriftsgrense {

@@ -3,6 +3,7 @@ import { FORSKRIFT, PROVEMATERIALE } from '../../data/faste-grenser'
 import { useMaleenhet } from '../../enheter/Maleenhet'
 import { ramsOpp } from '../../faginnhold/oppsummering'
 import { fasteKort, lesKinetikk, type Paneldefinisjon } from '../../faginnhold/paneler'
+import { useFaarPlass } from '../../hooks/useFaarPlass'
 import {
   GRENSEKORT,
   GRENSEKORT_ID,
@@ -87,9 +88,15 @@ export function Kjoreevnepanel({
   )
 }
 
-/** Grensene i leserens måleenhet, én rad per forbindelse, med forskriftens eget tall under når det er regnet om. */
+/**
+ * Grensene i leserens måleenhet, én rad per forbindelse, med forskriftens eget
+ * tall under når det er regnet om. Får ikke tabellen plass i bredden, står
+ * grensene under hverandre med nivået foran tallet (`data-stablet`).
+ */
 function Grenser({ grenser, stoffnavn }: { grenser: readonly Sidegrense[]; stoffnavn: string }) {
   const overskrift = useId()
+  const { enhet } = useMaleenhet()
+  const [boks, valgt] = useFaarPlass(2, `${enhet} ${grenser.map((g) => g.forbindelse).join(' ')}`)
   const annen = utenEgenGrense(grenser, stoffnavn)
   const ikkeFastsatt = grenser.some((g) => GRENSENIVAER.some(({ felt }) => g[felt] === null))
   return (
@@ -98,7 +105,7 @@ function Grenser({ grenser, stoffnavn }: { grenser: readonly Sidegrense[]; stoff
       <p id={overskrift} className="kjoreevne__prove">
         Konsentrasjon i <strong>{PROVEMATERIALE}</strong>, ikke serum
       </p>
-      <div className="serumtabell__rull" role="region" aria-labelledby={overskrift} tabIndex={0}>
+      <div ref={boks} className="serumtabell__ramme kjoreevne__ramme" data-stablet={valgt === 1 || undefined}>
         <table className="serumtabell__tabell kjoreevne__grenser" aria-labelledby={overskrift}>
           <thead>
             <tr>
@@ -119,7 +126,8 @@ function Grenser({ grenser, stoffnavn }: { grenser: readonly Sidegrense[]; stoff
                   {g.relasjon === 'metabolitt' && <span className="kjoreevne__relasjon">Metabolitt</span>}
                 </th>
                 {GRENSENIVAER.map((n) => (
-                  <td key={n.felt}>
+                  // Nivået foran tallet når grensene står under hverandre (kjoreevne.css).
+                  <td key={n.felt} data-niva={`${n.tittel}\n${n.promille}`}>
                     <Grense grense={g} felt={n.felt} />
                   </td>
                 ))}

@@ -16,6 +16,7 @@
  * syntetiske kontoer og medarbeidere.
  */
 import { STATUS_IDS as S_ID, withMultipleStatuses } from '@delt/personal/catalog'
+import { addDays } from '@delt/personal/dates'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { avsluttMedlemskap } from '../hjelp/persongalleri'
 import { arbeidsdager } from './arbeidsdager'
@@ -111,7 +112,8 @@ describe('et avsluttet medlemskap', () => {
        where l.fagmiljo_id = $1 and l.handling = 'slettet' and ($2::uuid is null or l.rot = $2)`,
       [R, rot ?? null],
     )
-    expect(logg).toEqual([{ handling: 'slettet', omfang: 'fremtidige', dato: d[0]! }])
+    // Loggen fører dagen etter i dag, også når den er en helligdag eller i helgen.
+    expect(logg).toEqual([{ handling: 'slettet', omfang: 'fremtidige', dato: addDays(iDag, 1) }])
   })
 
   it('lar en senere del av serien med andre deltakere stå (A2V-04)', async () => {
