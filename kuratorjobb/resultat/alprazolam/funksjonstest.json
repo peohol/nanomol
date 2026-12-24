@@ -1,0 +1,184 @@
+{
+  "stoff": "alprazolam",
+  "status": "advarsel",
+  "kontroller": [
+    {
+      "id": "les_stoff",
+      "rpc": "les_stoff",
+      "ms": 1827,
+      "status": "ok",
+      "melding": "Den publiserte siden ble lest.",
+      "antall": {
+        "elementer": 46,
+        "referanser": 64
+      }
+    },
+    {
+      "id": "sidemodell",
+      "status": "ok",
+      "melding": "Siden kan settes sammen slik appen viser den."
+    },
+    {
+      "id": "referanser",
+      "status": "ok",
+      "melding": "Alle referansene siden siterer, ble lest med den.",
+      "antall": {
+        "sitert": 64
+      }
+    },
+    {
+      "id": "utkast_skjult",
+      "rpc": "les_stoff",
+      "ms": 733,
+      "status": "ok",
+      "melding": "Utkastet er skjult for en vanlig bruker, som det skal."
+    },
+    {
+      "id": "stoffliste",
+      "rpc": "les_stoffliste",
+      "ms": 841,
+      "status": "ok",
+      "melding": "Siden står i lista over fagsider.",
+      "antall": {
+        "sider": 148
+      }
+    },
+    {
+      "id": "endringslogg",
+      "rpc": "les_endringslogg",
+      "ms": 4294,
+      "status": "ok",
+      "melding": "Endringsloggen for siden ble lest.",
+      "antall": {
+        "endringer": 8,
+        "personer": 0,
+        "agenter": 4
+      }
+    },
+    {
+      "id": "fest",
+      "rpc": "les_legemidler",
+      "ms": 1031,
+      "status": "ok",
+      "melding": "Legemiddeldataene ble lest (FEST kontrollert 2026-12-24T04:15:55.724974+00:00).",
+      "antall": {
+        "virkestoff": 1,
+        "merkevarer": 4,
+        "pakninger": 5
+      }
+    },
+    {
+      "id": "preparatvisning",
+      "status": "ok",
+      "melding": "Preparatseksjonen kan bygges av svaret."
+    },
+    {
+      "id": "varseltrekant",
+      "status": "advarsel",
+      "melding": "FEST-kopien er lest før varseltrekanten kom med. Den kommer med neste henting.",
+      "antall": {
+        "merkevarer": 4,
+        "merkede_preparater": 0,
+        "uten_opplysning": 4
+      }
+    },
+    {
+      "id": "interaksjoner",
+      "rpc": "les_sideinteraksjoner",
+      "ms": 1101,
+      "status": "ok",
+      "melding": "Interaksjonene ble lest.",
+      "antall": {
+        "interaksjoner": 35,
+        "ikke_vurdert": 1
+      }
+    },
+    {
+      "id": "interaksjonsvisning",
+      "status": "ok",
+      "melding": "Interaksjonsseksjonen kan bygges av svaret."
+    },
+    {
+      "id": "bivirkninger",
+      "rpc": "les_bivirkninger",
+      "ms": 361,
+      "status": "ok",
+      "melding": "Bivirkningene ble lest, og appen viser alle radene.",
+      "antall": {
+        "kilder": 2,
+        "rader": 132,
+        "rader_appen_viser": 132
+      }
+    },
+    {
+      "id": "bivirkningsvisning",
+      "status": "ok",
+      "melding": "Bivirkningsseksjonen kan bygges av svaret."
+    },
+    {
+      "id": "cypinfo",
+      "rpc": "les_cypinfo",
+      "ms": 372,
+      "status": "ok",
+      "melding": "CYPinfo ble lest (kontrollert 2026-12-23T03:48:15.264508+00:00).",
+      "antall": {
+        "legemidler": 0,
+        "anbefalinger": 0
+      }
+    },
+    {
+      "id": "kjemi",
+      "rpc": "les_kjemi",
+      "ms": 245,
+      "status": "ok",
+      "melding": "De kjemiske grunndataene ble lest, og koblingene stemmer (kontrollert 2026-12-24T11:56:23.600811+00:00).",
+      "antall": {
+        "forbindelser": 1,
+        "hentet": 1,
+        "ikke_hentet": 0,
+        "uavklarte": 0,
+        "rader": 1,
+        "rader_appen_viser": 1
+      }
+    },
+    {
+      "id": "kjemivisning",
+      "status": "ok",
+      "melding": "Seksjonen «Kjemiske grunndata» kan bygges av svaret."
+    },
+    {
+      "id": "laboratorieanalyser",
+      "rpc": "les_laboratorieanalyser",
+      "ms": 356,
+      "status": "ok",
+      "melding": "Laboratorieanalysene ble lest, og koblingene stemmer (kontrollert 2026-12-24T04:44:48.208127+00:00).",
+      "antall": {
+        "forbindelser": 1,
+        "koblet": 1,
+        "usikre": 0,
+        "komponenter": 3,
+        "analyser": 33,
+        "laboratorier": 20
+      }
+    },
+    {
+      "id": "laboratorievisning",
+      "status": "ok",
+      "melding": "Seksjonen «Analyse ved norske laboratorier» kan bygges av svaret, i alle enhetene.",
+      "antall": {
+        "tabeller": 8,
+        "rader": 31,
+        "ikke_omregnet": 2,
+        "usikre": 0
+      }
+    },
+    {
+      "id": "faste_grenser",
+      "status": "ok",
+      "melding": "Siden viser de faste grensene, i alle enhetene.",
+      "antall": {
+        "grenser": 1
+      }
+    }
+  ]
+}

@@ -1,18 +1,249 @@
 {
   "versjon": 1,
-  "status": "kjorer",
+  "status": "advarsel",
   "jobb": {
     "gren": "kuratorjobb/kjoreevne-20261224",
     "foresporsel_commit": "6599cd2a898a9346baa50df79abafc16541b7d17",
     "foresporsel_sha256": "b74a76ef8b4f17cd8faa1fdf0fe841bd7ec76243cfe60ab0966fb46a20b7fee5",
     "kode_commit": "f3ebc8be69d425e852d328b765ff06fe5ce1b292",
     "kjoring": "https://github.com/peohol/nanomol/actions/runs/51659946659",
-    "startet_kl": "2026-12-24T20:17:14.334Z",
-    "ferdig_kl": null
+    "startet_kl": "2026-12-24T20:17:16.694Z",
+    "ferdig_kl": "2026-12-24T20:18:50.716Z"
   },
-  "foresporsel": null,
+  "foresporsel": {
+    "versjon": 1,
+    "stoffer": [
+      "alprazolam",
+      "diazepam",
+      "flunitrazepam",
+      "klobazam",
+      "klonazepam",
+      "nitrazepam",
+      "oksazepam",
+      "zolpidem",
+      "zopiklon",
+      "ghb",
+      "ketamin",
+      "lsd",
+      "buprenorfin",
+      "metadon",
+      "morfin",
+      "oksykodon",
+      "amfetamin",
+      "kokain",
+      "mdma",
+      "metamfetamin",
+      "metylfenidat"
+    ],
+    "oppgaver": [
+      "funksjonstest"
+    ]
+  },
   "referanse": null,
   "feil": [],
-  "bruker": [],
-  "stoffer": {}
+  "bruker": [
+    {
+      "id": "innlogging",
+      "status": "ok",
+      "melding": "Testbrukeren logget inn som appen gjør."
+    },
+    {
+      "id": "bruker",
+      "status": "ok",
+      "melding": "Testbrukeren er en vanlig innlogget bruker, ikke administrator.",
+      "rpc": "er_admin",
+      "ms": 685
+    }
+  ],
+  "stoffer": {
+    "alprazolam": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/alprazolam/funksjonstest.json"
+        }
+      }
+    },
+    "diazepam": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/diazepam/funksjonstest.json"
+        }
+      }
+    },
+    "flunitrazepam": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/flunitrazepam/funksjonstest.json"
+        }
+      }
+    },
+    "klobazam": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/klobazam/funksjonstest.json"
+        }
+      }
+    },
+    "klonazepam": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/klonazepam/funksjonstest.json"
+        }
+      }
+    },
+    "nitrazepam": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/nitrazepam/funksjonstest.json"
+        }
+      }
+    },
+    "oksazepam": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/oksazepam/funksjonstest.json"
+        }
+      }
+    },
+    "zolpidem": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/zolpidem/funksjonstest.json"
+        }
+      }
+    },
+    "zopiklon": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/zopiklon/funksjonstest.json"
+        }
+      }
+    },
+    "ghb": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/ghb/funksjonstest.json"
+        }
+      }
+    },
+    "ketamin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/ketamin/funksjonstest.json"
+        }
+      }
+    },
+    "lsd": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/lsd/funksjonstest.json"
+        }
+      }
+    },
+    "buprenorfin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/buprenorfin/funksjonstest.json"
+        }
+      }
+    },
+    "metadon": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/metadon/funksjonstest.json"
+        }
+      }
+    },
+    "morfin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/morfin/funksjonstest.json"
+        }
+      }
+    },
+    "oksykodon": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/oksykodon/funksjonstest.json"
+        }
+      }
+    },
+    "amfetamin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/amfetamin/funksjonstest.json"
+        }
+      }
+    },
+    "kokain": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/kokain/funksjonstest.json"
+        }
+      }
+    },
+    "mdma": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/mdma/funksjonstest.json"
+        }
+      }
+    },
+    "metamfetamin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/metamfetamin/funksjonstest.json"
+        }
+      }
+    },
+    "metylfenidat": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/metylfenidat/funksjonstest.json"
+        }
+      }
+    }
+  }
 }
