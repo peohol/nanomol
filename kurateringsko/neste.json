@@ -1,5 +1,5 @@
 {
-  "oppdatert_kl": "2026-12-24T08:28:56.920Z",
+  "oppdatert_kl": "2026-12-24T12:30:25.899Z",
   "malt_kl": "2026-12-24T00:40:53.300Z",
   "antall": {
     "klar": 78,
@@ -148,7 +148,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-24T08:28:56.920Z",
+          "kl": "2026-12-24T12:30:25.899Z",
           "kilde": "system"
         }
       ]
@@ -159,7 +159,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-24T08:28:56.920Z",
+          "kl": "2026-12-24T12:30:25.899Z",
           "kilde": "system"
         }
       ]
