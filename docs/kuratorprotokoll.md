@@ -427,9 +427,10 @@ gjelder den levende siden.
   metabolitten egen fagside, står vurderingen av grensen der; her står bare det
   som gjelder stoffet på siden, som hva rapportene sier om omdannelsen.
 - **Unntaket for legemidler tatt etter gyldig resept** viser appen ikke. Det står
-  derfor i teksten på hver side for et stoff som forskrives, slik
-  vegtrafikkloven § 22 og forskriften § 1 har det. Det skrives aldri om til at
-  det er trygt eller tillatt å kjøre.
+  derfor i kortet når siden viser en fast grense (også for en metabolitt, som på
+  kodein) og stoffet på siden forskrives, slik vegtrafikkloven § 22 og
+  forskriften § 1 har det. Det skrives aldri om til at det er trygt eller tillatt
+  å kjøre.
 - **Summeringen** av benzodiazepiner og opioider omtales bare for stoffene som
   inngår i den etter vedlegg II: stoffene med omregningsfaktor, og
   referansestoffene diazepam og morfin, som de andre regnes om til og derfor

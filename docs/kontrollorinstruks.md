@@ -106,11 +106,13 @@ teksten med kuratorprotokollen etter.
    - **De automatiske lagene** (krav 8: FEST, CYPinfo, PubChem,
      Farmakologiportalen, de faste grensene for kjøring og de strukturerte
      bivirkningene) kontrolleres med funksjonstesten, ikke mot
-     originalkildene. Se at den er bestått, og at det den ikke dekker, står
-     som gjenstående i evidensjournalen. Funksjonstesten dekker CYPinfo fra
-     23.11.2026, med kontrollene `cypinfo` og `cypinfovisning` (krav 8). **Se
-     etter `cypinfovisning`, ikke bare etter at testen er grønn.** Er siden
-     koblet, men oppslaget gir null legemidler, blir `cypinfo` `ok` og
+     originalkildene. Unntaket er de faste grensene, som også sammenlignes med
+     forskriften («Påvirkning av kjøreevne» under). Se at funksjonstesten er
+     bestått, og at det den ikke dekker, står som gjenstående i
+     evidensjournalen. Funksjonstesten dekker CYPinfo fra 23.11.2026, med
+     kontrollene `cypinfo` og `cypinfovisning` (krav 8). **Se etter
+     `cypinfovisning`, ikke bare etter at testen er grønn.** Er siden koblet,
+     men oppslaget gir null legemidler, blir `cypinfo` `ok` og
      `cypinfovisning` lages ikke, så testen er grønn uten at visningen er
      kontrollert (sak 557). Står `cypinfo` med `legemidler: 0` på en side som
      skal ha CYPinfo, er det et sperrende funn. Testen bekrefter ellers at
@@ -184,19 +186,20 @@ teksten med kuratorprotokollen etter.
      sammenlign grensene på siden med forskriften. Et avvik der er en sak til
      Dev, ikke et funn mot kuratoren. Sperrende tråder er: en gjeldende grense
      gjentatt i teksten, en tidligere grense som kan leses som gjeldende,
-     unntaket for legemidler etter resept som mangler eller er omskrevet på
-     siden til et stoff som forskrives, et fullblodstall som ikke er merket
-     som det eller er satt rett opp mot et serumtall, en begrunnelse tillagt
-     en rapport som ikke gir den, et flertall gjengitt uten mindretallet, og
-     en studie fra rapportens litteraturliste som er sitert for noe den ikke
-     sier eller som ikke er lest. I førerkortvurderingen er det et utelatt
-     eller endret vilkår, et gruppekrav skrevet som om stoffet er navngitt,
-     sammenblanding av helsekravene og de faste grensene, og en konklusjon
-     veilederen ikke har. Varseltrekanten skal ikke stå i teksten. Er kortene
-     lagt til på en side som alt var kuratert, kontrollerer du de nye
-     punktene, at resten av siden står som i grunnversjonen, og at det som er
-     ført videre («Fra gren <id>:»), stemmer med den grenen; et videreført
-     punkt som er skrevet som kontrollert nå, er en sperrende tråd.
+     unntaket for legemidler etter resept som mangler eller er omskrevet på en
+     side som viser en fast grense, når stoffet på siden forskrives, et
+     fullblodstall som ikke er merket som det eller er satt rett opp mot et
+     serumtall, en begrunnelse tillagt en rapport som ikke gir den, et
+     flertall gjengitt uten mindretallet, og en studie fra rapportens
+     litteraturliste som er sitert for noe den ikke sier eller som ikke er
+     lest. I førerkortvurderingen er det et utelatt eller endret vilkår, et
+     gruppekrav skrevet som om stoffet er navngitt, sammenblanding av
+     helsekravene og de faste grensene, og en konklusjon veilederen ikke har.
+     Varseltrekanten skal ikke stå i teksten. Er kortene lagt til på en side
+     som alt var kuratert, kontrollerer du de nye punktene, at resten av siden
+     står som i grunnversjonen, og at det som er ført videre («Fra gren
+     <id>:»), stemmer med den grenen; et videreført punkt som er skrevet som
+     kontrollert nå, er en sperrende tråd.
    - **Et kort stoppet av sikkerhetsfilteret** (protokollen, «Når
      sikkerhetsfilteret stopper arbeidet»): et kort med en merknad fra
      kuratoren (på kortet, eller på seksjonen når kortet ikke finnes) som begynner «Stoppet av sikkerhetsfilteret:», er ikke i seg
