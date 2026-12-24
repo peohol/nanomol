@@ -1,0 +1,2651 @@
+{
+  "stoff": "kvetiapin",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-24T04:15:55.724974+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 66,
+    "hentet": 22,
+    "dokumenter": 9,
+    "mangler": [
+      {
+        "merkevare_id": "ID_CEB38223-4D63-4C06-908B-70EA4C251AFC",
+        "varenavn": "Quetiapine Medical Valley",
+        "navn_form_styrke": "Quetiapine Medical Valley depottab 150 mg",
+        "produsent": "Medical Valley Invest AB",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "utelatt",
+        "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13471.pdf"
+      },
+      {
+        "merkevare_id": "ID_D22BA20F-2D59-4C06-9383-7C12F9CC809C",
+        "varenavn": "Quetiapine Oresund Pharma",
+        "navn_form_styrke": "Quetiapine Oresund Pharma tab 100 mg",
+        "produsent": "Oresund Pharma ApS",
+        "atc": "N05AH04",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "utelatt",
+        "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/10-7580.pdf"
+      },
+      {
+        "merkevare_id": "ID_D5E10F99-B41E-4991-8B8C-04F56EC028A7",
+        "varenavn": "Quetiapine Accord",
+        "navn_form_styrke": "Quetiapine Accord depottab 50 mg",
+        "produsent": "Accord Healthcare B.V.",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "utelatt",
+        "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/12-9070.pdf"
+      },
+      {
+        "merkevare_id": "ID_D7FE309B-35AC-4FA9-8360-CE0C612CCD01",
+        "varenavn": "Seroquel Depot",
+        "navn_form_styrke": "Seroquel Depot depottab 150 mg",
+        "produsent": "Cheplapharm Arzneimittel GmbH",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "utelatt",
+        "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/08-5880.pdf"
+      },
+      {
+        "merkevare_id": "ID_DD3944C1-5A58-447A-81CC-16092CEA4CC7",
+        "varenavn": "Quetiapine Medical Valley",
+        "navn_form_styrke": "Quetiapine Medical Valley depottab 50 mg",
+        "produsent": "Medical Valley Invest AB",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "utelatt",
+        "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13470.pdf"
+      },
+      {
+        "merkevare_id": "ID_DF22E092-2730-49A6-BC58-049150C04DB0",
+        "varenavn": "Quetiapin Sandoz",
+        "navn_form_styrke": "Quetiapin Sandoz tab 200 mg",
+        "produsent": "Sandoz (2)",
+        "atc": "N05AH04",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "utelatt",
+        "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/08-6113.pdf"
+      },
+      {
+        "merkevare_id": "ID_E77F5146-0C0C-4E5E-B389-5C9F431E08C3",
+        "varenavn": "Quetiapine Medical Valley",
+        "navn_form_styrke": "Quetiapine Medical Valley depottab 200 mg",
+        "produsent": "Medical Valley Invest AB",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "utelatt",
+        "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13472.pdf"
+      },
+      {
+        "merkevare_id": "ID_EC6BF5F8-DAB7-48C7-9B20-5FD81B1CE28B",
+        "varenavn": "Quetiapin Sandoz",
+        "navn_form_styrke": "Quetiapin Sandoz tab 300 mg",
+        "produsent": "Sandoz (2)",
+        "atc": "N05AH04",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "utelatt",
+        "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/08-6114.pdf"
+      },
+      {
+        "merkevare_id": "ID_ED9A972D-BB8E-47CF-A372-FDC009F90309",
+        "varenavn": "Quetiapine Teva",
+        "navn_form_styrke": "Quetiapine Teva tab 300 mg",
+        "produsent": "Teva Sweden AB",
+        "atc": "N05AH04",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "utelatt",
+        "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5150.pdf"
+      },
+      {
+        "merkevare_id": "ID_F07EF723-397E-4F3B-A862-643DD35F069D",
+        "varenavn": "Quetiapine Accord",
+        "navn_form_styrke": "Quetiapine Accord depottab 200 mg",
+        "produsent": "Accord Healthcare B.V.",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "utelatt",
+        "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/10-7323.pdf"
+      },
+      {
+        "merkevare_id": "ID_0074059A-929B-4849-B355-A3B13FBAEAA1",
+        "varenavn": "Quetiapina teva",
+        "navn_form_styrke": "Quetiapina teva depottab 400 mg",
+        "produsent": "Teva",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_02A29855-E74E-40FA-8ACB-3001E4CE0DAD",
+        "varenavn": "Quetiapine aurobindo retard",
+        "navn_form_styrke": "Quetiapine aurobindo retard depottab 300 mg",
+        "produsent": "Aurobindo Pharma",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_02A3E393-16A1-436E-9168-EB1D2BB8B6C4",
+        "varenavn": "Kwetaplex XR",
+        "navn_form_styrke": "Kwetaplex XR depottab 150 mg",
+        "produsent": "Adamed Pharma",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_079B5842-75A4-4022-A2BD-D5293638DC5E",
+        "varenavn": "Quetiapina teva",
+        "navn_form_styrke": "Quetiapina teva depottab 300 mg",
+        "produsent": "Teva",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_2F7909C1-7675-4998-B53E-E43A3896603E",
+        "varenavn": "Kwetaplex XR",
+        "navn_form_styrke": "Kwetaplex XR depottab 400 mg",
+        "produsent": "Adamed Pharma",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_39C58A3E-8EAD-4E36-A8B0-9F9114D84B1F",
+        "varenavn": "Quetiapine-teva",
+        "navn_form_styrke": "Quetiapine-teva depottab 400 mg",
+        "produsent": "Teva",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_3E3FCD2F-AD27-4F61-837C-A87200A62E63",
+        "varenavn": "Seroquel Prolong",
+        "navn_form_styrke": "Seroquel Prolong depottab 300 mg",
+        "produsent": "Cheplapharm",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_3E771578-2F29-45EE-B7DF-F4C6B175E657",
+        "varenavn": "Kwetaplex XR",
+        "navn_form_styrke": "Kwetaplex XR depottab 50 mg",
+        "produsent": "Adamed Pharma",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_4FC2AA3A-4716-490E-8404-DD9466ECE33C",
+        "varenavn": "Quetiapin krka",
+        "navn_form_styrke": "Quetiapin krka depottab 200 mg",
+        "produsent": "KRKA",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_65304872-FB31-4002-8A4F-0B8A2F1838BA",
+        "varenavn": "Quetiapine sciegen",
+        "navn_form_styrke": "Quetiapine sciegen depottab 300 mg",
+        "produsent": "ScieGen Pharmaceuticals",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_673BC382-7458-4FFA-B37E-1039EAC49EE4",
+        "varenavn": "Quetiapina cinfa",
+        "navn_form_styrke": "Quetiapina cinfa depottab 150 mg",
+        "produsent": "Laboratorios Cinfa",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_68C80D02-3CB7-486D-BAA5-A92379E23F4D",
+        "varenavn": "Quetiapine krka",
+        "navn_form_styrke": "Quetiapine krka depottab 300 mg",
+        "produsent": "KRKA",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_6D287F84-1554-4524-9FE4-92F9F1EE996F",
+        "varenavn": "Kwetaplex XR",
+        "navn_form_styrke": "Kwetaplex XR depottab 300 mg",
+        "produsent": "Adamed Pharma",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_6DC4C7E8-D9E7-4522-BAEC-8231C1097F4E",
+        "varenavn": "Quetiapina teva",
+        "navn_form_styrke": "Quetiapina teva depottab 50 mg",
+        "produsent": "Teva",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_703996BA-8E26-4726-B239-C8FCA945B666",
+        "varenavn": "Quetiapine-teva",
+        "navn_form_styrke": "Quetiapine-teva depottab 300 mg",
+        "produsent": "Teva",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_7FB736B4-1FBC-4893-9E12-E4DCD53F03D7",
+        "varenavn": "Quetiapine-teva",
+        "navn_form_styrke": "Quetiapine-teva depottab 200 mg",
+        "produsent": "Teva",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_85913039-BE42-4427-A8DE-8D0BDBE12A9A",
+        "varenavn": "Seroquel Prolong",
+        "navn_form_styrke": "Seroquel Prolong depottab 150 mg",
+        "produsent": "Cheplapharm",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_871F583D-B90C-4FB9-8B6A-875D2CCFDA5D",
+        "varenavn": "Quetiapine sciegen",
+        "navn_form_styrke": "Quetiapine sciegen depottab 400 mg",
+        "produsent": "ScieGen Pharmaceuticals",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_91F534C4-BC10-4E3C-85B8-8037CE3CE6EF",
+        "varenavn": "Seroquel XR",
+        "navn_form_styrke": "Seroquel XR depottab 300 mg",
+        "produsent": "Cheplapharm",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_973E3E9C-26D5-4D30-B08F-FE18519B06CC",
+        "varenavn": "Quetiapina teva italia",
+        "navn_form_styrke": "Quetiapina teva italia depottab 400 mg",
+        "produsent": "Teva",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_9BAC495C-6BCF-4700-8F4E-38929E67459E",
+        "varenavn": "Quetiapina teva",
+        "navn_form_styrke": "Quetiapina teva depottab 200 mg",
+        "produsent": "Teva",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_9ECC9B0C-07C1-462A-B7F9-5F6A99FFD019",
+        "varenavn": "Quetiapine sciegen",
+        "navn_form_styrke": "Quetiapine sciegen depottab 200 mg",
+        "produsent": "ScieGen Pharmaceuticals",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_A537E6DF-B0B5-4215-8B92-FE7B471C6289",
+        "varenavn": "Quetiapina teva",
+        "navn_form_styrke": "Quetiapina teva depottab 150 mg",
+        "produsent": "Teva",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_BB1C8681-8DD5-4821-8D92-6BA2FB344AD2",
+        "varenavn": "Quetiapin 2care4",
+        "navn_form_styrke": "Quetiapin 2care4 depottab 300 mg",
+        "produsent": "2care4",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_C4069DF8-D3AE-4F78-89ED-8DEB0A472576",
+        "varenavn": "Kwetaplex XR",
+        "navn_form_styrke": "Kwetaplex XR depottab 200 mg",
+        "produsent": "Adamed Pharma",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_CC21C5A3-1D9B-46F6-952F-7FC176680A52",
+        "varenavn": "Quetiapina viatris",
+        "navn_form_styrke": "Quetiapina viatris depottab 300 mg",
+        "produsent": "Viatris",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_D4193592-DDB2-496C-91F0-EC3953EA6689",
+        "varenavn": "Seroquel Prolong",
+        "navn_form_styrke": "Seroquel Prolong depottab 400 mg",
+        "produsent": "Cheplapharm",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_D5EF1D96-F725-4EC7-9744-737E224703A5",
+        "varenavn": "Quetiapine sciegen",
+        "navn_form_styrke": "Quetiapine sciegen depottab 150 mg",
+        "produsent": "ScieGen Pharmaceuticals",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_E2996702-0494-46C8-8D43-BEC6E0930C4F",
+        "varenavn": "Quetiapina cinfa",
+        "navn_form_styrke": "Quetiapina cinfa depottab 50 mg",
+        "produsent": "Laboratorios Cinfa",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_E31114C3-2082-4EDB-B89A-61DB40DFECD0",
+        "varenavn": "Quetiapine sciegen",
+        "navn_form_styrke": "Quetiapine sciegen depottab 50 mg",
+        "produsent": "ScieGen Pharmaceuticals",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_E947306E-2CC8-41B8-93E4-F213B1C762E7",
+        "varenavn": "Seroquel XR",
+        "navn_form_styrke": "Seroquel XR depottab 400 mg",
+        "produsent": "Cheplapharm",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_EDE0D4DB-3791-4596-839D-0F3BE69B055B",
+        "varenavn": "Quetiapine rosemont",
+        "navn_form_styrke": "Quetiapine rosemont mikst susp 20 mg/ml",
+        "produsent": "Rosemont Pharmaceuticals",
+        "atc": "N05AH04",
+        "legemiddelform": "Mikstur, suspensjon",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_F958E3C9-2BC9-4288-92F5-6BD2D8762C39",
+        "varenavn": "Seroquel Prolong",
+        "navn_form_styrke": "Seroquel Prolong depottab 50 mg",
+        "produsent": "Cheplapharm",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_FE9D34F6-6553-4E3A-96DF-83E14957646F",
+        "varenavn": "Quetiapina teva-ratio",
+        "navn_form_styrke": "Quetiapina teva-ratio depottab 150 mg",
+        "produsent": "Teva",
+        "atc": "N05AH04",
+        "legemiddelform": "Depottablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 30 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 30,
+        "ikke_dmp": 0,
+        "uten_omtale": 34
+      }
+    },
+    {
+      "id": "maks",
+      "status": "advarsel",
+      "melding": "10 preparatomtaler er utelatt (maks 20); se «utelatt»."
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "44 av 66 preparater i FEST mangler en hentet preparatomtale fra DMP: 34 uten preparatomtale i FEST (f.eks. sentralt godkjente, med omtalen hos EMA); 10 utelatt over grensen. SPC-behovet er ikke dekket; se «dekning.mangler».",
+      "antall": {
+        "preparater": 66,
+        "hentet": 22,
+        "mangler": 44,
+        "dokumenter": 9
+      }
+    }
+  ],
+  "adresser": [
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13474.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13474.pdf",
+      "hentet_kl": "2026-12-24T07:15:41.415Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "349410",
+        "content-md5": "DBgntMcBdIDUMUqTKHfR5Q==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:58 GMT",
+        "etag": "0x8DE53794109E584",
+        "date": "Thu, 24 Dec 2026 07:15:42 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_050C6CBE-139F-41C8-A40A-FEAEBB8A7782",
+          "varenavn": "Quetiapine Medical Valley",
+          "navn_form_styrke": "Quetiapine Medical Valley depottab 400 mg",
+          "produsent": "Medical Valley Invest AB",
+          "atc": "N05AH04",
+          "legemiddelform": "Depottablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13474.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (349410 byte).",
+          "antall": {
+            "bytes": 349410
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "785590a40fcd74b5b0dd4f92576528b2f9d030c8df7fdd92d75c286caf0860f5"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13473.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13473.pdf",
+      "hentet_kl": "2026-12-24T07:15:50.431Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "349410",
+        "content-md5": "DBgntMcBdIDUMUqTKHfR5Q==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:52 GMT",
+        "etag": "0x8DE53793D916BD4",
+        "date": "Thu, 24 Dec 2026 07:15:51 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_08B6251F-373D-434B-9848-F9299D47E1EB",
+          "varenavn": "Quetiapine Medical Valley",
+          "navn_form_styrke": "Quetiapine Medical Valley depottab 300 mg",
+          "produsent": "Medical Valley Invest AB",
+          "atc": "N05AH04",
+          "legemiddelform": "Depottablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13473.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (349410 byte).",
+          "antall": {
+            "bytes": 349410
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "785590a40fcd74b5b0dd4f92576528b2f9d030c8df7fdd92d75c286caf0860f5"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/02-1438.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/02-1438.pdf",
+      "hentet_kl": "2026-12-24T07:15:51.856Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "348110",
+        "content-md5": "W4ZZ/Sok4U0saqVHLjkcBA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:51 GMT",
+        "etag": "0x8DE53793D697740",
+        "date": "Thu, 24 Dec 2026 07:15:52 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_14766201-A84B-49B5-A682-FF2A713B89BC",
+          "varenavn": "Seroquel",
+          "navn_form_styrke": "Seroquel tab 200 mg",
+          "produsent": "Cheplapharm Arzneimittel GmbH",
+          "atc": "N05AH04",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/02-1438.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (348110 byte).",
+          "antall": {
+            "bytes": 348110
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "87e197ef056358d0bad84b80cf58c18c68e0846bbe3ab5f01e55d2519c30dde4"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5214.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5214.pdf",
+      "hentet_kl": "2026-12-24T07:15:59.732Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "369622",
+        "content-md5": "xeXpdQfAXK+0pGUdLUL3Zg==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:56 GMT",
+        "etag": "0x8DE53793FE824F7",
+        "date": "Thu, 24 Dec 2026 07:16:00 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_1D8D2A24-D968-4DAD-B3AE-F9982FA392B8",
+          "varenavn": "Seroquel Depot",
+          "navn_form_styrke": "Seroquel Depot depottab 50 mg",
+          "produsent": "Cheplapharm Arzneimittel GmbH",
+          "atc": "N05AH04",
+          "legemiddelform": "Depottablett"
+        },
+        {
+          "merkevare_id": "ID_F71D6365-D4F1-4625-9ACF-732AA6C648FE",
+          "varenavn": "Seroquel Depot",
+          "navn_form_styrke": "Seroquel Depot depottab 50 mg",
+          "produsent": "Orifarm AS",
+          "atc": "N05AH04",
+          "legemiddelform": "Depottablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5214.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (369622 byte).",
+          "antall": {
+            "bytes": 369622
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "c32a9732713f15fb7ab4f534d8eed9124187614622a111526e3cd27bfd2fca35"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/10-7583.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/10-7583.pdf",
+      "hentet_kl": "2026-12-24T07:16:08.291Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "424005",
+        "content-md5": "bNiTWCQHayiYWjb2U7Rbgg==",
+        "last-modified": "Thu, 08 Oct 2026 06:49:49 GMT",
+        "etag": "0x8DF250858E5011E",
+        "date": "Thu, 24 Dec 2026 07:16:09 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_27391A46-4300-40F6-9828-2793D98309C2",
+          "varenavn": "Quetiapine Oresund Pharma",
+          "navn_form_styrke": "Quetiapine Oresund Pharma tab 300 mg",
+          "produsent": "Oresund Pharma ApS",
+          "atc": "N05AH04",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/10-7583.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (424005 byte).",
+          "antall": {
+            "bytes": 424005
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "a4ed008de391447c337f98819b40d61e0fc9884ceb2138e9a590622e0c89d78d"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5215.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5215.pdf",
+      "hentet_kl": "2026-12-24T07:16:17.092Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "369622",
+        "content-md5": "xeXpdQfAXK+0pGUdLUL3Zg==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:51 GMT",
+        "etag": "0x8DE53793CEC4300",
+        "date": "Thu, 24 Dec 2026 07:16:17 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_2BB38750-455E-4AE5-A5FA-CC57219C0541",
+          "varenavn": "Seroquel Depot",
+          "navn_form_styrke": "Seroquel Depot depottab 200 mg",
+          "produsent": "Cheplapharm Arzneimittel GmbH",
+          "atc": "N05AH04",
+          "legemiddelform": "Depottablett"
+        },
+        {
+          "merkevare_id": "ID_6D455A1C-A0BA-4B3F-B02B-4DF1FE15C545",
+          "varenavn": "Seroquel Depot",
+          "navn_form_styrke": "Seroquel Depot depottab 200 mg",
+          "produsent": "Orifarm AS",
+          "atc": "N05AH04",
+          "legemiddelform": "Depottablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5215.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (369622 byte).",
+          "antall": {
+            "bytes": 369622
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "c32a9732713f15fb7ab4f534d8eed9124187614622a111526e3cd27bfd2fca35"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5147.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5147.pdf",
+      "hentet_kl": "2026-12-24T07:16:18.453Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "316106",
+        "content-md5": "ClCeonaGI86EK2+2x/DWmA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:55 GMT",
+        "etag": "0x8DE53793F4BD434",
+        "date": "Thu, 24 Dec 2026 07:16:19 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_2E839690-DE66-4B76-9B4F-CC804474E594",
+          "varenavn": "Quetiapine Teva",
+          "navn_form_styrke": "Quetiapine Teva tab 25 mg",
+          "produsent": "Teva Sweden AB",
+          "atc": "N05AH04",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5147.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (316106 byte).",
+          "antall": {
+            "bytes": 316106
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "fa24b0e111fdc39b8f1d14c31c3de5d99703836ad3e78710b74d07ee6d638465"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/02-1439.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/02-1439.pdf",
+      "hentet_kl": "2026-12-24T07:16:26.538Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "348110",
+        "content-md5": "W4ZZ/Sok4U0saqVHLjkcBA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:49 GMT",
+        "etag": "0x8DE53793C1A9269",
+        "date": "Thu, 24 Dec 2026 07:16:27 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_303C5515-A6F6-4D3F-BCCF-25AD5C44BB2D",
+          "varenavn": "Seroquel",
+          "navn_form_styrke": "Seroquel tab 300 mg",
+          "produsent": "Cheplapharm Arzneimittel GmbH",
+          "atc": "N05AH04",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/02-1439.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (348110 byte).",
+          "antall": {
+            "bytes": 348110
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "87e197ef056358d0bad84b80cf58c18c68e0846bbe3ab5f01e55d2519c30dde4"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/02-1435.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/02-1435.pdf",
+      "hentet_kl": "2026-12-24T07:16:27.809Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "348110",
+        "content-md5": "W4ZZ/Sok4U0saqVHLjkcBA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:55 GMT",
+        "etag": "0x8DE53793FA901EB",
+        "date": "Thu, 24 Dec 2026 07:16:28 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_3EADDD0D-658C-4BFA-8A78-BDF92720D8AD",
+          "varenavn": "Seroquel",
+          "navn_form_styrke": "Seroquel tab 25 mg",
+          "produsent": "Cheplapharm Arzneimittel GmbH",
+          "atc": "N05AH04",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/02-1435.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (348110 byte).",
+          "antall": {
+            "bytes": 348110
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "87e197ef056358d0bad84b80cf58c18c68e0846bbe3ab5f01e55d2519c30dde4"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/10-7325.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/10-7325.pdf",
+      "hentet_kl": "2026-12-24T07:16:29.122Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "419685",
+        "content-md5": "HMyuJnfKovbCNkm8BLNSsQ==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:59 GMT",
+        "etag": "0x8DE537941F0C8C5",
+        "date": "Thu, 24 Dec 2026 07:16:29 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_416DCDC6-8F02-48D5-A4EE-C5C40221D4D0",
+          "varenavn": "Quetiapine Accord",
+          "navn_form_styrke": "Quetiapine Accord depottab 400 mg",
+          "produsent": "Accord Healthcare B.V.",
+          "atc": "N05AH04",
+          "legemiddelform": "Depottablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/10-7325.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (419685 byte).",
+          "antall": {
+            "bytes": 419685
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "f7eb96f3f5bfaabad5aa9c78e714cf6977dd0109e308f81b7bf257383443be86"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/02-1436.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/02-1436.pdf",
+      "hentet_kl": "2026-12-24T07:16:37.172Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "348110",
+        "content-md5": "W4ZZ/Sok4U0saqVHLjkcBA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:55 GMT",
+        "etag": "0x8DE53793FA50ADD",
+        "date": "Thu, 24 Dec 2026 07:16:37 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_692E6B9D-B6F6-4D5D-BDB5-51AF74EE0584",
+          "varenavn": "Seroquel",
+          "navn_form_styrke": "Seroquel tab 100 mg",
+          "produsent": "Cheplapharm Arzneimittel GmbH",
+          "atc": "N05AH04",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/02-1436.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (348110 byte).",
+          "antall": {
+            "bytes": 348110
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "87e197ef056358d0bad84b80cf58c18c68e0846bbe3ab5f01e55d2519c30dde4"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/10-7324.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/10-7324.pdf",
+      "hentet_kl": "2026-12-24T07:16:38.573Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "419685",
+        "content-md5": "HMyuJnfKovbCNkm8BLNSsQ==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:52 GMT",
+        "etag": "0x8DE53793D927D24",
+        "date": "Thu, 24 Dec 2026 07:16:39 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_6F04FEEA-A0B6-4C78-91BD-795629751711",
+          "varenavn": "Quetiapine Accord",
+          "navn_form_styrke": "Quetiapine Accord depottab 300 mg",
+          "produsent": "Accord Healthcare B.V.",
+          "atc": "N05AH04",
+          "legemiddelform": "Depottablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/10-7324.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (419685 byte).",
+          "antall": {
+            "bytes": 419685
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "f7eb96f3f5bfaabad5aa9c78e714cf6977dd0109e308f81b7bf257383443be86"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/15-10695.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/15-10695.pdf",
+      "hentet_kl": "2026-12-24T07:16:39.952Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "412262",
+        "content-md5": "6LTsgt2ihr9vWdva1k0j3g==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:52 GMT",
+        "etag": "0x8DE53793DCCBE8E",
+        "date": "Thu, 24 Dec 2026 07:16:40 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_7D995466-D56C-4D43-B906-CF8FC808105F",
+          "varenavn": "Quetiapine Accord",
+          "navn_form_styrke": "Quetiapine Accord depottab 150 mg",
+          "produsent": "Accord Healthcare B.V.",
+          "atc": "N05AH04",
+          "legemiddelform": "Depottablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/15-10695.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (412262 byte).",
+          "antall": {
+            "bytes": 412262
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "d2b72bd9fff535b1efbc13dc80367d4bc7cc4cbddc453adea4250c792cfebe90"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/08-6111.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/08-6111.pdf",
+      "hentet_kl": "2026-12-24T07:16:47.625Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "349205",
+        "content-md5": "2pzzvvD+VsA5hLHL7tf+mA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:44 GMT",
+        "etag": "0x8DE5379393E4225",
+        "date": "Thu, 24 Dec 2026 07:16:48 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_8CFF3178-A6B9-4CC2-AA96-9F23044CC7F4",
+          "varenavn": "Quetiapin Sandoz",
+          "navn_form_styrke": "Quetiapin Sandoz tab 100 mg",
+          "produsent": "Sandoz (2)",
+          "atc": "N05AH04",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/08-6111.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (349205 byte).",
+          "antall": {
+            "bytes": 349205
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "939fc61b139fdfaad62c84abe07999888dd3f810c8ab09850af06d3acc5b6aed"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/08-5748.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/08-5748.pdf",
+      "hentet_kl": "2026-12-24T07:16:55.744Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "369875",
+        "content-md5": "n/mt9otUurqeTaop8en8/g==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:56 GMT",
+        "etag": "0x8DE5379403E2775",
+        "date": "Thu, 24 Dec 2026 07:16:56 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_8D4A7397-3ECB-41A6-B3B4-6213F6C84F0A",
+          "varenavn": "Quetiapin Sandoz",
+          "navn_form_styrke": "Quetiapin Sandoz tab 25 mg",
+          "produsent": "Sandoz - København",
+          "atc": "N05AH04",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/08-5748.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (369875 byte).",
+          "antall": {
+            "bytes": 369875
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "d0a93900285bd828200a29346fb92760b8d619a8dbf1c862c69024df6dbf96bb"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5149.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5149.pdf",
+      "hentet_kl": "2026-12-24T07:17:03.623Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "316106",
+        "content-md5": "ClCeonaGI86EK2+2x/DWmA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:57 GMT",
+        "etag": "0x8DE537940F91F17",
+        "date": "Thu, 24 Dec 2026 07:17:04 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_92F76DE1-E89B-4C9C-9FDB-8C7112A57E32",
+          "varenavn": "Quetiapine Teva",
+          "navn_form_styrke": "Quetiapine Teva tab 200 mg",
+          "produsent": "Teva Sweden AB",
+          "atc": "N05AH04",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5149.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (316106 byte).",
+          "antall": {
+            "bytes": 316106
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "fa24b0e111fdc39b8f1d14c31c3de5d99703836ad3e78710b74d07ee6d638465"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5148.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5148.pdf",
+      "hentet_kl": "2026-12-24T07:17:04.861Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "316106",
+        "content-md5": "ClCeonaGI86EK2+2x/DWmA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:45 GMT",
+        "etag": "0x8DE5379397B4250",
+        "date": "Thu, 24 Dec 2026 07:17:05 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_9AA01F27-33DB-443D-8E68-AAA5E79465AE",
+          "varenavn": "Quetiapine Teva",
+          "navn_form_styrke": "Quetiapine Teva tab 100 mg",
+          "produsent": "Teva Sweden AB",
+          "atc": "N05AH04",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5148.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (316106 byte).",
+          "antall": {
+            "bytes": 316106
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "fa24b0e111fdc39b8f1d14c31c3de5d99703836ad3e78710b74d07ee6d638465"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/10-7582.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/10-7582.pdf",
+      "hentet_kl": "2026-12-24T07:17:05.255Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "424005",
+        "content-md5": "bNiTWCQHayiYWjb2U7Rbgg==",
+        "last-modified": "Thu, 08 Oct 2026 06:49:49 GMT",
+        "etag": "0x8DF250858E29078",
+        "date": "Thu, 24 Dec 2026 07:17:05 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_9B896426-B6C4-4B03-B2C4-7DD4640F5E19",
+          "varenavn": "Quetiapine Oresund Pharma",
+          "navn_form_styrke": "Quetiapine Oresund Pharma tab 200 mg",
+          "produsent": "Oresund Pharma ApS",
+          "atc": "N05AH04",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/10-7582.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (424005 byte).",
+          "antall": {
+            "bytes": 424005
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "a4ed008de391447c337f98819b40d61e0fc9884ceb2138e9a590622e0c89d78d"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5217.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5217.pdf",
+      "hentet_kl": "2026-12-24T07:17:05.713Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "369622",
+        "content-md5": "xeXpdQfAXK+0pGUdLUL3Zg==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:54 GMT",
+        "etag": "0x8DE53793F28E7FE",
+        "date": "Thu, 24 Dec 2026 07:17:06 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_C01D24FA-4ACB-469D-93F3-F9AE34B6C2F2",
+          "varenavn": "Seroquel Depot",
+          "navn_form_styrke": "Seroquel Depot depottab 400 mg",
+          "produsent": "Cheplapharm Arzneimittel GmbH",
+          "atc": "N05AH04",
+          "legemiddelform": "Depottablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5217.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (369622 byte).",
+          "antall": {
+            "bytes": 369622
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "c32a9732713f15fb7ab4f534d8eed9124187614622a111526e3cd27bfd2fca35"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5216.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5216.pdf",
+      "hentet_kl": "2026-12-24T07:17:06.212Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "369622",
+        "content-md5": "xeXpdQfAXK+0pGUdLUL3Zg==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:59 GMT",
+        "etag": "0x8DE537941B882D7",
+        "date": "Thu, 24 Dec 2026 07:17:06 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_C7AF9A81-E9A5-4D60-86F1-090B3BB16357",
+          "varenavn": "Seroquel Depot",
+          "navn_form_styrke": "Seroquel Depot depottab 300 mg",
+          "produsent": "Cheplapharm Arzneimittel GmbH",
+          "atc": "N05AH04",
+          "legemiddelform": "Depottablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5216.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (369622 byte).",
+          "antall": {
+            "bytes": 369622
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "c32a9732713f15fb7ab4f534d8eed9124187614622a111526e3cd27bfd2fca35"
+    }
+  ],
+  "dokumenter": [
+    {
+      "sha256": "785590a40fcd74b5b0dd4f92576528b2f9d030c8df7fdd92d75c286caf0860f5",
+      "bytes": 349410,
+      "mappe": "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5",
+      "pdf": {
+        "sider": 23,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": null,
+        "laget": "Thu Dec  5 11:20:44 2024 UTC",
+        "endret": "Thu Dec  5 11:20:44 2024 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/original.pdf",
+        "tekst": "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-001.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-002.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-003.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-004.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-005.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-006.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-007.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-008.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-009.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-010.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-011.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-012.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-013.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-014.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-015.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-016.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-017.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-018.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-019.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-020.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-021.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-022.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/tekst/side-023.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-001.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-002.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-003.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-004.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-005.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-006.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-007.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-008.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-009.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-010.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-011.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-012.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-013.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-014.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-015.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-016.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-017.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-018.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-019.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-020.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-021.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-022.png",
+          "kuratorjobb/resultat/kvetiapin/spc/785590a40fcd74b5/sider/side-023.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 10,
+        "til": 15
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (23 sider).",
+          "antall": {
+            "sider": 23
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 64498
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 10."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 23
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "87e197ef056358d0bad84b80cf58c18c68e0846bbe3ab5f01e55d2519c30dde4",
+      "bytes": 348110,
+      "mappe": "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0",
+      "pdf": {
+        "sider": 22,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": null,
+        "laget": "Mon Oct 21 10:54:55 2024 UTC",
+        "endret": "Mon Oct 21 10:54:55 2024 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/original.pdf",
+        "tekst": "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-001.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-002.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-003.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-004.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-005.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-006.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-007.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-008.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-009.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-010.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-011.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-012.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-013.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-014.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-015.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-016.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-017.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-018.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-019.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-020.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-021.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/tekst/side-022.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-001.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-002.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-003.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-004.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-005.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-006.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-007.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-008.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-009.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-010.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-011.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-012.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-013.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-014.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-015.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-016.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-017.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-018.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-019.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-020.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-021.png",
+          "kuratorjobb/resultat/kvetiapin/spc/87e197ef056358d0/sider/side-022.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 10,
+        "til": 14
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (22 sider).",
+          "antall": {
+            "sider": 22
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 57030
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 10."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 22
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "c32a9732713f15fb7ab4f534d8eed9124187614622a111526e3cd27bfd2fca35",
+      "bytes": 369622,
+      "mappe": "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb",
+      "pdf": {
+        "sider": 24,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": null,
+        "laget": "Mon Oct 21 11:45:38 2024 UTC",
+        "endret": "Mon Oct 21 11:45:38 2024 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/original.pdf",
+        "tekst": "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-001.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-002.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-003.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-004.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-005.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-006.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-007.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-008.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-009.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-010.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-011.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-012.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-013.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-014.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-015.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-016.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-017.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-018.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-019.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-020.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-021.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-022.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-023.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/tekst/side-024.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-001.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-002.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-003.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-004.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-005.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-006.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-007.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-008.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-009.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-010.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-011.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-012.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-013.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-014.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-015.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-016.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-017.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-018.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-019.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-020.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-021.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-022.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-023.png",
+          "kuratorjobb/resultat/kvetiapin/spc/c32a9732713f15fb/sider/side-024.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 11,
+        "til": 15
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (24 sider).",
+          "antall": {
+            "sider": 24
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 63468
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 11."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 24
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "a4ed008de391447c337f98819b40d61e0fc9884ceb2138e9a590622e0c89d78d",
+      "bytes": 424005,
+      "mappe": "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c",
+      "pdf": {
+        "sider": 21,
+        "pdfversjon": "1.7",
+        "kryptert": false,
+        "tittel": "Version 7",
+        "laget": "Tue May 12 11:36:36 2026 UTC",
+        "endret": "Tue May 12 11:36:36 2026 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/original.pdf",
+        "tekst": "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-001.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-002.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-003.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-004.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-005.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-006.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-007.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-008.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-009.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-010.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-011.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-012.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-013.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-014.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-015.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-016.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-017.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-018.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-019.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-020.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/tekst/side-021.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-001.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-002.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-003.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-004.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-005.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-006.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-007.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-008.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-009.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-010.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-011.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-012.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-013.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-014.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-015.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-016.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-017.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-018.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-019.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-020.png",
+          "kuratorjobb/resultat/kvetiapin/spc/a4ed008de391447c/sider/side-021.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 9,
+        "til": 14
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (21 sider).",
+          "antall": {
+            "sider": 21
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 57321
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 9."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 21
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "fa24b0e111fdc39b8f1d14c31c3de5d99703836ad3e78710b74d07ee6d638465",
+      "bytes": 316106,
+      "mappe": "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b",
+      "pdf": {
+        "sider": 22,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": "Version 1",
+        "laget": "Wed Aug  7 12:46:45 2024 UTC",
+        "endret": "Wed Aug  7 12:46:45 2024 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/original.pdf",
+        "tekst": "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-001.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-002.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-003.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-004.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-005.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-006.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-007.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-008.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-009.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-010.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-011.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-012.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-013.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-014.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-015.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-016.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-017.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-018.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-019.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-020.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-021.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/tekst/side-022.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-001.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-002.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-003.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-004.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-005.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-006.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-007.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-008.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-009.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-010.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-011.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-012.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-013.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-014.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-015.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-016.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-017.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-018.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-019.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-020.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-021.png",
+          "kuratorjobb/resultat/kvetiapin/spc/fa24b0e111fdc39b/sider/side-022.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 9,
+        "til": 14
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (22 sider).",
+          "antall": {
+            "sider": 22
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 57349
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 9."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 22
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "f7eb96f3f5bfaabad5aa9c78e714cf6977dd0109e308f81b7bf257383443be86",
+      "bytes": 419685,
+      "mappe": "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba",
+      "pdf": {
+        "sider": 27,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": null,
+        "laget": "Tue Aug 13 08:12:36 2024 UTC",
+        "endret": "Tue Aug 13 08:12:36 2024 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/original.pdf",
+        "tekst": "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-001.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-002.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-003.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-004.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-005.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-006.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-007.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-008.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-009.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-010.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-011.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-012.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-013.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-014.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-015.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-016.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-017.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-018.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-019.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-020.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-021.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-022.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-023.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-024.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-025.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-026.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/tekst/side-027.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-001.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-002.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-003.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-004.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-005.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-006.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-007.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-008.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-009.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-010.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-011.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-012.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-013.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-014.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-015.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-016.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-017.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-018.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-019.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-020.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-021.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-022.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-023.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-024.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-025.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-026.png",
+          "kuratorjobb/resultat/kvetiapin/spc/f7eb96f3f5bfaaba/sider/side-027.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 12,
+        "til": 18
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (27 sider).",
+          "antall": {
+            "sider": 27
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 64319
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 12."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 27
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "d2b72bd9fff535b1efbc13dc80367d4bc7cc4cbddc453adea4250c792cfebe90",
+      "bytes": 412262,
+      "mappe": "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1",
+      "pdf": {
+        "sider": 24,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": null,
+        "laget": "Tue Aug 13 08:12:34 2024 UTC",
+        "endret": "Tue Aug 13 08:12:34 2024 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/original.pdf",
+        "tekst": "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-001.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-002.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-003.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-004.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-005.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-006.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-007.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-008.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-009.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-010.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-011.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-012.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-013.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-014.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-015.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-016.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-017.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-018.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-019.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-020.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-021.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-022.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-023.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/tekst/side-024.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-001.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-002.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-003.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-004.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-005.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-006.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-007.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-008.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-009.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-010.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-011.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-012.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-013.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-014.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-015.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-016.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-017.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-018.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-019.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-020.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-021.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-022.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-023.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d2b72bd9fff535b1/sider/side-024.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 11,
+        "til": 15
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (24 sider).",
+          "antall": {
+            "sider": 24
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 62716
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 11."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 24
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "939fc61b139fdfaad62c84abe07999888dd3f810c8ab09850af06d3acc5b6aed",
+      "bytes": 349205,
+      "mappe": "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa",
+      "pdf": {
+        "sider": 22,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": "1",
+        "laget": "Tue Sep  3 10:43:27 2024 UTC",
+        "endret": "Tue Sep  3 10:43:27 2024 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/original.pdf",
+        "tekst": "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-001.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-002.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-003.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-004.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-005.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-006.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-007.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-008.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-009.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-010.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-011.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-012.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-013.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-014.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-015.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-016.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-017.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-018.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-019.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-020.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-021.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/tekst/side-022.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-001.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-002.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-003.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-004.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-005.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-006.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-007.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-008.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-009.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-010.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-011.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-012.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-013.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-014.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-015.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-016.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-017.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-018.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-019.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-020.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-021.png",
+          "kuratorjobb/resultat/kvetiapin/spc/939fc61b139fdfaa/sider/side-022.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 9,
+        "til": 14
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (22 sider).",
+          "antall": {
+            "sider": 22
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 58552
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 9."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 22
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "d0a93900285bd828200a29346fb92760b8d619a8dbf1c862c69024df6dbf96bb",
+      "bytes": 369875,
+      "mappe": "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828",
+      "pdf": {
+        "sider": 21,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": null,
+        "laget": "Wed Sep  4 10:02:04 2024 UTC",
+        "endret": "Wed Sep  4 10:02:04 2024 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/original.pdf",
+        "tekst": "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-001.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-002.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-003.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-004.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-005.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-006.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-007.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-008.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-009.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-010.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-011.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-012.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-013.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-014.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-015.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-016.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-017.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-018.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-019.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-020.txt",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/tekst/side-021.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-001.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-002.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-003.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-004.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-005.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-006.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-007.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-008.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-009.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-010.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-011.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-012.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-013.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-014.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-015.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-016.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-017.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-018.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-019.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-020.png",
+          "kuratorjobb/resultat/kvetiapin/spc/d0a93900285bd828/sider/side-021.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 9,
+        "til": 14
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (21 sider).",
+          "antall": {
+            "sider": 21
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 57189
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 9."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 21
+          }
+        }
+      ]
+    }
+  ],
+  "utelatt": [
+    "https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13471.pdf",
+    "https://produktinformasjon.legemiddelsok.no/preparatomtaler/10-7580.pdf",
+    "https://produktinformasjon.legemiddelsok.no/preparatomtaler/12-9070.pdf",
+    "https://produktinformasjon.legemiddelsok.no/preparatomtaler/08-5880.pdf",
+    "https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13470.pdf",
+    "https://produktinformasjon.legemiddelsok.no/preparatomtaler/08-6113.pdf",
+    "https://produktinformasjon.legemiddelsok.no/preparatomtaler/20-13472.pdf",
+    "https://produktinformasjon.legemiddelsok.no/preparatomtaler/08-6114.pdf",
+    "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5150.pdf",
+    "https://produktinformasjon.legemiddelsok.no/preparatomtaler/10-7323.pdf"
+  ]
+}

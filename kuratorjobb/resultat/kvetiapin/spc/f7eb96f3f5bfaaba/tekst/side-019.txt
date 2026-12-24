@@ -1,0 +1,59 @@
+Nøye medisinsk oppsyn og overvåkning bør fortsettes til pasienten er frisk.
+
+
+5.    FARMAKOLOGISKE EGENSKAPER
+
+5.1   Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Antipsykotika; Diazepiner, oksazepiner, tiazepiner
+ATC-kode: N05A H04
+
+Virkningsmekanisme
+
+Kvetiapin er et atypisk antipsykotisk legemiddel. Kvetiapin og den aktive humane plasmametabolitten,
+norkvetiapin interagerer med en lang rekke nevrotransmitterreseptorer. Kvetiapin og norkvetiapin
+utviser affinitet for serotonin (5HT2 ) og dopamin D1- og D2-reseptorer i hjernen. Det er denne
+kombinasjonen av reseptorantagonister med høyere selektivitet for 5HT2 i forhold til D2-reseptorer
+som antas å bidra til de kliniske antipsykotiske egenskapene og lave ulempene med ekstrapyramidale
+bivirkninger (EPS) til Quetiapine Accord depottabletter sammenlignet med typiske antipsykotika.
+Kvetiapin og norkvetiapin har ingen nevneverdig affinitet til benzodiazepin-reseptorer, men høy
+affinitet til histaminerge og adrenerge alpha1-reseptorer og moderat affinitet på adrenerge alpha2-
+reseptorer. Kvetiapin har også lav eller ingen affinitet til muskarinerge reseptorer, mens norkvetiapin
+har moderat til høy affinitet ved flere muskarinerge reseptorer, hvilket kan forklare antikolinerge
+(muskarinerge effekter). Hemming av NET og partiell agonistvirkning på 5HT1A-områder fra
+norkvetiapin kan bidra til at Kvetiapin depottablett har terapeutisk effekt som et antidepressivum.
+
+Farmakodynamiske effekter
+Kvetiapin er aktivt i tester for antipsykotisk aktivitet, for eksempel betinget unngåelse. Det blokkerer
+også virkningen til dopaminagonister, målt enten atferdsmessig eller elektrofysiologisk, og forhøyer
+konsentrasjoner av dopaminmetabolitter, en nevrokjemisk indeks for D2-reseptorblokaden.
+
+I prekliniske tester som er prediktive for EPS, er kvetiapin ulik typiske antipsykotika og har en atypisk
+profil. Kvetiapin medfører ikke supersensitivitet overfor dopamin-D2-reseptoren etter kronisk
+administrasjon. Kvetiapin produserer kun svak katalepsi ved effektive dopamin D2-
+reseptorblokkeringsdoser. Kvetiapin utviser selektivitet overfor det limbiske systemet ved å produsere
+en depolariseringsblokkade av de mesolimbiske men ikke de nigrostriatale dopaminholdige nevronene
+etter kronisk administrasjon. Kvetiapin utviser minimalt med dystoniske ulemper hos
+haloperidolsensibiliserte eller legemiddelnaive Cebus-aper etter akutt og kronisk administrasjon (se
+pkt. 4.8).
+
+Klinisk effekt
+
+Schizofreni
+Effekten av Quetiapine Accord depottabletter i behandling av schizofreni ble påvist i en 6-ukers
+placebokontrollert studie av pasienter som oppfyller DSM-IV-kriterier for schizofreni og én aktiv-
+kontrollert byttestudie fra kvetiapintablett med umiddelbar frisetting til Quetiapine Accord depottablett
+hos klinisk stabile polikliniske pasienter med schizofreni.
+
+Den primære resultatvariabelen i den placebokontrollerte studien var endring fra baseline til endelig
+vurdering i total PANSS-score. Quetiapine Accord depottabletter 400 mg/døgn, 600 mg/døgn og
+800 mg/døgn ble assosiert med statistisk signifikante forbedringer av psykotiske symptomer
+sammenlignet med placebo. Effektstørrelsen for dosene på 600 mg og 800 mg var større enn den for
+dosen på 400 mg.
+
+I den 6-ukers aktiv-kontrollerte byttestudien var den primære resultatvariabelen andelen pasienter som
+utviste manglende effekt, dvs. som seponerte studiebehandlingen grunnet manglende effekt eller der
+total PANSS-score økte 20 % eller mer fra randomisering til en hvilken som helst konsultasjon. Hos
+pasienter som var stabilisert på kvetiapintabletter med umiddelbar frisetting på 400 mg og 800 mg, ble
+
+                                                    19

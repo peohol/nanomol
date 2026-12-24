@@ -1,0 +1,58 @@
+I et klinisk forsøk for å evaluere kataraktpotensialet til kvetiapin (200-800 mg/dag) versus risperidon
+(2-8 mg) hos pasienter med schizofreni eller schizoaffektiv lidelse, var prosentandel pasienter med økt
+linseopasitet ikke høyere i kvetiapin (4 %) sammenliknet med risperidon (10 %) hos pasienter med
+minst 21 måneders eksponering.
+
+Pediatrisk populasjon
+Klinisk effekt
+Effekt og sikkerhet av kvetiapin ble vurdert i en 3 ukers placebokontrollert studie på behandling av
+mani (n=284 pasienter fra USA, mellom 10 og 17 år gamle). Omtrent 45 % av pasientpopulasjonen
+hadde ADHD som tilleggsdiagnose. Det ble også utført en 6 ukers placebokontrollert studie på
+behandling av schizofreni (n=222 pasienter, mellom 13 og 17 år gamle). I begge studiene ble pasienter
+med kjent mangel på respons overfor kvetiapin ekskludert. Behandling med kvetiapin ble startet med
+50 mg/dag, og på dag 2 økt til 100 mg/dag. Dosen ble så titrert til en måldose (mani 400-600 mg/dag,
+schizofreni 400-800 mg/dag), ved hjelp av doseøkninger på 100 mg/dag gitt to eller tre ganger daglig.
+
+I manistudien var forskjellen i LS (least squares) gjennomsnittlig endring fra baseline YMRS totalskår
+(aktiv minus placebo) –5,21 for kvetiapin 400 mg/dag og –6,56 for kvetiapin 600 mg/dag. Andel
+respondere (YMRS-bedring ≥50 %) var 64 % for kvetiapin 400 mg/dag, 58 % for 600 mg/dag og 37
+% i placeboarmen.
+
+I schizofrenistudien var forskjellen i LS (least squares) gjennomsnittlig endring fra baseline PANSS
+totalskår (aktiv minus placebo) –8,16 for kvetiapin 400 mg/dag og –9,29 for kvetiapin 800 mg/dag.
+Verken lavdose- (400 mg/dag) eller høydosebehandlingen (800 mg/dag) med kvetiapin var mer
+effektiv enn placebo med hensyn til andel pasienter som oppnådde respons, definert som ≥30 %
+reduksjon av baseline PANSS totalskår. Både ved mani og schizofreni resulterte høye doser i
+numerisk lavere responsrater.
+
+I en tredje placebokontrollert, korttidsstudie med kvetiapin depottabletter som monoterapi hos barn og
+ungdom (10-17 år) med bipolar depresjon ble det ikke vist effekt.
+Det foreligger ikke data om vedlikehold av effekt eller forebygging av tilbakefall hos denne
+aldersgruppen.
+
+Klinisk sikkerhet
+I den pediatriske korttidsstudien med kvetiapin som er beskrevet over, var frekvensen av EPS i den
+aktive armen versus placeboarmen i på 12,9 % versus 5,3 % i schizofrenistudien, 3,6 % versus 1,1 % i
+studien av bipolar mani og 1,1 % versus 0 % i studien av bipolar depresjon. Frekvensen av vektøkning
+≥ 7 % fra baseline kroppsvekt i den aktive armen versus placebo var 17 % versus 2,5 % i studiene av
+schizofreni og bipolar mani, og 13,7 % versus 6,8 % i studien av bipolar depresjon. Frekvensen av
+selvmordsrelaterte hendelser i den aktive armen versus placebo var 1,4 % versus 1,3 % i
+schizofrenistudien, 1,0 % versus 0 % i studien av bipolar mani, og 1,1 % versus 0 % i studien av
+bipolar depresjon. I løpet av en utvidet oppfølgingsfase av studien av bipolar depresjon var det i tillegg
+to selvmordsrelaterte hendelser hos to pasienter; en av disse pasientene tok kvetiapin ved tidspunktet
+for hendelsen.
+
+Sikkerhet ved langtidsbruk
+En åpen 26-ukers forlengelsesstudie av akuttstudier (n=380 pasienter) med kvetiapin dosert fleksibelt
+mellom 400 og 800 mg/dag ga ekstra sikkerhetsdata. Økning i blodtrykk ble rapportert hos barn og
+ungdom, og økt appetitt, ekstrapyramidale symptomer og forhøyede nivå av serumprolaktin ble
+rapportert med høyere frekvens hos barn og ungdom enn hos voksne pasienter (se pkt. 4.4 og 4.8).
+Med tanke på økt vekt, når justert for normal vekst over lang tid, ble en økning på minst 0,5
+standardavvik fra baseline i kroppsmasseindeks (BMI) brukt som et mål på klinisk signifikant endring.
+18,3 % av pasientene som ble behandlet med kvetiapin i minst 26 uker møtte dette kriteriet.
+
+5.2     Farmakokinetiske egenskaper
+
+Absorpsjon
+
+                                                                                                       18

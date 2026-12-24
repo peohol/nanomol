@@ -1,0 +1,56 @@
+Dysfagi
+Dysfagi er sett ved bruk av kvetiapin (se pkt. 4.8). Kvetiapin skal brukes med forsiktighet hos
+pasienter med risiko for aspirasjonspneumoni.
+
+Forstoppelse og intestinal obstruksjon
+Forstoppelse utgjør en risikofaktor for intestinal obstruksjon. Forstoppelse og intestinal obstruksjon
+har vært rapportert ved bruk av kvetiapin (se pkt. 4.8). Dette inkluderer rapporter om fatale tilfeller
+hos pasienter som har økt risiko for intestinal obstruksjon, inkludert pasienter som får samtidig
+behandling med flere legemidler som reduserer intestinal motilitet og/eller pasienter som ikke
+rapporterer symptomer på forstoppelse. Pasienter med intestinal obstruksjon/ileus bør overvåkes
+nøye og gis umiddelbar behandling.
+
+Venøs tromboembolisme (VTE)
+Tilfeller av venøs tromboembolisme (VTE) har blitt rapportert under behandling med antipsykotika.
+Siden pasienter som behandles med antipsykotika ofte har ervervede risikofaktorer for VTE, bør alle
+mulige risikofaktorer for VTE identifiseres før og under behandling med kvetiapin, og forebyggende
+tiltak må iverksettes.
+
+Pankreatitt
+Pankreatitt har blitt rapportert i kliniske studier og fra erfaring etter markedsføring. Blant rapportene
+etter markedsføring hadde mange pasienter faktorer som er kjent for å være assosiert med
+pankreatitt, slik som økte triglyserider (se pkt. 4.4), gallestener og alkoholforbruk, men ikke alle
+tilfellene var påvirket av risikofaktorer.
+
+Ytterligere informasjon
+Data fra bruk av kvetiapin i kombinasjon med divalproex eller litium ved akutte, moderate til
+alvorlige maniske episoder er begrenset, men samtidig behandling var imidlertid godt tolerert (se
+pkt. 4.8 og 5.1). Det ble vist en additiv affekt i uke 3.
+
+Feilbruk og misbruk
+Tilfeller av feilbruk og misbruk er rapportert. Forsiktighet ved forskrivning av kvetiapin til
+pasienter med tidligere alkohol - eller narkotikamisbruk kan være nødvendig.
+
+Laktose
+Quetiapine Medical Valley depottabletter inneholder laktose. Pasienter med sjeldne arvelige
+problemer med galaktoseintoleranse, total laktasemangel eller glukose-galaktose malabsorpsjon bør
+ikke ta dette legemidlet.
+
+4.5   Interaksjon med andre legemidler og andre former for interaksjon
+
+Grunnet kvetiapins primære effekt på sentralnervesystemet bør kvetiapin brukes med forsiktighet
+sammen med andre sentraltvirkende legemidler og alkohol.
+
+Kvetiapin skal brukes med forsiktighet i kombinasjon med serotonerge legemidler, som MAO-
+hemmere, selektive serotoninreopptakshemmere (SSRI), serotonin-noradrenalinreopptakshemmere
+(SNRI) eller trisykliske antidepressiva, på grunn av økt risiko for serotonergt syndrom, en potensielt
+livstruende tilstand (se pkt. 4.4).
+
+Forsiktighet skal utvises ved behandling av pasienter som får andre legemidler med antikolinerge
+(muskarinerge) effekter (se pkt. 4.4).
+
+Enzymet cytokrom P450 (CYP) 3A4 er hovedansvarlig for cytokrom P450-mediert metabolisering
+av kvetiapin. I en interaksjonsstudie med friske frivillige førte samtidig administrering av kvetiapin
+25 mg og ketokonazol, en CYP3A4-hemmer, til 5–8 ganger økning av AUC for kvetiapin. Basert på
+dette er samtidig bruk av kvetiapin og CYP3A4-hemmere kontraindisert. Det anbefales heller ikke å
+drikke grapefruktjuice mens kvetiapinbehandlingen pågår.

@@ -1,0 +1,52 @@
+De samme bivirkningene som beskrives ovenfor for voksne bør overveies for barn og ungdom.
+Tabellen nedenfor oppsummerer bivirkninger som oppstår i en høyere frekvenskategori hos barn og
+unge pasienter (10–17 år) enn hos den voksne populasjonen eller bivirkninger som ikke er identifisert i
+den voksne populasjonen.
+
+Tabell 2     Bivirkninger hos barn og ungdom forbundet med kvetiapinbehandling som
+forekommer hyppigere enn hos voksne, eller som ikke er identifisert i den voksne populasjonen.
+
+Frekvensen av bivirkninger er rangert i henhold til følgende: Svært vanlige (>1/10), vanlige
+(>1/100, <1/10), mindre vanlige (>1/1000, <1/100), sjeldne (>1/10 000, <1/1000) og svært sjeldne
+(<1/10 000).
+
+Organsystem                     Svært vanlige                    Vanlige
+Endokrine sykdommer             Økte prolaktinverdier1
+Stoffskifte- og                 Økt appetitt
+ernæringsbetingede
+sykdommer
+Nevrologiske sykdommer          Ekstrapyramidale                 Synkope
+                                symptomer3, 4
+Karsykdommer                    Økt blodtrykk2
+Sykdommer i                                                      Rhinitt
+respirasjonsorganer, thorax
+og mediastinum
+Gastrointestinale sykdommer     Brekninger
+Generelle lidelser og                                            Irritabilitet3
+reaksjoner på
+administrasjonsstedet
+
+(1) Prolaktinnivåer (pasienter < 8 år): >20 µg/l (>869,56 pmol/l) menn; >26 µg/l (>1130,428 pmol/l)
+    kvinner på ethvert tidspunkt. Mindre enn 1 % av pasienter opplevde en økning til et prolaktinnivå
+    på >100 µg/l.
+(2) Basert på forskyvninger over klinisk signifikante terskler (tilpasset fra National Institutes of
+    Health criteria) eller økninger >20 mmHg for systolisk eller >10 mmHg for diastolisk blodtrykk
+    på ethvert tidspunkt i to akutte (3–6 uker) placebokontrollerte studier av barn og ungdom.
+(3) Merk: Frekvensen samsvarer med den som observeres hos voksne, men kan assosieres med ulike
+    kliniske innvirkninger hos barn og ungdom sammenlignet med voksne.
+(4) Se pkt. 5.1.
+
+Melding av mistenkte bivirkninger
+Melding av mistenkte bivirkninger etter godkjenning av legemidlet er viktig. Det gjør det mulig å
+overvåke forholdet mellom nytte og risiko for legemidlet kontinuerlig. Helsepersonell oppfordres til å
+melde enhver mistenkt bivirkning. Dette gjøres via meldeskjema som finnes på nettsiden til
+Direktoratet for medisinske produkter: www.dmp.no/meldeskjema.
+
+4.9   Overdosering
+
+Symptomer
+Rapporterte tegn og symptomer var som regel en følge av virkestoffets kjente farmakologiske effekter
+ble forsterket, dvs. søvnighet og sedasjon, takykardi, hypotensjon og antikolinerge effekter.
+
+Overdosering kan føre til QT-forlengelse, krampeanfall, status epilepticus, rabdomyolyse,
+respirasjonsproblemer, urinretensjon, forvirring, delirium og/eller agitasjon, koma og dødsfall.

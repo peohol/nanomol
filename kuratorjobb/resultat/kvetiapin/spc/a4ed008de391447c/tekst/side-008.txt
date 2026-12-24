@@ -1,0 +1,58 @@
+Forsiktighet skal utvises ved behandling av pasienter som får andre legemidler med antikolinerge
+(muskarinerge) effekter (se pkt. 4.4).
+
+Enzymet cytokrom P450 (CYP) 3A4 er hovedansvarlig for cytokrom P450-mediert metabolisering av kvetiapin.
+I en interaksjonsstudie med friske frivillige førte samtidig administrering av kvetiapin
+25 mg og ketokonazol, en CYP 3A4-hemmer, til 5-8 ganger økning av AUC for kvetiapin. Basert på dette er
+samtidig bruk av kvetiapin og CYP 3A4-hemmere kontraindisert. Det anbefales heller ikke å drikke
+grapefruktjuice mens kvetiapinebehandlingen pågår.
+
+I en flerdosestudie hvor farmakokinetikken til kvetiapin gitt før og under behandling med karbamazepin (kjent
+leverenzyminduktor) ble vurdert, økte kvetiapinclearance signifikant ved samtidig behandling med
+karbamazepin. Denne økningen i clearance reduserte systemisk eksponering for kvetiapin (målt som AUC) til
+gjennomsnittlig 13 % av eksponeringen ved behandling med kvetiapin alene, men en større effekt ble sett hos
+enkelte pasienter. Som konsekvens av denne interaksjonen kan det forekomme lavere plasmakonsentrasjoner,
+noe som kan påvirke effekten av behandling med kvetiapin. Samtidig behandling med kvetiapin og fenytoin
+(annen mikrosomal enzyminduktor) ga kraftig økt clearance av kvetiapin på ca. 450 %. Pasienter som behandles
+med leverenzyminduserende legemidler skal bare starte behandling med kvetiapin dersom legen anser at
+fordelene ved kvetiapin oppveier risikoen ved å fjerne leverenzyminduktoren. Det er viktig at enhver endring i
+induktoren skjer gradvis, og hvis nødvendig, at den erstattes med et ikke-induserende medikament (for
+eksempel natriumvalproat) (se pkt 4.4).
+
+Kvetiapins farmakokinetikk ble ikke signifikant endret etter samtidig administrering av de
+antidepressive medikamentene imipramin (hemmer av CYP 2D6) eller fluoksetin (hemmer av CYP
+3A4 og CYP 2D6).
+
+Kvetiapins farmakokinetikk ble ikke signifikant endret ved samtidig administrering av de antipsykotiske
+substansene risperidon eller haloperiodol. Samtidig tilførsel av kvetiapin og tioridazin førte imidlertid til økt
+clearance av kvetiapin med ca. 70 %.
+
+Farmakokinetikken for kvetiapin ble ikke endret ved samtidig tilførsel av cimetidin. Farmakokinetikken til
+litium ble ikke endret ved samtidig behandling med kvetiapin.
+
+I en 6-ukers randomisert studie av litium og kvetiapin depottabletter versus placebo og kvetiapin depottabletter
+hos voksne pasienter med akutt mani ble det sett en høyere insidens av ekstrapyramidalrelaterte hendelser
+(særlig skjelvinger), somnolens og vektøkning i gruppen, som fikk litium som tilleggsbehandling sammenlignet
+med gruppen som fikk placebo som tilleggsbehandling (se pkt.5.1).
+ Farmakokinetikken til natriumvalproat og kvetiapin ble ikke endret i klinisk relevant grad ved samtidig
+behandling. I en retrospektiv studie med barn og ungdom som fikk valproat, kvetiapin eller begge, ble det
+funnet en høyere forekomst av leukopeni og nøytropeni i kombinasjonsgruppen i forhold til
+monoterapigruppene.
+
+Formelle interaksjonsstudier med vanlig brukte kardiovaskulære legemidler er ikke utført.
+
+Forsiktighet skal utvises når kvetiapin brukes sammen med legemidler som er kjent for å medføre
+elektrolyttubalanse eller øke QT-intervallet.
+
+Det har blitt rapportert om falske positive resultater i enzymimmunoassay for metadon og trisykliske
+antidepressiva hos pasienter som har tatt kvetiapin. Det anbefales å verifisere usikre immunoassay
+screeningresultater ved hjelp av en formålstjenlig kromatografisk teknikk.
+
+4.6   Fertilitet, graviditet og amming
+
+Graviditet
+Første trimester
+Den moderate mengden publiserte data fra eksponerte graviditeter (dvs. mellom 300 og 1 000 graviditetsutfall),
+inkludert individuelle rapporter og noen observasjonsstudier, antyder ikke noen økt risiko for misdannelser på
+grunn av behandling. Basert på all tilgjengelige data kan det imidlertid ikke trekkes noen endelig konklusjon.
+                                                    8

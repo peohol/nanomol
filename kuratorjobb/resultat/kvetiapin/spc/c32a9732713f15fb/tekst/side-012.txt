@@ -1,0 +1,60 @@
+Organklasse           Svært vanlige      Vanlige            Mindre vanlige         Sjeldne              Svært sjeldne     Ikke kjent
+system (SOC)
+Nevrologiske          Svimmelhet 4,16,   Dysartri           Krampeanfall1,
+sykdommer             somnolens 2,16,                       restless legs-
+                      hodepine,                             syndrom, tardive
+                      ekstrapyramidale                      dyskinesier1,5,
+                      symptomer1,21                         synkope4,16,
+                                                            forvirringstilstand
+Hjertesykdommer                          Takykardi 4,       QT-                                                           Kardiomyopati,
+                                         palpitasjoner23    forlengelse 1,12,18,                                          myokarditt
+                                                            bradykardi32
+Øyesykdommer                             Sløret syn
+Karsykdommer                             Ortostatisk                               Venøs                                  Slag33
+                                         hypotensjon 4,16                          tromboembolisme
+                                                                                   1
+                                                    23
+Sykdommer i                              Dyspné             Rhinitt
+respirasjons-
+organer, thorax
+og mediastinum
+Gastrointestinale     Munntørrhet        Forstoppelse,      Dysfagi7               Pankreatitt1,
+sykdommer                                dyspepsi,                                 intestinal
+                                         oppkast25                                 obstruksjon/ileus
+Sykdommer i lever                        Økning i serum     Økning i serum         Gulsott5, hepatitt
+og galleveier                            alaninamino-       aspartat-
+                                         transferease       transaminase
+                                         (ALAT)3,           (ASAT)3
+                                         økninger i
+                                         gamma-GT
+                                         nivåer3
+Hud- og                                                                                                 Angioødem5,       Toksisk epidermal
+underhuds-                                                                                              Stevens-Johnson   nekrolyse,
+sykdommer                                                                                               syndrom5          erythema
+                                                                                                                          multiforme, akutt
+                                                                                                                          generalisert
+                                                                                                                          eksantematøs
+                                                                                                                          pustulose
+                                                                                                                          (AGEP),
+                                                                                                                          legemiddelutslett
+                                                                                                                          med eosinofili og
+                                                                                                                          systemiske
+                                                                                                                          symptomer
+                                                                                                                          (DRESS), kutan
+                                                                                                                          vaskulitt
+Sykdommer i                                                                                             Rabdomyolyse
+muskler, bindevev
+og skjelett
+Sykdommer i nyre                                            Urinretensjon
+og urinveier
+Graviditet,                                                                                                               Neonatale
+puerperale og                                                                                                             seponerings-
+perinatale lidelser                                                                                                       symptomer31
+Lidelser i                                                  Seksuell               Priapisme,
+kjønnsorganer og                                            dysfunksjon            galaktoré, hevelse
+brystsykdommer                                                                     i brystene,
+                                                                                   menstruasjons-
+                                                                                   forstyrrelse
+
+
+                                                                      12

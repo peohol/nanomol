@@ -1,0 +1,58 @@
+Ortostatisk hypotensjon
+Behandling med kvetiapin er assosiert med ortostatisk hypotensjon og relatert svimmelhet (se pkt. 4.8)
+som i likhet med søvnighet normalt oppstår under den innledende dosetitreringsperioden. Dette kan
+øke faren for ulykkesskader (fall), spesielt hos eldre pasienter. Pasienter bør derfor tilrådes å utvise
+forsiktighet til de er fortrolige med de potensielle effektene av legemidlet.
+
+Kvetiapin bør brukes med forsiktighet hos pasienter med kjent kardiovaskulær sykdom,
+cerebrovaskulær sykdom eller andre lidelser med disposisjon for hypotensjon. Dosereduksjon eller
+mer gradvis titrering bør overveies hvis ortostatisk hypotensjon inntreffer, spesielt hos pasienter med
+underliggende kardiovaskulær sykdom.
+
+Søvnapnésyndrom:
+Søvnapnésyndrom er rapportert hos pasienter som bruker kvetiapine. Hos pasienter som får samtidige
+sentralnervøse depressiva og har en anamnese med eller risiko for søvnapné, for eksempel overvektige
+eller menn, skal kvetiapine brukes med forsiktighet.
+
+Anfall
+I kontrollerte kliniske studier var det ingen forskjell i forekomsten av anfall hos pasienter behandlet
+med kvetiapin eller placebo. Det foreligger ingen data om forekomst av anfall hos pasienter med
+tidligere anfallsforstyrrelser. Som med andre antipsykotika anbefales forsiktighet ved behandling av
+pasienter med tidligere anfall (se pkt. 4.8).
+
+Malignt nevroleptikasyndrom
+Malignt nevroleptikasyndrom er assosiert med behandling med antipsykotika, herunder kvetiapin (se
+pkt. 4.8). Kliniske manifestasjoner inkluderer hypertermi, endret mental tilstand, muskelstivhet,
+autonom ustabilitet og økt kreatininfosfokinase. I slike tilfeller skal kvetiapin seponeres og egnet
+medisinsk behandling innsettes.
+
+Serotonergt syndrom
+Samtidig administrering av Quetiapine Accord og andre serotonerge legemidler, som MAO-
+hemmere, selektive serotoninreopptakshemmere (SSRI-er), serotonin-
+noradrenalinreopptakshemmere (SNRI-er) eller trisykliske antidepressiva, kan resultere i serotonergt
+syndrom, en potensielt livstruende tilstand (se pkt. 4.5).
+
+Hvis samtidig behandling med andre serotonerge legemidler er klinisk berettiget, anbefales nøye
+observasjon av pasienten, spesielt ved behandlingsstart og doseøkninger. Symptomer på serotonergt
+syndrom kan omfatte forandringer i mentaltilstand, autonom ustabilitet, nevromuskulære
+abnormiteter og/eller gastrointestinale symptomer.
+
+Ved mistanke om serotonergt syndrom skal dosereduksjon eller seponering av behandlingen
+vurderes avhengig av symptomenes alvorlighetsgrad.
+
+Alvorlig nøytropeni og agranuocytose
+Alvorlig nøytropeni (antall nøytrofile <0,5 X 109/l) er rapportert i kliniske studier med kvetiapin. De
+fleste tilfeller med alvorlig nøytropeni oppstod innen noen få måneder etter behandlingsstart med
+kvetiapin. Det fantes ingen tilsynelatende tilknytning til dosering. Under erfaring etter markedsføring
+var enkelte tilfeller fatale. Mulige risikofaktorer for nøytropeni omfatter eksisterende lavt antall hvite
+blodlegemer (WBC) og tidligere legemiddelindusert nøytropeni. Enkelte tilfeller forekom imidlertid
+hos pasienter uten eksisterende risikofaktorer. Kvetiapin bør seponeres hos pasienter med antall
+nøytrofile <1,0 X 109/l. Pasienter bør observeres for tegn og symptomer på infeksjon og antall
+nøytrofile følges (til de overskrider 1,5 X 109/l) (se pkt. 5.1).
+
+Nøytropeni bør overveies hos pasienter med infeksjon eller feber, spesielt ved fravær av åpenbare
+disponerende faktorer, og skal kontrolleres som klinisk egnet.
+
+Pasienter skal rådes til umiddelbart å rapportere tegn/symptomer som tyder på agranulocytose eller
+infeksjon (f.eks. feber, svakhet, letargi eller sår hals) når som helst i løpet av kvetiapin-behandlingen.
+Hos slike pasienter skal WBC-verdier og absolutte nøytrofile verdier (ANC) kartlegges øyeblikkelig,

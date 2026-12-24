@@ -1,0 +1,49 @@
+Psykiatriske lidelser         Vanlige      Unormale drømmer og mareritt, selvmordstanker og
+                                           selvmordsrelatert adferd20
+                              Sjeldne      Somnambulisme og relaterte reaksjoner, som snakking
+                                           i søvne og søvnrelatert spiseforstyrrelse
+Nevrologiske sykdommer        Svært        Svimmelhet4, 16, somnolens2, 16, hodepine,
+                              vanlige      ekstrapyramidale symptomer1, 21
+                              Vanlige      Dysartri
+
+                              Mindre       Krampeanfall1, restless legs-syndrom, tardiv dyskinesi1,
+                                           5
+                              vanlige        , synkope4, 16, forvirringstilstand
+Øyesykdommer                  Vanlige      Tåkesyn
+
+Hjertesykdommer               Vanlige      Takykardi4, palpitasjoner23
+                              Mindre       QT-forlengelse1, 12, 18, bradykardi32
+                              vanlige
+                              Ikke kjent   Kardiomyopati, myokarditt
+Karsykdommer                  Vanlige      Ortostatisk hypotensjon4, 16
+                              Sjeldne      Venøs tromboembolisme1
+                              Ikke kjent   Slag33
+Sykdommer i                   Vanlige      Dyspné 23
+respirasjonsorganer, thorax
+og mediastinum                Mindre       Rhinitt
+                              vanlige
+Gastrointestinale             Svært        Munntørrhet
+sykdommer                     vanlige
+                              Vanlige      Forstoppelse, dyspepsi, oppkast25
+                              Mindre       Dysfagi7
+                              vanlige
+                              Sjeldne      Pankreatitt1, intestinal obstruksjon/ileus
+Sykdommer i lever og          Vanlige      Forhøyede serumalaninaminotransaminaser (ALAT)3,
+galleveier                                 forhøyet nivå av gamma-GT3
+                              Mindre       Forhøyede serum aspartattransaminaser (ASAT)3
+                              vanlige
+                              Sjeldne      Ikterus5, hepatitt
+Hud- og                       Svært        Angioødem5, Stevens-Johnsons syndrom5
+underhudssykdommer            sjeldne
+                              Ikke kjent   Toksisk epidermal nekrolyse, erythema multiforme,
+                                           akutt generalisert eksantematøs pustulose (AGEP),
+                                           legemiddelutslett med eosinofili og systemiske
+                                           symptomer (DRESS), kutan vaskulitt
+Sykdommer i muskler,          Svært        Rabdomyolyse
+bindevev og skjelett          sjeldne
+Sykdommer i nyre og           Mindre       Urinretensjon
+urinveier                     vanlige
+Graviditet, puerperale og     Ikke kjent   Abstinenssyndrom hos nyfødte31
+
+
+                                              11

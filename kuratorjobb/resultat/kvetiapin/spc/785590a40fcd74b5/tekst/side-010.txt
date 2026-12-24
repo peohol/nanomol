@@ -1,0 +1,53 @@
+    Nyfødte som er eksponert for antipsykotika (inkludert kvetiapin) i løpet av tredje trimester av
+    graviditeten, har risiko for bivirkninger etter fødselen, inkludert ekstrapyramidale symptomer og/eller
+    abstinenssymptomer som kan variere med hensyn til alvorlighetsgrad og varighet. Det har vært
+    rapporter om agitasjon, hypertoni, hypotoni, tremor, somnolens, pustevansker eller sugeforstyrrelser.
+    Nyfødte bør derfor overvåkes nøye.
+
+    Amming
+    Basert på svært begrensede data fra publiserte rapporter om utskillelse av kvetiapin i morsmelk hos
+    mennesker, synes det å være motstridende data knyttet til utskillelse av kvetiapin ved terapeutiske
+    doser. På grunn av mangel på sikre data må det tas en avgjørelse om enten ammingen eller
+    behandlingen skal avbrytes, og man må vurdere fordelene ved amming for barnet og fordelene ved
+    behandling for kvinnen.
+
+    Fertilitet
+    Kvetiapins effekt på fertilitet hos mennesker er ikke fastslått. Det ble observert effekt forbundet med
+    forhøyede prolaktinnivåer hos rotter, selv om dette ikke er direkte relevant for mennesker (se pkt. 5.3).
+
+    4.7    Påvirkning av evnen til å kjøre bil og bruke maskiner
+
+    Kvetiapin har virkning på sentralnervesystemet og kan derfor påvirke aktiviteter som krever
+    årvåkenhet. Pasienter skal derfor frarådes å kjøre bil eller betjene maskiner inntil den individuelle
+    responsen på legemidlet er klarlagt.
+
+    4.8    Bivirkninger
+
+    De vanligst rapporterte bivirkningene med kvetiapin (≥ 10 %) er somnolens, svimmelhet, hodepine,
+    munntørrhet, seponeringssymptomer, økte triglyseridnivåer i serum, økt totalkolesterol (hovedsakelig
+    LDL-kolesterol), reduksjon i HDL-kolesterol, vektøkning, redusert hemoglobin og ekstrapyramidale
+    symptomer.
+
+    Rapporterte bivirkninger knyttet til behandling med kvetiapin er listet nedenfor (tabell 1) i formatet
+    som er anbefalt av The Council for International Organizations of Medical Sciences (CIOMS III
+    Working Group; 1995).
+
+    Tabell 1 Bivirkninger forbundet med kvetiapinbehandling
+
+    Forekomsten av bivirkninger er rangert på følgende måte: Svært vanlige (≥ 1/10), vanlige (≥ 1/100 til
+    < 1/10), mindre vanlige (≥ 1/1000 til < 1/100), sjeldne (≥ 1/10 000 til
+    < 1/1000), svært sjeldne (< 1/10 000) og ikke kjent (kan ikke anslås utifra tilgjengelige data).
+
+Organklasse-      Svært vanlige    Vanlige          Mindre vanlige      Sjeldne             Svært sjeldne Ikke
+system                                                                                                    kjent
+Sykdommer i       Redusert         Leukopeni 1, 28, Nøytropeni1,        Agranulocytose26
+blod og           hemoglobin22     redusert         trombocytopeni,
+lymfatiske                         nøytrofiltall, anemi, redusert
+organer                            økning i         trombocyttall13
+                                   eosinofile
+                                   granulocytter27
+
+Forstyrrelser i                                     Hypersensitivitet                       Anafylaktisk
+immunsystemet                                       (inkludert                              reaksjon5
+                                                    allergiske
+                                                    hudreaksjoner)

@@ -1,0 +1,57 @@
+fikk placebo som tilleggsbehandling. Insidensen av somnolens var høyere i gruppen som fikk
+kvetiapin depottabletter med litium som tilleggsbehandling (12,7 %) sammenlignet med gruppen som
+fikk kvetiapin depottabletter med placebo som tilleggsbehandling (5,5 %). I tillegg hadde en høyere
+andel av pasientene (8 %) i gruppen behandlet med litium som tilleggsbehandling vektøkning (≥ 7 %)
+etter endt behandling sammenlignet med pasienter i gruppen som fikk placebo som tilleggsbehandling
+(4,7 %).
+
+Vedlikeholdsstudier av en mer langvarig art hadde en åpen fase (fra 4 til 36 ukers varighet), der
+pasientene ble behandlet med kvetiapin, etterfulgt av en randomisert fase der pasientene ble
+randomisert til behandling med kvetiapin eller placebo. Pasientene som ble randomisert til
+kvetiapinbehandling, hadde en gjennomsnittlig vektøkning på 2,56 kg i den åpne fasen, og innen uke
+48 av den randomiserte fasen var gjennomsnittlig vektøkning 3,22 kg sammenlignet med baseline i
+den åpne fasen. For pasienter som ble randomisert til placebo, var gjennomsnittlig vektøkning i åpen
+fase 2,39 kg, og innen uke 48 av den randomiserte fasen var gjennomsnittlig vektøkning 0,89 kg
+sammenlignet med baseline i den åpne fasen.
+
+I placebokontrollerte studier med eldre pasienter med demensrelatert psykose var forekomsten av
+cerebrovaskulære bivirkninger per 100 pasientår ikke høyere for kvetiapinbehandlede pasienter enn for
+pasienter som fikk placebo.
+
+I alle kortvarige, placebokontrollerte monoterapistudier med pasienter med en utgangsverdi for antall
+nøytrofiler ≥ 1,5 x 109/l, var forekomsten av minst ett tilfelle av endring i antall nøytrofiler til
+< 1,5 x 109/l på 1,9 % hos pasienter som fikk kvetiapinbehandling sammenlignet med 1,5 % hos
+placebobehandlede pasienter. Forekomsten av endring til > 0,5-< 1,0 x 109/l var lik (0,2 %) hos
+pasienter som ble behandlet med kvetiapin og pasienter som fikk placebo. I alle kliniske studier
+(placebokontrollerte, åpne studier med aktiv komparator) med pasienter med en utgangsverdi av antall
+nøytrofiler ≥ 1,5 x 109/l, var forekomsten av minst ett tilfelle av endring av antall nøytrofiler til
+< 1,5 x 109/l på 2,9 % og til < 0,5 x 109/l på 0,21 % hos pasienter som fikk kvetiapinbehandling.
+
+Behandling med kvetiapin har blitt forbundet med doserelatert fall i tyreoideahormonnivået.
+Forekomsten av endringer i TSH var 3,2 % for kvetiapin versus 2,7 % for placebo. Forekomsten av
+resiproke, potensielt klinisk signifikante endringer av både T3 eller T4 og TSH i disse studiene var
+sjeldne, og de observerte endringene i tyroideahormonnivåer var ikke forbundet med klinisk
+symptomatisk hypotyreoidisme. Reduksjonen av totalt og fritt T4 var størst i løpet av de første seks
+ukene med kvetiapinbehandling, og det var ingen ytterligere reduksjon ved langtidsbehandling. I ca.
+2/3 av tilfellene ble seponering av kvetiapinbehandling forbundet med en reversering av effektene av
+totalt og fritt T4, uten hensyn til behandlingsvarighet.
+
+Katarakt/linseopasitet
+I en klinisk studie for å evaluere kataraktpotensialet til kvetiapin (200–800 mg/dag) versus risperidon
+(2–8 mg/dag) hos pasienter med schizofreni eller schizoaffektiv lidelse, var prosentandelen pasienter
+med økt linseopasitet ikke høyere for kvetiapin (4 %) sammenlignet med risperidon (10 %) hos
+pasienter med minst 21 måneders eksponering.
+
+Pediatrisk populasjon
+Klinisk effekt
+Effekt og sikkerhet av kvetiapin ble vurdert i en 3-ukers, placebokontrollert studie på behandling av
+mani (n = 284 pasienter fra USA, i alderen 10–17 år). Omtrent 45 % av pasientpopulasjonen hadde
+ADHD som tilleggsdiagnose. Det ble også utført en 6-ukers, placebokontrollert studie på behandling
+av schizofreni (n = 222 pasienter i alderen 13–17 år). I begge studiene ble pasienter med kjent mangel
+på respons overfor kvetiapin ekskludert. Behandling med kvetiapin ble startet med 50 mg/dag, og på
+dag 2 økt til 100 mg/dag. Dosen ble så titrert til en måldose (mani 400–600 mg/dag, schizofreni 400–
+800 mg/dag) ved hjelp av doseøkninger på 100 mg/dag gitt to eller tre ganger daglig.
+
+I manistudien var forskjellen i LS (least squares) gjennomsnittlig endring fra baseline YMRS
+totalscore (aktiv minus placebo) -5,21 for kvetiapin 400 mg/dag og -6,56 for kvetiapin 600 mg/dag.
+Andel respondere (YMRS-bedring ≥ 50 %) var 64 % for kvetiapin 400 mg/dag, 58 % for 600 mg/dag

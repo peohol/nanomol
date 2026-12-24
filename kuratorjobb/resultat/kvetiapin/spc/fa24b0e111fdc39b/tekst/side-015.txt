@@ -1,0 +1,58 @@
+Ved eventuell kvetiapinoverdose bør refraktorisk hypotensjon behandles med egnede tiltak, som
+intravenøs væske og/eller sympatomimetiske midler. Adrenalin og dopamin bør unngås, siden
+betastimuleringen kan forverre hypotensjonen i settingen med kvetiapinindusert alfa-blokkering.
+
+Tett medisinsk overvåking og oppfølging bør fortsette inntil pasienten kommer seg.
+
+
+5.    FARMAKOLOGISKE EGENSKAPER
+
+5.1   Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Antipsykotika; Diazepiner, oksazepiner, tiazepiner og oksepiner
+ATC-kode: N05A H04
+
+Virkningsmekanisme
+Kvetiapin er et atypisk antipsykotisk legemiddel.
+
+Kvetiapin og den aktive plasmametabolitten norkvetiapin interagerer med ett vidt spektrum av
+nevrotransmittor-reseptorer. Kvetiapin og norkvetiapin har affinitet til serotonin (5HT2) og dopamin
+D1- og D2-reseptorer i hjernen. Det er denne kombinasjonen av reseptorantagonister med høyere
+affinitet for 5HT2- i forhold til D2-reseptorer som antas å bidra til kvetiapins kliniske antipsykotiske
+egenskaper og det lave potensialet for ekstrapyramidale bivirkninger sammenlignet med
+konvensjonelle antipsykotika. Kvetiapin og norkvetiapin har ingen vesentlig affinitet til
+benzodiazepinreseptorer, men har høy affinitet til histaminerge og adrenerge alfa1-reseptorer og
+moderat affinitet til adrenerge alfa2-reseptorer. Kvetiapin har også lav eller ingen affinitet til
+muskarinerge reseptorer, mens norkvetiapin har moderat til høy affinitet til flere muskarinerge
+reseptorer, som muligens kan forklare antikolinerge (muskarinerge) effekter. Norkvetiapins hemming
+av NET samt partiell agonisteffekt på 5HT1A-reseptorer kan bidra til kvetiapins terapeutiske effekt
+som antidepressivum.
+
+Farmakodynamiske effekter
+Kvetiapin er aktiv i tester for antipsykotisk effekt, som for eksempel i unnvikelsesreaksjoner
+(conditioned avoidance). Legemidlet motvirker også effekten av dopaminagonister målt enten
+adferdsmessig eller elektrofysiologisk og øker konsentrasjonen av dopaminmetabolitter - en
+nevrokjemisk indeks for D2-reseptor-blokade.
+
+I prekliniske tester som anslår ekstrapyramidale bivirkninger skiller kvetiapin seg fra de
+konvensjonelle antipsykotiske midlene og viser en atypisk profil. Ved langvarig bruk av kvetiapin ses
+ikke overfølsomhet hos dopamin D2-reseptorene. Kvetiapin gir kun svak katalepsi ved doser som
+blokkerer dopamin D2-reseptorene. Ved langvarig bruk av kvetiapin ses en selektivitet i det limbiske
+system gjennom depolariserende blokader av mesolimbiske nevroner, men ikke
+dopamin-inneholdende nigrostriatale nevroner. Kvetiapin har et meget lavt potensial for å indusere
+dystoni hos haloperidolsensibiliserte og ikke-sensibiliserte Cebus-aper både etter akutt og kronisk
+administrering (se pkt. 4.8).
+
+Klinisk effekt
+
+Schizofreni
+I tre placebo-kontrollerte kliniske studier med schizofrenipasienter, der pasientene fikk ulike doser av
+kvetiapin, så man ingen forskjeller mellom behandlingsgruppene med kvetiapin og placebo med
+hensyn til insidens av ekstrapyramidale bivirkninger eller samtidig bruk av antikolinergika. En
+placebokontrollert studie med faste doser av kvetiapin på mellom 75 mg og 750 mg daglig viste ingen
+økning i EPS eller samtidig bruk av antikolinergika. Langtidseffekten av kvetiapin IR til forebyggelse
+av tilbakefall av schizofreni har ikke blitt verifisert i kliniske blindstudier. I åpne studier av pasienter
+med schizofreni var kvetiapin effektiv i å vedlikeholde den kliniske bedringen ved fortsatt behandling
+av pasienter som hadde vist en initiell behandlingsrespons, hvilket antyder noe langtidseffekt.
+
+                                                    15

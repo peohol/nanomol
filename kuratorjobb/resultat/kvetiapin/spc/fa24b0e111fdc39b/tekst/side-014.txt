@@ -1,0 +1,60 @@
+Organklasseystem (SOC)                Svært vanlige                       Vanlige
+                                                          1
+Endokrine sykdommer                   Økt prolaktinnivå
+Stoffskifte- og ernæringsbetingede    Økt appetitt
+sykdommer
+                                                                   3, 4
+Nevrologiske sykdommer                Ekstrapyramidale symptomer          Synkope
+                                                      2
+Karsykdommer                          Økt blodtrykk
+Sykdommer i respirasjonsorganer,                                          Rhinitt
+thorax og mediastinum
+Gastrointestinale sykdommer           Oppkast
+                                                                                          3
+Generelle lidelser og reaksjoner på                                       Irritabilitet
+administrasjonsstedet
+
+
+   1.    Prolaktinnivå (pasienter < 18 år): >20 μg/l (>869,56 pmol/l) menn, >26 μg/l (>1130,428 pmol/l)
+         kvinner uavhengig av tidspunkt. Mindre enn 1 % av pasientene hadde økning til et prolaktinnivå
+         >100 μg/l.
+   2.    Basert på endringer over klinisk signifikante grenseverdier (adaptert fra kriterier fra National
+         Institutes of Health), eller økninger >20 mmHg for systolisk eller >10 mmHg for diastolisk
+         blodtrykk når som helst i løpet av to akutte (3-6 uker) placebokontrollerte studier hos barn og
+         ungdom.
+   3.    Merk: Frekvensen er konsistent med det som ble observert hos voksne, men kan være forbundet
+         med andre kliniske implikasjoner hos barn og ungdom enn hos voksne.
+   4.    Se pkt. 5.1.
+
+ Melding av mistenkte bivirkninger
+ Melding av mistenkte bivirkninger etter godkjenning av legemidlet er viktig. Det gjør det mulig å
+ overvåke forholdet mellom nytte og risiko for legemidlet kontinuerlig. Helsepersonell oppfordres til å
+ melde enhver mistenkt bivirkning. Dette gjøres via meldeskjema som finnes på nettsiden til
+ Direktoratet for medisinske produkter: www.dmp.no/meldeskjema.
+
+ 4.9     Overdosering
+
+ Symptomer
+ Rapporterte tegn og symptomer var generelt slike som oppsto grunnet en økning av virkestoffets
+ kjente farmakologiske effekter, dvs. søvnighet og sedasjon, takykardi, hypotensjon og antikolinerge
+ effekter.
+ Overdose kan medføre QT-forlengelse, krampeanfall, status epilepticus, rabdomyolyse, respiratorisk
+ depresjon, urinretensjon, forvirring, delirium og/eller agitasjon, koma og dødsfall. Pasienter med
+ eksisterende alvorlig kardiovaskulær sykdom kan ha forhøyet risiko for følgene av en overdosering (se
+ pkt. 4.4 Ortostatisk hypotensjon).
+
+ Behandling av overdosering
+ Det finnes ingen spesifikk antidot mot kvetiapin. Ved tegn på alvorlig overdosering bør mulighetene
+ for at flere legemidler er innblandet vurderes, og prosedyrer for intensiv pleie anbefales, inkludert
+ åpne luftveier, tilstrekkelig oksygen og ventilasjon samt kardiovaskulær overvåking.
+
+ I henhold til publisert litteratur kan pasienter med delirium og agitasjon og et tydelig antikolinergt
+ syndrom behandles med fysostigmin, 1-2 mg (under kontinuerlig EKG-monitorering). Dette anbefales
+ ikke som standard behandling, siden fysostigmin kan ha potensiell negativ effekt på hjertets
+ ledningsevne. Fysostigmin kan brukes dersom det ikke er noen avvik i EKG. Bruk ikke fysostigmin
+ ved tilfeller av rytmeforstyrrelser, enhver grad av hjerteblokk eller QRS-utvidelse.
+
+ Selv om forebygging av absorpsjon ved overdosering ikke er undersøkt, kan magetømming være
+ indisert ved alvorlig forgiftning og hvis det er mulig å gjennomføre innen 1 time etter inntak.
+ Administrering av kull bør vurderes.
+                                                              14

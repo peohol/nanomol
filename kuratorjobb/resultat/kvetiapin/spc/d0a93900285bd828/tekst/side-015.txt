@@ -1,0 +1,58 @@
+5.      FARMAKOLOGISKE EGENSKAPER
+
+5.1     Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Antipsykotika; diazepiner, oksazepiner, tiazepiner og oksepiner
+ATC-kode: N05A H04
+
+Virkningsmekanisme
+Kvetiapin er et atypisk antipsykotisk middel. Kvetiapin og den aktive humane plasmametabolitten,
+norkvetiapin interagerer med ett vidt spektrum av nevrotransmittor reseptorer. Kvetiapin og
+norkvetiapin har affinitet til serotonin (5HT2) og dopamin D1 - og D2 -reseptorer i hjernen. Det er
+denne kombinasjonen av reseptorantagonister med høyere affinitet for 5HT2 - i forhold til D2 -
+reseptorer som anses å bidra til kvetiapins kliniske antipsykotiske egenskaper og det lave potensialet
+for ekstrapyramidale bivirkninger sammenlignet med konvensjonelle antipsykotika. Kvetiapin og
+norkvetiapin har ingen målbar affinitet til benzodiazepinreseptorer, men har høy affinitet til
+histaminerge og adrenerge alfa1-reseptorer og moderat affinitet til adrenerge alfa2-reseptorer.
+Kvetiapin har også lav eller ingen affinitet til muskarinerge reseptorer, mens norkvetiapin har moderat
+til høy affinitet til flere muskarinerge reseptorer, som muligens kan forklare antikolinerge
+(muskarinerge) effekter. Norkvetiapins hemming av NET og partielle agonisteffekt på 5HT1A-
+reseptorer kan være med å bidra til kvetiapins terapeutiske effekt som antidepressiva.
+
+Farmakodynamiske effekter
+Kvetiapin er aktivt i tester for antipsykotisk aktivitet, så som i betingede unnvikelsesreaksjoner
+(conditioned avoidance). Det motvirker også effekten av dopaminagonister, enten målt adferdsmessig,
+eller elektrofysiologisk. Det øker konsentrasjonen av dopaminmetabolitter, et nevrokjemisk uttrykk for
+D2-reseptor-blokkade.
+
+I prekliniske tester som predikerer ekstrapyramidale bivirkninger skiller kvetiapin seg fra
+konvensjonelle antipsykotika og viser en atypisk profil. Ved kronisk bruk forårsaker ikke kvetiapin
+overfølsomhet for dopamin D2 -reseptorer. Kvetiapin gir kun svak katalepsi ved effektive dopamin D2
+-reseptorblokkerende doser. Ved kronisk bruk av kvetiapin sees selektivitet for det limbiske system
+ved depolariserende blokade av mesolimbiske nevroner, men ikke av nigrostriatale dopaminholdige
+nevroner. Kvetiapin har et meget lavt potensiale for å indusere dystoni hos haloperidolsensibiliserte
+eller ikke-sensibiliserte Cebus-aper både etter akutt og kronisk administrering (se pkt. 4.8).
+
+Klinisk effekt
+Schizofreni
+I tre placebo-kontrollerte kliniske studier med schizofrenipasienter, der pasientene fikk ulike doser av
+kvetiapin, så man ingen forskjeller mellom kvetiapin og placebo med hensyn til forekomst av
+ekstrapyramidale bivirkninger eller forekomst av samtidig bruk av antikolinergika. Samme resultat ble
+sett i en placebokontrollert studie med faste doser av kvetiapin på mellom 75 mg og 750 mg daglig.
+Den langsiktige effekten av kvetiapin ved forebygging av schizofrenitilbakefall er ikke bekreftet i
+kliniske blindstudier. I åpne studier av pasienter med schizofreni var kvetiapin effektivt i forhold til å
+opprettholde den kliniske forbedringen under kontinuasjonsbehandling hos pasienter som viste respons
+på den initielle behandlingen, noe som tyder på langsiktig effekt.
+
+Bipolar lidelse
+I fire placebo-kontrollerte studier hvor man så på kvetiapindoser opp til 800 mg per dag ved
+behandling av moderate til alvorlige maniske episoder, to i monoterapi og to i kombinasjon med litium
+eller divalproex, var det ingen forskjell mellom kvetiapin - og placebo-gruppene med hensyn til EPS
+eller samtidig bruk av antikolinergika.
+
+Ved behandling av moderate til alvorlige maniske episoder er det i to monoterapistudier vist at
+kvetiapin har overlegen effekt sammenlignet med placebo i reduksjon av maniske symptomer ved uke
+3 og 12. Det finnes ingen data fra langtidsstudier som viser effekt av kvetiapin ved forebygging av nye
+maniske eller depressive episoder. Data på kvetiapin i kombinasjon med divalproex eller litium ved
+akutte moderate til alvorlige maniske episoder ved uke 3 og 6 er begrenset, men
+                                                                                                       15

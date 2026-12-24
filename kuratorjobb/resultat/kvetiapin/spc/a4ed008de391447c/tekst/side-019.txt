@@ -1,0 +1,59 @@
+Absorpsjon
+Ved peroral administrasjon absorberes kvetiapin godt og gjennomgår så en omfattende metabolisering.
+Biotilgjengeligheten av kvetiapin påvirkes ikke nevneverdig av samtidig matinntak. Maksimal molar
+konsentrasjon ved steady-state av den aktive metabolitten norkvetiapin er 35% av det som er observert for
+kvetiapin.
+Farmakokinetikken for kvetiapin og norkvetiapin er lineær for godkjent doseringsintervall.
+
+Distribusjon
+Kvetiapin er ca. 83% bundet til plasmaproteiner.
+
+Biotransformasjon
+Kvetiapin metaboliseres hovedsakelig i lever. Umetabolisert kvetiapin utgjør mindre enn 5% uomdannet
+legemiddelrelatert stoff i urin eller avføring etter administrasjon av radioaktivt merket kvetiapin. In-vitro studier
+har vist at enzymet CYP3A4 er hovedansvarlig for cytokrom P450-mediert metabolisering av kvetiapin.
+Norkvetiapin dannes og elimineres primært via CYP3A4.
+
+Ca. 73% av radioaktivt materiale ble utskilt i urin og ca. 21% i fæces.
+
+Kvetiapin og flere av dets metabolitter (inkludert norkvetiapin) er funnet å være svake hemmere av humant
+cytokrom P450 1A2, 2C9, 2C19, 2D6 og 3A4 aktivitet in vitro. In vitro CYP-hemming er kun sett ved
+konsentrasjoner ca 5 til 50 ganger høyere enn det som observeres ved dosering 300-800 mg daglig hos
+mennesker. Basert på disse in-vitro resultatene, er det ikke trolig at samtidig tilførsel av kvetiapin og andre
+legemidler skulle gi en signifikant hemming av cytokrom P450 mediert metabolisering av legemidlene.
+Dyrestudier indikerer at kvetiapin kan indusere CYP 450 enzymer. I en spesifikk interaksjonsstudie i psykotiske
+pasienter ble det imidlertid ikke funnet økning i CYP 450 aktivitet etter administrering av kvetiapin.
+
+Eliminasjon
+Halveringstiden for kvetiapin og norkvetiapin er henholdsvis ca. 7 og 12 timer. Den gjennomsnittlige
+molare dosefraksjonen av fritt kvetiapin og den aktive humane plasmametabolitten norkvetiapin er < 5
+% utskilt i urinen.
+
+Spesielle
+
+pasientpopulasjoner
+
+Kjønn
+Kinetikken for kvetiapin er ikke forskjellig hos menn og kvinner.
+
+Eldre
+Clearance hos eldre er i gjennomsnitt ca. 30 til 50% lavere i forhold til voksne i alderen 18 til 65 år.
+
+Nedsatt nyrefunksjon
+Plasmaclearance reduseres i gjennomsnitt med ca. 25% hos pasienter med sterkt nedsatt nyrefunksjon
+(kreatininclearance <30 ml/min/1,73 m2), men de individuelle clearance verdiene ligger likevel innenfor
+normalområdet.
+
+Nedsatt leverfunksjon
+Plasmaclearance reduseres i gjennomsnitt med ca. 25 % hos pasienter med nedsatt leverfunksjon (stabil
+alkoholcirrhose). Da kvetiapin i stor grad metaboliseres i lever, kan det forventes høyere plasmakonsentrasjoner
+hos pasienter med nedsatt leverfunksjon. Det kan være aktuelt med dosejustering for denne pasientgruppen (se
+pkt. 4.2).
+
+Pediatrisk populasjon
+ Farmakokinetiske data ble samlet for 9 barn fra 10-12 år og hos 12 ungdommer, som fikk steady-state
+behandling med 400 mg kvetiapin to ganger daglig. Ved steady-state var de dose-normaliserte plasmanivåene
+for morforbindelsen, kvetiapin, hos barn og ungdom (10-17 år) generelt de samme som hos voksne, men Cmax
+hos barn var i det øvre sjiktet av observasjonene som ble gjort hos voksne. AUC og Cmax for den aktive
+metabolitten, norkvetiapin, var høyere, henholdsvis ca 62% og 49% hos barn (10-12 år), og henholdsvis 28% og
+                                                    19

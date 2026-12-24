@@ -1,0 +1,59 @@
+(2) Basert på forskyvninger over klinisk signifikante terskler (tilpasset fra National Institutes of
+    Health criteria) eller økninger >20 mmHg for systolisk eller >10 mmHg for diastolisk blodtrykk
+    på ethvert tidspunkt i to akutte (3–6 uker) placebokontrollerte studier av barn og ungdom.
+(3) Merk: Frekvensen samsvarer med den som er observert hos voksne, men irritabilitet kan
+    assosieres med ulike kliniske innvirkninger hos barn og ungdom sammenlignet med voksne.
+(4) Se pkt. 5.1.
+
+Melding av mistenkte bivirkninger
+Melding av mistenkte bivirkninger etter godkjenning av legemidlet er viktig. Det gjør det mulig å
+overvåke forholdet mellom nytte og risiko for legemidlet kontinuerlig. Helsepersonell oppfordres til å
+melde enhver mistenkt bivirkning. Dette gjøres via meldeskjema som finnes på nettsiden til
+Direktoratet for medisinske produkter: www.dmp.no/meldeskjema.
+
+4.9   Overdosering
+
+Symptomer
+Rapporterte tegn og symptomer var som regel en følge av virkestoffets kjente farmakologiske effekter
+ble forsterket, dvs. søvnighet og sedasjon, takykardi, hypotensjon og antikolinerge effekter.
+
+Overdosering kan føre til QT-forlengelse, krampeanfall, status epilepticus, rabdomyolyse,
+respirasjonsproblemer, urinretensjon, forvirring, delirium og/eller agitasjon, koma og dødsfall.
+
+Pasienter med eksisterende alvorlig kardiovaskulær sykdom kan ha økt risiko for effektene av
+overdosering. (Se pkt. 4.4: Ortostatisk hypotensjon).
+
+Behandling av overdose
+Det finnes ingen spesifikke antidoter mot kvetiapin. I tilfeller med alvorlige symptomer bør det
+vurderes at flere legemidler kan være involvert, og prosedyrer for intensiv pleie anbefales, herunder å
+opprette og vedlikeholde åpne luftveier og sørge for tilstrekkelig oksygentilførsel og ventilasjon, samt
+å overvåke og støtte det kardiovaskulære systemet.
+
+Basert på den offentlig tilgjengelig litteraturen, kan pasienter med delerium og agitasjon og et klart
+anti-kolinergt syndrom behandles med fysostigmin, 1-2 mg (under kontinuerlig EKG-overvåking).
+Dette anbefales ikke som standard behandling, på grunn av potensiell negativ effekt av fysostigmin på
+hjertets ledningsevne. Fysostigmin kan brukes hvis det ikke er noen EKG-avvik. Ikke bruk
+fysostigmin ved rytmeforstyrrelser, noen som helst grad av hjerteblokk eller QRS-utvidelse.
+
+Forebygging av absorpsjon ved overdosering er ikke utforsket, men mageskylling (etter intubasjon,
+hvis pasienten er bevisstløs) og administrasjon av aktivt kull bør overveies.
+
+I tilfeller med overdosering av kvetiapin skal refraktær hypotensjon behandles med egnede tiltak, for
+eksempel intravenøs væske og/eller sympatomimetiske midler (epinefrin og dopamin skal unngås
+siden betastimulering kan forverre hypotensjonen ved innsetting av kvetiapin-indusert alfa-
+blokkering).
+
+Ved overdosering med kvetiapin med forlenget frisetting er det sett forsinket maksimal sedasjon og
+maksimal puls og forlenget oppvåkning, sammenlignet med overdosering med kvetiapin med
+umiddelbar frisetting.
+
+Ved overdosering med kvetiapin med forlenget frisetting er det rapportert om besoardannelse i
+magesekken. Egnet bildediagnostikk anbefales for å veilede videre pasientbehandling. Standard
+ventrikkeltømming er trolig ikke effektivt for å fjerne besoaret på grunn av en gummiliknende, klebrig
+konsistens av massen.
+
+I noen tilfeller er endoskopisk fjerning av farmakobesoarer utført, med godt resultat.
+
+
+
+                                                   18

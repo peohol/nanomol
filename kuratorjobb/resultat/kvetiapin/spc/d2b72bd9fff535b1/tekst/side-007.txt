@@ -1,0 +1,57 @@
+Interaksjoner
+Se også pkt. 4.5.
+Samtidig bruk av kvetiapin med en sterk leverenzyminduktor, for eksempel karbamazepin eller
+fenytoin, reduserer plasmakonsentrasjonene av kvetiapin betydelig, noe som kan påvirke effekten av
+kvetiapinbehandlingen. Hos pasienter som får en leverenzyminduktor, bør behandling med kvetiapin
+kun utføres hvis legen anser at fordelene med kvetiapin overgår risikoene med å fjerne
+leverenzyminduktoren. Det er viktig at en eventuell endring av induktor er gradvis og om nødvendig
+erstattes med en ikke-induktor (f.eks. natriumvalproat).
+
+Vekt
+Vektøkning er rapportert hos pasienter som er behandlet med kvetiapin og bør overvåkes og behandles
+på en klinisk hensiktsmessig måte i samsvar med gjeldende antipsykotiske retningslinjer (se pkt. 4.8
+og 5.1).
+
+Hyperglykemi
+Hyperglykemi og/eller utvikling eller forverring av diabetes som iblant er assosiert med ketoacidose
+eller koma er sjelden rapportert, inkludert enkelte fatale tilfeller (se pkt. 4.8). I enkelte tilfeller er en
+tidligere økning av kroppsvekt rapportert, hvilket kan være en disponerende faktor. Egnet klinisk
+overvåkning anbefales i samsvar med gjeldende antipsykotiske retningslinjer. Pasienter behandlet med
+antipsykotika, inkludert kvetiapin, bør observeres for tegn og symptomer på hyperglykemi (f.eks.
+polydipsi, polyuri, polyfagi og svakhet) og pasienter med diabetes mellitus eller med risikofaktorer for
+diabetes mellitus bør overvåkes regelmessig for forverret glukosekontroll. Vekten bør overvåkes med
+jevne mellomrom.
+
+Lipider
+Økte nivåer av triglyserider, LDL og total kolesterol samt reduksjoner av HDL-kolesterol er observert
+i kliniske studier med kvetiapin (se pkt. 4.8). Lipidendringer skal behandles på en klinisk
+hensiktsmessig måte.
+
+QT-forlengelse
+I kliniske studier og ved bruk i samsvar med preparatomtalen, ble ikke kvetiapin assosiert med
+vedvarende økning av absolutte QT-intervaller. Etter markedsføring ble QT-forlengelse rapportert med
+kvetiapin ved de terapeutiske doser (se pkt. 4.8) og ved overdosering (se pkt. 4.9). Som med andre
+antipsykotika bør man være forsiktig når kvetiapin forskrives til pasienter med kardiovaskulær
+sykdom eller familiehistorikk med QT-forlengelse. Forsiktighet bør også utvises når kvetiapin
+forskrives enten med legemidler som er kjent for å øke QTc-intervallet eller med samtidige
+nevroleptika, spesielt hos eldre, hos pasienter med medfødt lang QT-syndrom, kongestiv hjertesvikt,
+kardiell hypertrofi, hypokalemi eller hyopmagnesemi (se pkt. 4.5).
+
+Kardiomyopati og myokarditt
+Kardiomyopati og myokarditt er rapportert i kliniske studier og i perioden etter markedsføring (se
+pkt. 4.8). Hos pasienter med mistenkt kardiomyopati eller myokarditt bør det vurderes å avslutte
+behandlingen med kvetiapin.
+
+Alvorlige kutane bivirkninger
+Alvorlige kutane bivirkninger (SCARs), som kan være livstruende eller fatale, har i svært sjeldne
+tilfeller blitt rapportert i forbindelse med kvetiapinbehandling og inkluderer Stevens-Johnson syndrom
+(SJS), toksisk epidermal nekrolyse (TEN), akutt generalisert eksantematøs pustulose (AGEP),
+erythema multiforme (EM) og legemiddelreaksjon med eosinofili og systemiske symptomer
+(DRESS). Vanligvis opptrer alvorlige kutane bivirkninger med en eller flere av følgende symptomer:
+utbredt hudutslett som kan være kløende eller forbundet med pustler, eksfoliativ dermatitt, feber,
+lymfadenopati og potensielt eosinofili eller nøytrofili. De fleste av disse reaksjonene forekom innen 4
+uker etter oppstart av behandling med kvetiapin, men noen DRESS-reaksjoner forekom innen 6 uker
+etter oppstart av behandling med kvetiapin. Hvis tegn og symptomer på slike alvorlige hudreaksjoner
+oppstår, skal kvetiapin seponeres umiddelbart og en alternativ behandling vurderes.
+
+Seponering

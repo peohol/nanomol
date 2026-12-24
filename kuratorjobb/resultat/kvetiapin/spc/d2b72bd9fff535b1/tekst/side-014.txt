@@ -1,0 +1,55 @@
+ 10. Triglyserider ≥2,258 mmol/l (≥200 mg/dl) (pasienter ≥18 år) eller ≥1,694 mmol/l (≥150 mg/dl)
+     (pasienter <18 år) ved minst én anledning.
+ 11. Kolesterol (≥6,2064 mmol/l) ≥240 mg/dl (pasienter ≥18 år) eller ≥5,172 mmol/l (≥200 mg/dl)
+     (pasienter <18 år) ved minst én anledning. En økning av LDL-kolesterol på ≥0,769 mmol/l (≥30
+     mg/dl) er ofte blitt observert. Gjennomsnittlig endring blant pasienter med denne økningen var
+     ≥1,07 mmol/l (41,7 mg/dl).
+ 12. Se teksten nedenfor.
+ 13. Trombocytter ≤100 x 109/l ved minst én anledning.
+ 14. Basert på bivirkningsrapporter fra kliniske studier om forhøyet kreatinfosfokinase i blod som
+     ikke er assosiert med malignt neuroleptikasyndrom.
+ 15. Prolaktinnivåer (pasienter >18 år): >20 μg/l (>869,56 pmol/l) menn; >30 μg/l (>1304,34 pmol/l)
+     kvinner på ethvert tidspunkt.
+ 16. Kan føre til fall.
+ 17. HDL-kolesterol: 1,025 mmol/l (40 mg/dl) menn; 1,282 mmol/l (50 mg/dl) kvinner på ethvert
+     tidspunkt.
+ 18. Forekomst av pasienter som får QTc-forskyvning fra <450 msek til ≥ 450 msek med en økning
+     på ≥30 msek. I placebokontrollerte studier med kvetiapin, gjennomsnittlig endring og forekomst
+     av pasienter som fikk en klinisk signifikant forskyvning er omtrent likt for kvetiapin og placebo.
+ 19. Forskyvning fra > 132 mmol/l til ≤ 132 mmol/l ved minst én anledning.
+ 20. Tilfeller med selvmordstanker og selvmordsrelatert atferd er rapportert under behandling med
+     Quetiapine Accord eller like etter seponering av behandlingen (se pkt. 4.4 og 5.1).
+ 21. Se pkt. 5.1
+ 22. Redusert hemoglobin til 8,07 mmol/l (≤13 g/l) menn, 7,45 mmol/l (≤12 g/l) kvinner ved minst
+     én anledning inntraff hos 11 % av kvetiapinpasienter i alle studier, inkludert åpne
+     forlengelsesstudier. For disse pasientene var gjennomsnittlig maksimal reduksjon av
+     hemoglobin på ethvert tidspunkt 1,50 g/l.
+ 23. Disse rapportene forekom ofte i forbindelse med takykardi, svimmelhet, ortostatisk hypotensjon
+     og/eller underliggende hjerte-/respirasjonssykdom.
+ 24. Basert på endringer fra normal baseline til en potensielt klinisk verdi når som helst etter baseline
+     i alle studier. Endringer av total T4, fri T4, total T3 og fri T3 er definert som <0,8 x LLN (pmol/l)
+     og endring av TSH er >5 mIE/l når som helst.
+ 25. Basert på den økte frekvensen av oppkast hos eldre pasienter ( 65 år).
+ 26. Basert på endring av nøytrofiler fra ≥1,5 x 109/l ved baseline til <0,5 x 109/l når som helst under
+     behandlingen og basert på pasienter med alvorlig nøytropeni (0,5 x 109/l) og infeksjon under
+     alle kliniske studier med kvetiapin (se pkt. 4.4).
+ 27. Basert på endringer fra normal baseline til en potensielt klinisk verdi når som helst etter baseline
+     i alle studier. Endringer av hvit blodcelle-tellinger er definert som >1 x 109celler/l når som helst.
+ 28. Basert på endringer fra normal baseline til en potensielt klinisk viktig verdi når som helst etter
+     baseline i alle studier. Endringer av eosinofiler er definert som ≤ 3 x 109 celler/l når som helst.
+ 29. Basert på bivirkningsrapporter av metabolsk syndrom fra alle kliniske studier med kvetiapin.
+ 30. Hos enkelte pasienter ble en forverring av mer enn en av de metabolske faktorene – vekt,
+     blodglukose og lipider – observert i kliniske studier (se pkt. 4.4).
+ 31. Se pkt. 4.6
+ 32. Kan inntreffe ved eller nær behandlingsstart og være assosiert med hypotensjon og/eller
+     synkope. Frekvens basert på bivirkningsrapporter av bradykardi og relaterte bivirkninger i alle
+     kliniske studier med kvetiapin.
+ 33. Alvorlige hudreaksjoner (SCARs), inkludert Stevens-Johnsons syndrom (SJS), toksisk
+     epidermal nekrolyse (TEN) og legemiddelutslett med eosinofili og systemiske symptomer
+     (DRESS), er rapportert i forbindelse med kvetiapinbehandling.
+ 34. Basert på én retrospektiv, ikke-randomisert epidemiologisk studie.
+
+Tilfeller med QT-forlengelse, ventrikulær arytmi, plutselig uforklarlig dødsfall, hjertestans og torsades
+de pointes er rapportert ved bruk av nevroleptika og anses som klasseeffekter.
+
+Pediatrisk populasjon

@@ -1,0 +1,55 @@
+Pasienter med eksisterende alvorlig kardiovaskulær sykdom kan ha økt risiko for effektene av
+overdosering (se pkt. 4.4: Ortostatisk hyptensjon).
+
+Behandling av overdose
+Det finnes ingen spesifikke antidoter mot kvetiapin. I tilfeller med alvorlige symptomer bør det
+vurderes at flere legemidler kan være involvert, og prosedyrer for intensiv pleie anbefales, herunder å
+opprette og vedlikeholde åpne luftveier og sørge for tilstrekkelig oksygentilførsel og ventilasjon, samt
+å overvåke og støtte det kardiovaskulære systemet.
+
+I henhold til publisert litteratur kan pasienter med delirium og agitasjon og et tydelig antikolinergt
+syndrom behandles med fysostigmin, 1-2 mg (under kontinuerlig EKG-monitorering). Dette anbefales
+ikke som standard behandling, siden fysostigmin kan ha potensiell negativ effekt på hjertets
+ledningsevne. Fysostigmin kan brukes dersom det ikke er noen avvik i EKG. Bruk ikke fysostigmin
+ved tilfeller av rytmeforstyrrelser, enhver grad av hjerteblokk eller QRS-utvidelse.
+
+Forebygging av absorpsjon ved overdosering er ikke utforsket, men mageskylling (etter intubasjon,
+hvis pasienten er bevisstløs) og administrasjon av aktivt kull bør overveies.
+
+I tilfeller med overdosering av kvetiapin skal refraktær hypotensjon behandles med egnede tiltak, for
+eksempel intravenøs væske og/eller sympatomimetiske midler (epinefrin og dopamin skal unngås
+siden betastimulering kan forverre hypotensjonen ved innsetting av kvetiapin-indusert alfa-
+blokkering).
+
+Ved overdosering med kvetiapin med forlenget frisetting er det sett forsinket maksimal sedasjon og
+maksimal puls og forlenget oppvåkning, sammenlignet med overdosering med kvetiapin med
+umiddelbar frisetting.
+
+Ved overdosering med kvetiapin med forlenget frisetting er det rapportert om besoardannelse i
+magesekken. Egnet bildediagnostikk anbefales for å veilede videre pasientbehandling. Standard
+ventrikkeltømming er trolig ikke effektivt for å fjerne besoaret på grunn av en gummiliknende, klebrig
+konsistens av massen.
+
+I noen tilfeller er endoskopisk fjerning av farmakobesoarer utført, med godt resultat.
+
+Nøye medisinsk oppsyn og overvåkning bør fortsettes til pasienten er frisk.
+
+
+5.    FARMAKOLOGISKE EGENSKAPER
+
+5.1   Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Antipsykotika; Diazepiner, oksazepiner, tiazepiner og oksepiner
+ATC-kode: N05A H04
+
+Virkningsmekanisme
+Kvetiapin er et atypisk antipsykotisk legemiddel. Kvetiapine og den aktive humane
+plasmametabolitten, norkvetiapin interagerer med en lang rekke nevrotransmitterreseptorer. Kvetiapin
+og norkvetiapin utviser affinitet for serotonin (5HT2) og dopamin D1- og D2-reseptorer i hjernen. Det
+er denne kombinasjonen av reseptorantagonister med høyere selektivitet for 5HT2 i forhold til D2-
+reseptorer som antas å bidra til de kliniske antipsykotiske egenskapene og lave ulempene med
+ekstrapyramidale bivirkninger (EPS) til kvetiapin sammenlignet med typiske antipsykotika. I tillegg
+har norkvetiapin høy affinitet til serotonin 5HT1-reseptorer sammenlignet med typiske antipsykotika.
+Kvetiapin og norkvetiapin har ingen merkbar affinitet ved benzodiazepinreseptorer, men høy affinitet
+overfor histaminerge og adrenerge alfa1-reseptorer, og moderat affinitet overfor adrenerge alfa2-
+reseptorer. Kvetiapin har også lav eller ingen affinitet overfor kolinerge, muskarinerge reseptorer,

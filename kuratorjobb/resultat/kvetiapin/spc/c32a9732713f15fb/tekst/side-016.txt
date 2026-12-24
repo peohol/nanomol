@@ -1,0 +1,54 @@
+Ved overdosering med kvetiapin med forlenget frisetting er det rapportert om besoardannelse i
+magesekken. Egnet bildediagnostikk anbefales for å veilede videre pasientbehandling. Standard
+ventrikkeltømming er trolig ikke effektivt for å fjerne besoaret på grunn av en gummiliknende, klebrig
+konsistens av massen.
+I noen tilfeller er endoskopisk fjerning av farmakobesoarer utført, med godt resultat.
+
+
+
+5.      FARMAKOLOGISKE EGENSKAPER
+
+5.1     Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Antipsykotika; diazepiner, oksazepiner, tiazepiner og oksepiner
+ATC-kode: N05A H04
+
+Virkningsmekanisme
+Kvetiapin er et atypisk antipsykotisk middel. Kvetiapin og den aktive humane plasmametabolitten,
+norkvetiapin, interagerer med et vidt spektrum av nevrotransmitterreseptorer. Kvetiapin og norkvetiapin
+har affinitet til serotonin- (5HT2) og dopamin D1- og D2-reseptorer i hjernen. Det er denne kombinasjonen
+av reseptorantagonisme med høyere selektivitet for 5HT2-reseptorer i forhold til D2-reseptorer som anses å
+bidra til de kliniske antipsykotiske egenskaper og tilbøyeligheten for få ekstrapyramidale bivirkninger
+(EPS) av kvetiapin sammenlignet med konvensjonelle antipsykotika. Kvetiapin og norkvetiapin har ingen
+vesentlig affinitet til benzodiazepinreseptorer, men har høy affinitet til histaminerge og adrenerge 1-
+reseptorer, og moderat affinitet til adrenerge 2-reseptorer. Kvetiapin har også lav eller ingen affinitet til
+muskarinerge reseptorer, mens norkvetiapin har moderat til høy affinitet til flere muskarinerge reseptorer,
+som muligens kan forklare antikolinerge (muskarinerge) effekter. Norkvetiapins hemming av NET samt
+partiell agonisteffekt på 5HT1A-reseptorer kan bidra til Seroquel Depot sin terapeutiske effekt som
+antidepressiva.
+
+Farmakodynamiske effekter
+Kvetiapin er aktivt i tester for antipsykotisk aktivitet, slik som betingede unnvikelsesreaksjoner
+(conditioned avoidance). Det motvirker også effekten av dopaminagonister, enten målt adferdsmessig,
+eller elektrofysiologisk. Det øker konsentrasjonen av dopaminmetabolitter, et nevrokjemisk uttrykk for
+D2-reseptor-blokade.
+
+I prekliniske tester som predikerer ekstrapyramidale bivirkninger, skiller kvetiapin seg fra konvensjonelle
+antipsykotika og viser en atypisk profil. Ved kronisk bruk forårsaker ikke kvetiapin overfølsomhet for
+dopamin D2-reseptorer. Kvetiapin gir kun svak katalepsi ved effektive dopamin D2-reseptorblokkerende
+doser. Ved kronisk bruk av kvetiapin sees selektivitet for det limbiske system ved depolariserende blokade
+av mesolimbiske nevroner, men ikke av nigrostriatale dopaminholdige nevroner. Kvetiapin har et meget
+lavt potensiale for å indusere dystoni hos haloperidolsensibiliserte og ikke-sensibiliserte Cebus-aper både
+etter akutt og kronisk administrering (se pkt. 4.8).
+
+Klinisk effekt
+Schizofreni
+Effekten av Seroquel Depot i behandling av schizofreni ble vist i én 6-ukers placebokontrollert studie med
+pasienter som oppfylte DSM-IV-kriteriet for schizofreni, og i én studie med aktiv kontroll hvor stabile
+polikliniske pasienter med schizofreni byttet fra Seroquel tabletter til Seroquel Depot.
+
+Primærvariabelen i den placebokontrollerte studien var endring fra baseline til siste evaluering i PANSS
+totalscore. Seroquel Depot 400 mg/dag, 600 mg/dag og 800 mg/dag var forbundet med statistisk
+signifikant bedring av psykotiske symptomer sammenlignet med placebo. Effektstørrelsen av 600 mg og
+800 mg var større enn for 400 mg.
+                                                      16

@@ -1,0 +1,59 @@
+Tilfeller med venøs tromboembolisme (VTE) er rapportert med antipsykotiske legemidler. Siden alle
+pasienter som behandles med antipsykotika ofte utviser ervervede risikofaktorer for VTE, bør man
+identifisere alle mulige risikofaktorer for VTE før og under behandling med kvetiapin og iverksette
+forebyggende tiltak.
+
+Pankreatitt
+Pankreatitt er rapportert i kliniske studier og i erfaring etter markedsføring, men kausalitet er ikke
+fastslått. Blant rapportene etter markedsføring hadde mange pasienter faktorer med dokumentert
+tilknytning til pankreatitt, for eksempel forhøyede triglyserider (se pkt. 4.4 Lipider), gallestein og
+alkoholinntak
+
+Ytterligere opplysninger
+Data om kvetiapin i kombinasjon med divalproex eller litium i akutte moderate til alvorlige maniske
+episoder er begrensede, men kombinasjonsbehandling ble godt tolerert (se pkt. 4.8 og 5.1). Dataene
+viste en additiv effekt ved uke 3.
+
+Laktose
+Quetiapine Accord depottabletter inneholder laktose. Pasienter med sjeldne arvelige problemer med
+galaktoseintoleranse, total laktasemangel eller glukose-galaktose-malabsorpsjon, bør ikke bruke dette
+legemidlet.
+
+Natrium
+Quetiapine Accord depottabletter inneholder mindre enn 1 mmol natrium (23 mg) i hver tablett, og er
+så godt som «natriumfritt».
+
+Misbruk og overforbruk
+Tilfeller med misbruk og overforbruk er rapportert. Forsiktighet ved forskrivning av kvetiapin til
+pasienter med tidligere alkohol- eller narkotikamisbruk kan være nødvendig.
+
+4.5   Interaksjon med andre legemidler og andre former for interaksjon
+
+Tatt i betraktning kvetiapins primære effekter på sentralnervesystemet, bør kvetiapin brukes med
+forsiktighet i kombinasjon med andre sentraltvirkende legemidler og alkohol.
+Forsiktighet skal utvises ved behandling av pasienter som får andre legemidler med antikolinerge
+(muskarinerge) effekter (se pkt. 4.4).
+
+Kvetiapin skal brukes med forsiktighet i kombinasjon med serotonerge legemidler, som MAO-hemmere,
+selektive serotoninreopptakshemmere (SSRI), serotonin-noradrenalinreopptakshemmere (SNRI) eller
+trisykliske antidepressiva, på grunn av økt risiko for serotonergt syndrom, en potensielt livstruende tilstand (se
+pkt. 4.4).
+
+Cytokrom P450 (CYP) 3A4 er enzymet som har hovedansvaret for cytokrom P450-mediert
+metabolisme av kvetiapin. I en interaksjonsstudie av friske frivillige, forårsaket samtidig
+administrasjon av kvetiapin (dose på 25 mg) med ketokonazol, en CYP3A4-hemmer, en 5- til 8-
+ganger økning av AUC for kvetiapin. På grunnlag av dette er samtidig bruk av kvetiapin med
+CYP3A4-hemmere kontraindisert. Det anbefales heller ikke å drikke grapefruktjuice mens man
+behandles med kvetiapin.
+
+I en flerdosestudie av pasienter for å vurdere farmakokinetikken til kvetiapin administrert før og under
+behandling med karbamazepin (en kjent leverenzyminduser), ga samtidig administrasjon av
+karbamazepin en betydelig økning av quetiapinclearance. Denne økningen av clearance reduserte
+systemisk eksponering for kvetiapin (som målt med AUC) til gjennomsnittlig 13 % av eksponeringen
+under administrasjon av kun kvetiapin, selv om en større effekt ble observert hos enkelte pasienter.
+Som følge av denne interaksjonen kan det oppstå lavere plasmakonsentrasjoner, som igjen kan påvirke
+effekten av behandlingen med kvetiapin. Samtidig administrasjon av kvetiapin og fenytoin (en annen
+mikrosomal enzyminduser) forårsaket en sterk økning av quetiapinclearance på ca. 450 %. Hos
+pasienter som får en leverenzyminduser, bør behandling med kvetiapin kun utføres hvis legen anser at
+fordelene med kvetiapin overgår risikoene med å fjerne leverenzyminduseren. Det er viktig at en
+                                                    9

@@ -1,0 +1,56 @@
+Ved mistanke om serotonergt syndrom skal dosereduksjon eller seponering av behandlingen vurderes
+avhengig av symptomenes alvorlighetsgrad.
+
+Alvorlig nøytropeni og agranulocytose
+Alvorlig nøytropeni (antall nøytrofiler < 0,5 x 109/l) er rapportert i kliniske studier med kvetiapin. De
+fleste tilfeller av alvorlig nøytropeni oppstod i løpet av et par måneder etter oppstart av behandling
+med kvetiapin. Det var ingen tydelig sammenheng med dosen. Erfaring etter markedsføring inkluderer
+noen fatale tilfeller. Mulige risikofaktorer for nøytropeni omfatter et på forhånd lavt antall hvite
+blodceller (WBC) og legemiddelindusert nøytropeni i anamnesen.
+Noen tilfeller forekom imidlertid hos pasienter uten preeksisterende risikofaktorer. Kvetiapin bør
+seponeres hos pasienter med nøytrofiltall < 1,0 x 109/l. Pasienter bør observeres med hensyn til tegn
+og symptomer på infeksjon, og antall nøytrofiler må overvåkes (inntil de overskrider 1,5 x 109/l) (se
+pkt. 5.1).
+Nøytropeni bør vurderes hos pasienter som har en infeksjon eller feber, spesielt ved fravær av
+åpenbar(e) predisponerende faktor(er), og bør behandles på en klinisk hensiktsmessig måte.
+
+Pasienten bør rådes til umiddelbart å rapportere tegn/symptomer som er forenlige med agranulocytose
+eller infeksjon (f.eks. feber, svakhet, letargi eller sår hals), når som helst i løpet av behandlingen med
+kvetiapin. Det bør raskt utføres en undersøkelse av leukocyttall (WBC) og absolutt nøytrofiltall (ANC)
+hos disse pasientene, spesielt i fravær av predisponerende faktorer.
+
+Antikolinerge (muskarinerge) effekter
+Norkvetiapin, en aktiv metabolitt av kvetiapin, har moderat til høy affinitet til flere subtyper av
+muskarinerge reseptorer. Dette bidrar til bivirkninger som gjenspeiler antikolinerge effekter, når
+kvetiapin brukes ved anbefalte doser, når det brukes samtidig med andre legemidler med antikolinerge
+effekter og ved overdosering. Kvetiapin bør brukes med forsiktighet hos pasienter som får legemidler
+med antikolinerge (muskarinerge) effekter. Kvetiapin bør brukes med forsiktighet hos pasienter med
+en nåværende diagnose eller tidligere historie med urinretensjon, klinisk signifikant prostatahypertrofi,
+tarmobstruksjon eller relaterte tilstander, økt intraokulært trykk eller trangvinkelglaukom (se pkt. 4.5,
+4.8, 4.9 og 5.1).
+
+Interaksjoner
+Se også pkt. 4.5.
+
+Samtidig bruk av kvetiapin og sterke leverenzyminduktorer som karbamazepin og fenytoin, fører til
+betydelig reduksjon i plasmakonsentrasjonen av kvetiapin, og dette kan påvirke effekten av
+kvetiapinbehandlingen. Hos pasienter som får leverenzyminduktorer, skal behandling med kvetiapin
+igangsettes kun hvis legen anser at fordelen av behandlingen med kvetiapin oppveier risikoen ved å
+fjerne leverenzyminduktoren. Det er viktig at enhver endring i bruk av induktoren skjer gradvis, og at
+den om nødvendig blir erstattet med en ikke-induktor (for eksempel natriumvalproat).
+
+Vekt
+Det har vært rapportert vektøkning hos pasienter som er behandlet med kvetiapin, og disse bør
+overvåkes og behandles klinisk hensiktsmessig og i overensstemmelse med gjeldende retningslinjer
+for antipsykotika (se pkt. 4.8 og 5.1).
+
+Hyperglykemi
+Det har blitt rapportert sjeldne tilfeller av hyperglykemi og/eller utvikling eller eksaserbasjon av
+diabetes, som av og til har vært forbundet med ketoacidose eller koma, inkludert noen fatale tilfeller
+(se pkt. 4.8). I enkelte tilfeller har en forutgående økning av kroppsvekt blitt rapportert, noe som kan
+være en predisponerende faktor. Det er anbefalt egnet klinisk oppfølging i overensstemmelse med
+gjeldende retningslinjer for antipsykotisk behandling. Pasienter som blir behandlet med et
+antipsykotisk middel, inkludert kvetiapin, bør overvåkes for tegn og symptomer på hyperglykemi (som
+f.eks. polydipsi, polyuri, polyfagi og svakhet), og pasienter som har diabetes mellitus eller
+risikofaktorer for diabetes mellitus, bør undersøkes regelmessig ved forverret blodsukkerkontroll. Vekt
+bør kontrolleres regelmessig.

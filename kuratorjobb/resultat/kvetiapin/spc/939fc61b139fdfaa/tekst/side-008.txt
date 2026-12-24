@@ -1,0 +1,57 @@
+Tilleggsinformasjon
+Data på kvetiapin i kombinasjon med divalproex eller litium ved akutte moderate til alvorlige maniske
+episoder er begrenset, men samtidig behandling ble imidlertid godt tolerert (se pkt. 4.8 og 5.1).
+Dataene viste en tilleggseffekt ved uke 3.
+
+Misbruk og feilbruk
+Tilfeller av misbruk og feilbruk er rapportert. Forsiktighet ved forskrivning av kvetiapin til pasienter
+med tidligere alkohol- eller narkotikamisbruk kan være nødvendig.
+
+Quetiapin Sandoz tabletter inneholder natrium og laktose
+Dette legemidlet inneholder mindre enn 1 mmol natrium (23 mg) i hver tablett, og er så godt som
+“natriumfritt”.
+Pasienter med sjeldne arvelige problemer med galaktoseintoleranse, total laktasemangel eller glukose-
+galaktose malabsorpsjon bør ikke ta dette legemidlet.
+
+4.5 Interaksjon med andre legemidler og andre former for interaksjon
+
+På grunn av kvetiapins primære effekt på sentralnervesystemet skal kvetiapin brukes med forsiktighet
+sammen med andre sentralt virkende legemidler og med alkohol.
+
+Kvetiapin skal brukes med forsiktighet i kombinasjon med serotonerge legemidler, som MAO-
+hemmere, selektive serotoninreopptakshemmere (SSRI), serotonin-noradrenalinreopptakshemmere
+(SNRI) eller trisykliske antidepressiva, på grunn av økt risiko for serotonergt syndrom, en potensielt
+livstruende tilstand (se pkt. 4.4).
+
+Forsiktighet skal utvises ved behandling av pasienter som får andre legemidler med antikolinerge
+(muskarinerge) effekter (se pkt. 4.4).
+
+Cytokrom P450 (CYP) 3A4 er det enzymet som er hovedansvarlig for cytokrom P450-mediert
+metabolisme av kvetiapin. I en interaksjonsstudie på friske frivillige førte samtidig administrering av
+kvetiapin 25 mg og ketokonazol, en CYP3A4-hemmer, til en 5- til 8-dobling av AUC for kvetiapin.
+Basert på dette er samtidig bruk av kvetiapin og CYP3A4-hemmere kontraindisert. Videre frarådes det
+å drikke grapefruktjuice ved behandling med kvetiapin.
+
+I en flerdosestudie på pasienter for å evaluere farmakokinetikken for kvetiapin gitt før og under
+behandling med karbamazepin (en kjent leverenzyminduser), økte kvetiapin-clearance ved samtidig
+behandling med karbamazepin signifikant. Denne økningen i clearance reduserte den systemiske
+kvetiapineksponeringen (målt i AUC) til gjennomsnittlig 13 % av eksponeringen ved behandling med
+kvetiapin alene. En større effekt ble imidlertid sett hos enkelte pasienter. Denne interaksjonen kan føre
+til lavere plasmakonsentrasjoner, noe som kan påvirke effekten av behandling med kvetiapin. Samtidig
+administrering av kvetiapin og fenytoin (en annen mikrosomal enzyminduser) førte til en betydelig
+økning (ca. 450 %) i clearance av kvetiapin. Hos pasienter som får leverenzymindusere, skal
+behandling med kvetiapin kun initieres hvis legen anser at fordelen av kvetiapin oppveier risikoen ved
+å fjerne leverenzyminduseren. Det er viktig at enhver endring i bruk av induseren er gradvis og, hvis
+det er påkrevd, at den blir erstattet med en ikke-induser (for eksempel natriumvalproat) (se punkt 4.4).
+
+Kvetiapins farmakokinetikk ble ikke signifikant endret etter samtidig administrering av det
+antidepressive legemidlet imipramin (en kjent hemmer av CYP 2D6) eller fluoksetin (en kjent hemmer
+av CYP 3A4 og CYP 2D6).
+
+Kvetiapins farmakokinetikk ble ikke signifikant endret ved samtidig administrering av de
+antipsykotiske midlene risperidon eller haloperidol. Samtidig bruk av kvetiapin og tioridazin
+forårsaket økt clearance av kvetiapin med ca. 70 %.
+
+Farmakokinetikken for kvetiapin ble ikke endret ved samtidig behandling med cimetidin.
+
+                                                    8

@@ -1,0 +1,52 @@
+Spesielle pasientgrupper
+
+Kjønn
+Kinetikken for kvetiapin er ikke forskjellig hos menn og kvinner.
+
+Eldre
+Clearance hos eldre er i gjennomsnitt ca. 30 til 50 % lavere i forhold til voksne i alderen 18 til 65 år.
+
+Nedsatt nyrefunksjon
+Plasmaclearance reduseres i gjennomsnitt med ca. 25 % hos pasienter med sterkt nedsatt nyrefunksjon
+(kreatininclearance < 30 ml/min/1,73 m2), men de individuelle clearance verdiene ligger likevel innenfor
+normalområdet.
+
+Nedsatt leverfunksjon
+Plasmaclearance reduseres i gjennomsnitt med ca. 25 % hos pasienter med nedsatt leverfunksjon (stabil
+alkoholcirrhose). Da kvetiapin i stor grad metaboliseres i lever, kan det forventes høyere
+plasmakonsentrasjoner hos pasienter med nedsatt leverfunksjon. Det kan være aktuelt med dosejustering
+for denne pasientgruppen (se pkt. 4.2).
+
+Pediatrisk populasjon
+Farmakokinetiske data ble samlet for 9 barn fra 10-12 år og hos 12 ungdommer, som fikk steady-state
+behandling med 400 mg kvetiapin to ganger daglig. Ved steady-state var de dose-normaliserte
+plasmanivåene for morforbindelsen, kvetiapin, hos barn og ungdom (10-17 år) generelt de samme som hos
+voksne, men Cmax hos barn var i det øvre sjiktet av observasjonene som ble gjort hos voksne. AUC og Cmax
+for den aktive metabolitten, norkvetiapin, var høyere, henholdsvis ca 62 % og 49 % hos barn (10-12 år),
+og henholdsvis 28 % og 14 % hos ungdom (13-17 år), sammenlignet med voksne.
+
+5.3     Prekliniske sikkerhetsdata
+
+Gentoksisitet ble ikke observert i en serie in vitro og in vivo gentoksisitetsstudier. Hos laboratoriedyr ved
+klinisk relevante eksponeringsnivå ble det observert følgende avvik, som ikke er bekreftet i klinisk
+langtidsforskning:
+Det er sett pigmentforandringer i skjoldbruskkjertelen hos rotter. Hos cynomolgusaper er det sett
+follikulær cellehypertrofi, senking av plasmanivå av T3, samt fall i hemoglobinkonsetrasjon og antall hvite
+og røde blodceller. Linseuklarhet og katarakt er observert hos hund. (For katarakt/linseopasitet, se
+pkt. 5.1).
+
+I en embryoføtal toksisitetsstudie på kaniner var forekomsten av carpal/tarsal bøyning økt blant fostrene.
+Denne effekten oppstod i nærvær av åpenbare maternale effekter som f.eks. redusert vektøkning. Disse
+effektene var tydelige når maternale eksponeringsnivåer var tilsvarende eller litt høyere enn hos
+mennesker ved maksimal terapeutisk dose. Den kliniske relevansen av dette funnet hos mennesker er
+ukjent.
+
+I en fertilitetsstudie på rotter ble det sett en marginal reduksjon av fertilitet hos hannrotter, og
+pseudograviditet, langvarige perioder med diøstrus, økt precoitalt intervall og redusert forekomst av
+graviditet ble observert. Disse effektene er relatert til økning i prolaktinnivå og er ikke direkte relevant for
+mennesker pga. artsforskjeller i hormonell kontroll av reproduksjon.
+
+
+
+
+                                                       20

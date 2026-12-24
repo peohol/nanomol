@@ -1,0 +1,56 @@
+I en flerdosestudie hvor farmakokinetikken til kvetiapin gitt før og under behandling med
+karbamazepin (kjent leverenzyminduktor) ble vurdert, økte kvetiapinclearance signifikant ved
+samtidig behandling med karbamazepin. Denne økningen i clearance reduserte systemisk
+eksponering for kvetiapin (målt som AUC) til gjennomsnittlig 13 % av eksponeringen ved
+behandling med kvetiapin alene, men en større effekt ble imidlertid sett hos enkelte pasienter. Som
+en konsekvens av denne interaksjonen kan det forekomme lavere plasmakonsentrasjon, noe som
+kan påvirke effekten av behandling med kvetiapin. Samtidig behandling med kvetiapin og fenytoin
+(en annen mikrosomal enzyminduktor) førte til en betydelig økning (ca. 450 %) av
+kvetiapinclearance. Pasienter som behandles med leverenzyminduserende legemidler, skal bare
+starte behandling med kvetiapin dersom legen anser at fordelene ved kvetiapin oppveier risikoen
+ved å fjerne leverenzyminduktoren. Det er viktig at enhver endring i bruk av induktoren skjer
+gradvis, og at den om nødvendig blir erstattet med et ikke-induserende medikament (for eksempel
+natriumvalproat) (se pkt. 4.4).
+
+Kvetiapins farmakokinetikk ble ikke signifikant endret etter samtidig administrering av de
+antidepressive midlene imipramin (en kjent hemmer av CYP 2D6) eller fluoksetin (en kjent hemmer
+av CYP 3A4 og CYP 2D6).
+
+Kvetiapins farmakokinetikk ble ikke signifikant endret ved samtidig administrering av de
+antipsykotiske substansene risperidon eller haloperidol. Samtidig bruk av kvetiapin og tioridazin
+forårsaket en 70 % økning av kvetiapinclearance.
+
+Farmakokinetikken til kvetiapin ble ikke endret ved samtidig behandling med cimetidin.
+
+Farmakokinetikken til litium ble ikke endret ved samtidig behandling med kvetiapin.
+
+I en 6-ukers randomisert studie med litium og kvetiapin vs. placebo og kvetiapin hos voksne
+pasienter med akutt mani, ble det sett en høyere insidens av ekstrapyramidalrelaterte hendelser
+(særlig skjelvinger), somnolens og vektøkning i gruppen som fikk litium som tilleggsbehandling,
+sammenlignet med gruppen som fikk placebo som tilleggsbehandling (se pkt. 5.1).
+
+Farmakokinetikken til natriumvalproat og kvetiapin ble ikke endret i klinisk relevant grad ved
+samtidig behandling. I en retrospektiv studie med barn og ungdom som fikk valproat, kvetiapin
+eller begge, ble det funnet en høyere forekomst av leukopeni og nøytropeni i kombinasjonsgruppen
+sammenlignet med monoterapigruppene.
+
+Formelle interaksjonsstudier med vanlig brukte kardiovaskulære legemidler er ikke utført.
+
+Forsiktighet skal utvises når kvetiapin brukes sammen med legemidler som er kjent for å forårsake
+elektrolyttforstyrrelser eller øke QT-intervallet.
+
+Det har blitt rapportert om falske positive resultater i enzymimmunoassay for metadon og
+trisykliske antidepressiva hos pasienter som har tatt kvetiapin. Det anbefales å verifisere usikre
+screeningresultater fra immunoassay ved hjelp av en egnet kromatografisk metode.
+
+4.6   Fertilitet, graviditet og amming
+
+Graviditet
+Første trimester
+Den moderate mengden publiserte data fra eksponerte graviditeter (dvs. mellom 300 og
+1000 graviditetsutfall), inkludert individuelle rapporter og noen observasjonsstudier, antyder ikke
+noen økt risiko for misdannelser på grunn av behandlingen. Det kan imidlertid ikke trekkes en
+endelig konklusjon basert på alle tilgjengelige data. Studier på dyr har vist reproduksjonstoksisitet
+(se pkt. 5.3). Kvetiapin skal derfor kun brukes under graviditet hvis fordelene oppveier mulig risiko.
+
+Tredje trimester

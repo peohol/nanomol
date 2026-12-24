@@ -1,0 +1,57 @@
+og 37 % i placeboarmen.
+
+I schizofrenistudien var forskjellen i LS (least squares) gjennomsnittlig endring fra baseline PANSS
+totalscore (aktiv minus placebo) -8,16 for kvetiapin 400 mg/dag og -9,29 for kvetiapin 800 mg/dag.
+Verken lavdose- (400 mg/dag) eller høydosebehandlingen (800 mg/dag) med kvetiapin var mer
+effektiv enn placebo med hensyn til andel pasienter som oppnådde respons, definert som ≥ 30 %
+reduksjon av baseline PANSS totalscore. Både ved mani og schizofreni resulterte høye doser i
+numerisk lavere responsrater.
+
+I en tredje placebokontrollert, korttidsstudie med kvetiapin som monoterapi hos barn og ungdom (10–
+17 år) med bipolar depresjon ble det ikke vist effekt.
+
+Det foreligger ingen data om vedlikehold av effekt eller forebygging av tilbakefall hos denne
+aldersgruppen.
+
+Klinisk sikkerhet
+I den pediatriske korttidsstudien med kvetiapin som er beskrevet over, var frekvensen av EPS i den
+aktive armen versus placeboarmen på 12,9 % versus 5,3 % i schizofrenistudien, 3,6 % versus 1,1 % i
+studien av bipolar mani og 1,1 % versus 0 % i studien av bipolar depresjon. Frekvensen av vektøkning
+≥ 7 % fra baseline kroppsvekt i den aktive armen versus placebo var 17 % versus 2,5 % i studiene av
+schizofreni og bipolar mani, og 13,7 % versus 6,8 % i studien av bipolar depresjon.
+Frekvensen av selvmordsrelaterte hendelser i den aktive armen versus placebo var 1,4 % versus 1,3 %
+i schizofrenistudien, 1,0 % versus 0 % i studien av bipolar mani, og 1,1 % versus 0 % i studien av
+bipolar depresjon. I løpet av en utvidet oppfølgingsfase av studien av bipolar depresjon var det i tillegg
+to selvmordsrelaterte hendelser hos to pasienter; en av disse pasientene tok kvetiapin ved tidspunktet
+for hendelsen.
+
+Sikkerhet ved langtidsbruk
+En åpen, 26-ukers forlengelsesfase av akuttstudier (n = 380 pasienter) med kvetiapin dosert
+fleksibelt mellom 400–800 mg/dag ga ekstra sikkerhetsdata. Økning i blodtrykk ble rapportert hos
+barn og ungdom, og økt appetitt, ekstrapyramidale symptomer og forhøyet nivå av serumprolaktin
+ble rapportert med høyere frekvens hos barn og ungdom enn hos voksne pasienter (se pkt. 4.4 og
+4.8).
+En økning på minst 0,5 standardavvik fra baseline i kroppsmasseindeks (BMI), justert for normal
+vekst over lang tid, ble brukt som et mål på klinisk signifikant vektøkning. 18,3 % av pasientene
+som ble behandlet med kvetiapin i minst 26 uker, oppfylte dette kriteriet.
+
+5.2   Farmakokinetiske egenskaper
+
+Absorpsjon
+Kvetiapin absorberes godt ved peroral administrering. Maksimale plasmakonsentrasjoner av kvetiapin
+og norkvetiapin oppnås ca. 6 timer etter administrering (Tmax) av kvetiapin depottabletter. Maksimal
+molar konsentrasjon ved «steady state» av den aktive metabolitten norkvetiapin er 35 % av den som er
+sett for kvetiapin.
+
+Farmakokinetikken til kvetiapin er lineær og doseproporsjonal i doser opptil 800 mg administrert én
+gang daglig. Når kvetiapin depottabletter blir administrert én gang daglig, sammenlignes med den
+samme totale dosen av kvetiapinfumarat gitt som kvetiapin med umiddelbar frisetting, er arealet under
+kurven plasmakonsentrasjon/tid (AUC) ekvivalent, men den maksimale plasmakonsentrasjonen (Cmax)
+er 13 % lavere ved «steady state». Når kvetiapin depottabletter sammenlignes med kvetiapin med
+umiddelbar frisetting, er AUC for metabolitten norkvetiapin 18 % lavere.
+
+I en studie der man undersøkte effekten av matinntak på biotilgjengeligheten til kvetiapin, ble det
+funnet at et måltid med høyt fettinnhold ga en statistisk signifikant økning i Cmax og AUC for kvetiapin
+depottabletter på henholdsvis ca. 50 % og 20 %. Det kan ikke utelukkes at effekten av et måltid med
+høyt fettinnhold på legemidlet kan være større. Til sammenligning hadde et lett måltid ingen
+signifikant effekt på Cmax eller AUC for kvetiapin. Det anbefales at kvetiapin depottabletter tas én

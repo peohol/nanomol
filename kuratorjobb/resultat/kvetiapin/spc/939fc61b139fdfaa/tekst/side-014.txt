@@ -1,0 +1,54 @@
+Ikke kjent:                   (kan ikke anslås ut ifra tilgjengelige data)
+
+                       Bivirkninger ifølge systemorganklasser og forekomst
+MedDRA Systemorganklasse                                  Forekomst          Bivirkninger
+Endokrine sykdommer                                       Svært              Økt prolaktinnivå1
+                                                          vanlige
+Stoffskifte- og ernæringsbetingede sykdommer              Svært              Økt appetitt
+                                                          vanlige
+Nevrologiske sykdommer                                    Svært              Ekstrapyramidale
+                                                          vanlige            symptomer3,4
+
+                                                          Vanlige            Synkope
+Karsykdommer                                              Svært              Økt blodtrykk2
+                                                          vanlige
+Sykdommer i respirasjonsorganer, thorax og                Vanlige            Rhinitt
+mediastinum
+Gastrointestinale sykdommer                               Svært              Oppkast
+                                                          vanlige
+Generelle lidelser og reaksjoner på                       Vanlige            Irritabilitet3
+administrasjonsstedet
+
+(1)   Prolaktinnivåer (pasienter < 18 år): > 20 mikrog/l (> 869,56 pmol/l) mannlige, > 26 mikrog/l
+      (> 1130,428 pmol/l) kvinnelige til enhver tid. Mindre enn 1 % av pasientene hadde en økning til
+      et prolaktinnivå > 100 mikrog/l.
+(2)   Basert på skift som er over klinisk signifikante terskler (i henhold til kriteriene til National
+      Institutes of Health) eller økninger > 20 mm Hg for systolisk eller > 10 mm Hg for diastolisk
+      blodtrykk til enhver tid i to akutte (3–6 ukers) placebokontrollerte studier av barn og ungdom.
+(3)   Merk: Hyppigheten er i samsvar med den som ble observert hos voksne, men kan assosieres
+      med ulike kliniske implikasjoner hos barn og ungdom sammenlignet med hos voksne.
+(4)   Se pkt. 5.1.
+
+Melding av mistenkte bivirkninger
+Melding av mistenkte bivirkninger etter godkjenning av legemidlet er viktig. Det gjør det mulig å
+overvåke forholdet mellom nytte og risiko for legemidlet kontinuerlig. Helsepersonell oppfordres til å
+melde enhver mistenkt bivirkning. Dette gjøres via meldeskjema som finnes på nettsiden til
+Direktoratet for medisinske produkter: www.dmp.no/meldeskjema.
+
+4.9 Overdosering
+
+Symptomer
+Rapporterte tegn og symptomer er vanligvis slike som skyldes en forsterkning av virkestoffets kjente
+farmakologiske effekter, det vil si døsighet og sedasjon, takykardi, hypotensjon og antikolinerge
+effekter.
+
+Overdose kan medføre QT-forlengelse, krampeanfall, status epilepticus, rabdomyolyse,
+respirasjonsdepresjon, urinretensjon, konfusjon, delirium, og/eller agitasjon, koma og dødsfall.
+Pasienter med eksisterende alvorlig kardiovaskulær sykdom kan ha økt risiko for effektene av en
+overdose (Se pkt. 4.4, Ortostatisk hypotensjon).
+
+Behandling
+
+
+
+                                                  14

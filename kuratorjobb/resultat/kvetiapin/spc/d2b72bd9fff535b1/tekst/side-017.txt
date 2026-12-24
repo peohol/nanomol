@@ -1,0 +1,55 @@
+mens norkvetiapin har moderat til høy affiinitet ved en rekke muskarinerge reseptorer, hvilket kan
+forklare antikolinerge (muskarinerge) effekter. Norkvetiapins hemming av NET og partielle
+agonisteffekt på 5HT1A-reseptorer kan bidra til kvetiapin-depottablettenes terapeutiske effekt som
+antidepressiva.
+
+Farmakodynamiske effekter
+Kvetiapin er aktivt i tester for antipsykotisk aktivitet, for eksempel betinget unngåelse. Det blokkerer
+også virkningen til dopaminagonister, målt enten atferdsmessig eller elektrofysiologisk, og forhøyer
+konsentrasjoner av dopaminmetabolitter, en nevrokjemisk indeks for D2-reseptorblokaden.
+I prekliniske tester som er prediktive for EPS, er kvetiapin ulik typiske antipsykotika og har en atypisk
+profil. Kvetiapin medfører ikke supersensitivitet overfor dopamin-D2-reseptoren etter kronisk
+administrasjon. Kvetiapin produserer kun svak katalepsi ved effektive dopamin D2-
+reseptorblokkeringsdoser. Kvetiapin utviser selektivitet overfor det limbiske systemet ved å produsere
+en depolariseringsblokkade av de mesolimbiske men ikke de nigrostriatale dopaminholdige nevronene
+etter kronisk administrasjon. Kvetiapin utviser minimalt med dystoniske ulemper hos
+haloperidolsensibiliserte eller legemiddelnaive Cebus-aper etter akutt og kronisk administrasjon (se
+pkt. 4.8).
+
+Klinisk effekt:
+
+Schizofreni
+Effekten av kvetiapin-depottabletter i behandling av schizofreni ble påvist i en 6-ukers
+placebokontrollert studie av pasienter som oppfyller DSM-IV-kriterier for schizofreni og én aktiv-
+kontrollert byttestudie fra kvetiapin-tablett med umiddelbar frisetting til kvetiapin-depottabletter hos
+klinisk stabile polikliniske pasienter med schizofreni.
+
+Den primære resultatvariabelen i den placebokontrollerte studien var endring fra baseline til endelig
+vurdering i total PANSS-score. Kvetiapin-tabletter med umiddelbar frisetting 400 mg/døgn,
+600 mg/døgn og 800 mg/døgn ble assosiert med statistisk signifikante forbedringer av psykotiske
+symptomer sammenlignet med placebo. Effektstørrelsen for dosene på 600 mg og 800 mg var større
+enn den for dosen på 400 mg.
+
+I den 6-ukers aktiv-kontrollerte byttestudien var den primære resultatvariabelen andelen pasienter som
+utviste manglende effekt, dvs. som seponerte studiebehandlingen grunnet manglende effekt eller der
+total PANSS-score økte 20 % eller mer fra randomisering til en hvilken som helst konsultasjon. Hos
+pasienter som var stabilisert på kvetiapin-tabletter med umiddelbar frisetting på 400 mg og 800 mg,
+ble effekt opprettholdt når pasienter ble byttet til en tilsvarende daglig dose av kvetiapin-depottabletter
+administrert én gang daglig.
+
+I en langvarig studie av stabile schizofrene pasienter som hadde vært vedlikeholdt på kvetiapin-
+depottabletter i 16 uker, var kvetiapin-depottabletter mer effektiv enn placebo for å forebygge
+tilbakefall. Den estimerte risikoen for tilbakefall etter behandlinger på 6 måneder var 14,3 % for
+behandlingsgruppen med kvetiapin-depottabletter sammenlignet med 68,2 % for placebo.
+Gjennomsnittsdosen var 669 mg. Det var ingen ytterligere sikkerhetsfunn assosiert med behandling
+med kvetiapin-depottabletter i opptil 9 måneder (median 7 måneder). I særdeleshet økte ikke rapporter
+om bivirkninger knyttet til EPS og vektøkning med mer langvarig behandling med kvetiapin-
+depottabletter.
+
+Bipolar lidelse
+I behandlingen av moderate til alvorlige maniske episoder utviste kvetiapin overlegen effekt i forhold
+til placebo for å redusere maniske symptomer ved 3 og 12 uker, i to monoterapistudier. Effekten til
+kvetiapin-depottabletter ble påvist ytterligere med signifikans kontra placebo i en ytterligere 3-ukers
+studie. Kvetiapin-depottabletter ble dosert i området 400 til 800 mg/døgn, og den gjennomsnittlige
+dosen var ca. 600 mg/døgn. Data om kvetiapin i kombinasjon med divalproex eller litium i akutte
+moderate til alvorlige maniske episoder ved 3 og 6 uker er begrensede, men kombinasjonsbehandling

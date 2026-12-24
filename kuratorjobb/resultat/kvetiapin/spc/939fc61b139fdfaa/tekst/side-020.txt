@@ -1,0 +1,58 @@
+450-enzymer. I en spesifikk interaksjonsstudie av psykotiske pasienter ble det imidlertid ikke funnet
+økning i CYP 450-aktivitet etter administrering av kvetiapin.
+
+Eliminasjon
+Halveringstiden til kvetiapin og norkvetiapin er henholdsvis ca. 7 og 12 timer. Den gjennomsnittlige
+molare dosefraksjonen av fritt kvetiapin og den aktive humane plasmametabolitten norkvetiapin er
+< 5 % utskilt i urinen.
+
+Spesielle pasientgrupper
+Kjønn
+Kinetikken til kvetiapin er ikke forskjellig hos menn og kvinner.
+
+Eldre
+Gjennomsnittlig clearance hos eldre er ca. 30–50 % lavere enn hos voksne i alderen 18–65 år.
+
+Pasienter med nedsatt nyrefunksjon
+Gjennomsnittlig plasmaclearance for kvetiapin ble redusert med ca. 25 % hos pasienter med alvorlig
+nedsatt nyrefunksjon (kreatininclearance < 30 ml/min / 1,73 m2), men de individuelle
+clearanceverdiene lå likevel innenfor normalområdet.
+
+Pasienter med nedsatt leverfunksjon
+Gjennomsnittlig plasmaclearance for kvetiapin er ca. 25 % redusert hos pasienter med kjent nedsatt
+leverfunksjon (stabil alkoholcirrhose). Siden kvetiapin i stor grad metaboliseres i leveren, kan det
+forventes høyere plasmanivå hos pasienter med nedsatt leverfunksjon. Det kan være nødvendig med
+dosejustering for disse pasientene (se pkt. 4.2).
+
+Pediatrisk populasjon
+Farmakokinetiske data ble samlet hos 9 barn i alderen 10–12 år og hos 12 ungdommer som fikk
+"steady state"-behandling med 400 mg kvetiapin to ganger daglig. Ved "steady state" var de
+dosenormaliserte plasmanivåene for modersubstansen, kvetiapin, generelt de samme hos barn og
+ungdom (i alderen 10–17 år) som hos voksne, men Cmax hos barn var i det øvre sjiktet av
+observasjonene som ble gjort hos voksne. AUC og Cmax for den aktive metabolitten, norkvetiapin,
+var høyere, henholdsvis ca. 62 % og 49 % hos barn (10–12 år), og henholdsvis 28 % og 14 % hos
+ungdom (13–17 år), sammenlignet med voksne.
+
+5.3 Prekliniske sikkerhetsdata
+
+Det var ingen evidens for gentoksisitet i en rekke in vitro- og in vivo-genotoksisitetsstudier. Ved
+klinisk relevant eksponeringsnivå ble det hos forsøksdyr funnet følgende avvik, som ikke er bekreftet
+ennå i langsiktig klinisk forskning:
+Hos rotter ble pigmentforandringer i skjoldbruskkjertelen observert, hos aper er follikulær
+cellehypertrofi, reduksjon av plasma T3-nivåer, redusert hemoglobinkonsentrasjon og reduksjon av
+røde og hvite blodceller sett, og hos hunder ble det observert linseuklarhet og katarakt i øynene. (For
+katarakt/uklar linse se pkt. 5.1).
+
+I en embryoføtal toksisitetsstudie på kaniner var forekomsten av carpal/tarsal bøyning økt blant
+fostrene. Denne effekten oppstod i nærvær av åpenbare maternale effekter som f.eks. redusert
+vektøkning. Disse effektene var tydelige når maternale eksponeringsnivåer var tilsvarende eller litt
+høyere enn hos mennesker ved maksimal terapeutisk dose. Den kliniske relevansen av dette funnet
+hos mennesker er ukjent.
+
+I en fertilitetsstudie på rotter ble det sett en marginal reduksjon av fertilitet hos hannrotter, og
+pseudograviditet, langvarige perioder med diøstrus, økt precoitalt intervall og redusert forekomst av
+graviditet ble observert. Disse effektene er relatert til økning i prolaktinnivå og er ikke direkte relevant
+for mennesker pga. artsforskjeller i hormonell kontroll av reproduksjon.
+
+
+                                                    20

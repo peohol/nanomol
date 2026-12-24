@@ -1,0 +1,54 @@
+Klinisk sikkerhet
+I den pediatriske korttidsstudien med kvetiapin som er beskrevet over, var frekvensen av EPS i den aktive
+armen versus placeboarmen i på 12,9 % versus 5,3 % i schizofrenistudien, 3,6 % versus 1,1 % i studien av
+bipolar mani og 1,1 % versus 0 % i studien av bipolar depresjon. Frekvensen av vektøkning ≥ 7 % fra
+baseline kroppsvekt i den aktive armen versus placebo var 17 % versus 2,5 % i studiene av schizofreni og
+bipolar mani, og 13,7 % versus 6,8 % i studien av bipolar depresjon. Frekvensen av selvmordsrelaterte
+hendelser i den aktive armen versus placebo var 1,4 % versus 1,3 % i schizofrenistudien, 1,0 % versus 0 %
+i studien av bipolar mani, og 1,1 % versus 0 % i studien av bipolar depresjon. I løpet av en utvidet
+oppfølgingsfase av studien av bipolar depresjon var det i tillegg to selvmordsrelaterte hendelser hos to
+pasienter; en av disse pasientene tok kvetiapin ved tidspunktet for hendelsen.
+
+Sikkerhet ved langtidsbruk
+En åpen 26-ukers forlengelsesstudie av akuttstudier (n=380 pasienter) med Seroquel dosert fleksibelt
+mellom 400 og 800 mg/dag ga ekstra sikkerhetsdata. Økning i blodtrykk ble rapportert hos barn og
+ungdom, og økt appetitt, ekstrapyramidale symptomer og forhøyede nivå av serumprolaktin ble rapportert
+med høyere frekvens hos barn og ungdom enn hos voksne pasienter (se pkt. 4.4 og 4.8). Med tanke på økt
+vekt, når justert for normal vekst over lang tid, ble en økning på minst 0,5 standardavvik fra baseline i
+kroppsmasseindeks (BMI) brukt som et mål på klinisk signifikant endring. 18,3 % av pasientene som ble
+behandlet med kvetiapin i minst 26 uker møtte dette kriteriet.
+
+5.2     Farmakokinetiske egenskaper
+
+Absorpsjon
+Ved peroral administrasjon absorberes kvetiapin godt og gjennomgår så en omfattende metabolisering.
+Biotilgjengeligheten av kvetiapin påvirkes ikke nevneverdig av samtidig matinntak. Maksimal molar
+konsentrasjon ved steady-state av den aktive metabolitten norkvetiapin er 35 % av det som er observert for
+kvetiapin.
+Farmakokinetikken for kvetiapin og norkvetiapin er lineær for godkjent doseringsintervall.
+
+Distribusjon
+Kvetiapin er ca. 83 % bundet til plasmaproteiner.
+
+Biotransformasjon
+Kvetiapin metaboliseres hovedsakelig i lever. Umetabolisert kvetiapin utgjør mindre enn 5 % uomdannet
+legemiddelrelatert stoff i urin eller avføring etter administrasjon av radioaktivt merket kvetiapin. In-vitro
+studier har vist at enzymet CYP3A4 er hovedansvarlig for cytokrom P450-mediert metabolisering av
+kvetiapin. Norkvetiapin dannes og elimineres primært via CYP3A4.
+
+Ca. 73 % av radioaktivt materiale ble utskilt i urin og ca. 21 % i fæces.
+
+Kvetiapin og flere av dets metabolitter (inkludert norkvetiapin) er funnet å være svake hemmere av
+humant cytokrom P450 1A2, 2C9, 2C19, 2D6 og 3A4 aktivitet in vitro. In vitro CYP-hemming er kun sett
+ved konsentrasjoner ca. 5 til 50 ganger høyere enn det som observeres ved dosering 300-800 mg daglig
+hos mennesker. Basert på disse in-vitro resultatene, er det ikke trolig at samtidig tilførsel av kvetiapin og
+andre legemidler skulle gi en signifikant hemming av cytokrom P450 mediert metabolisering av
+legemidlene. Dyrestudier indikerer at kvetiapin kan indusere CYP 450 enzymer. I en spesifikk
+interaksjonsstudie i psykotiske pasienter ble det imidlertid ikke funnet økning i CYP 450 aktivitet etter
+administrering av kvetiapin.
+
+Eliminasjon
+Halveringstiden for kvetiapin og norkvetiapin er henholdsvis ca. 7 og 12 timer. Den gjennomsnittlige
+molare dosefraksjonen av fritt kvetiapin og den aktive humane plasmametabolitten norkvetiapin er < 5 %
+utskilt i urinen.
+                                                      19

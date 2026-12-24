@@ -1,0 +1,54 @@
+brukt som et mål på klinisk signifikant vektøkning. 18,3 % av pasientene som ble behandlet med kvetiapin
+i minst 26 uker oppfylte dette kriteriet.
+
+5.2     Farmakokinetiske egenskaper
+
+Absorpsjon
+Kvetiapin absorberes godt ved peroral administrasjon. Maksimale plasmakonsentrasjoner av kvetiapin og
+norkvetiapin oppnås ca. 6 timer etter administrasjon (Tmax) av Seroquel Depot. Maksimal molar
+konsentrasjon ved steady-state av den aktive metabolitten norkvetiapin er 35 % av den som er sett for
+kvetiapin.
+
+Farmakokinetikken til kvetiapin er lineær og doseproporsjonal i doser opptil 800 mg administrert én gang
+daglig. Når Seroquel Depot administrert én gang daglig sammenlignes med den samme totale dosen av
+kvetiapinfumarat gitt som Seroquel tabletter to ganger daglig, er arealet under kurven
+plasmakonsentrasjon/tid (AUC) ekvivalent, men den maksimale plasmakonsentrasjonen (Cmax) er 13 %
+lavere ved steady-state. Når Seroquel Depot sammenlignes med Seroquel, er AUC for metabolitten
+norkvetiapin 18 % lavere.
+
+I en studie der man undersøkte matinntakets effekt på biotilgjengeligheten av kvetiapin, ble det funnet at
+et måltid med høyt fettinnhold ga en statistisk signifikant økning i Seroquel Depot Cmax og AUC på
+henholdsvis ca 50 % og 20 %. Det kan ikke utelukkes at effekten av et måltid med høyt fettinnhold på
+legemidlet kan være større. Til sammenligning hadde et lett måltid ingen signifikant effekt på Cmax eller
+AUC for kvetiapin. Det anbefales at Seroquel Depot tas én gang daglig utenom måltid.
+
+Distribusjon
+Kvetiapin er ca. 83 % bundet til plasmaproteiner.
+
+Biotransformasjon
+Kvetiapin metaboliseres hovedsakelig i lever. Umetabolisert kvetiapin utgjør mindre enn 5 % av
+uomdannet legemiddelrelatert stoff i urin eller avføring etter administrasjon av radioaktivt merket
+kvetiapin. In vitro-undersøkelser viser at CYP3A4 er det primære enzym som er ansvarlig for cytokrom
+P450-mediert metabolisering av kvetiapin. Norkvetiapin blir primært dannet og eliminert via CYP3A4.
+
+Kvetiapin og flere av stoffets metabolitter (inkl. norkvetiapin) er svake hemmere av aktiviteten til humant
+cytokrom P450 1A2, 2C9, 2C19, 2D6 og 3A4 in vitro. In vitro sees kun CYP-hemming ved
+konsentrasjoner ca. 5-50 ganger høyere enn de som sees ved et doseringsintervall hos mennesker på
+300-800 mg/dag. Basert på disse in vitro-resultatene er det usannsynlig at administrasjon av kvetiapin
+sammen med andre legemidler vil resultere i klinisk signifikant legemiddelhemming av cytokrom P450-
+mediert metabolisering av det andre legemidlet. På bakgrunn av dyrestudier ser det ut til at kvetiapin kan
+indusere cytokrom P450-enzymer. I en spesifikk interaksjonsstudie med pasienter med psykose var det
+ingen stigning i cytokrom P450-aktiviteten etter administrasjon av kvetiapin.
+
+Eliminasjon
+Halveringstiden til kvetiapin og norkvetiapin er henholdsvis ca. 7 og 12 timer. Ca 73 % av radiomerket
+legemiddel ble utskilt i urin og 21 % i avføring. Mindre enn 5 % av den totale radioaktiviteten stammet fra
+umetabolisert legemiddel. Den gjennomsnittlige molare dosefraksjonen av fri kvetiapin og den aktive
+humane metabolitten norkvetiapin er < 5 % utskilt i urinen.
+
+Spesielle pasientpopulasjoner
+
+Kjønn
+Det er ingen forskjell mellom menn og kvinner med hensyn til farmakokinetikken til kvetiapin.
+
+                                                     21

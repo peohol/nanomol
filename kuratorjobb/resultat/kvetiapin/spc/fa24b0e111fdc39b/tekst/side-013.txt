@@ -1,0 +1,59 @@
+ 17. HDL-kolesterol: <40 ml/dl (1,025 mmol/l), menn; <50 mg/dl (1,282 mmol/l), kvinner
+     uavhengig av tidspunkt.
+ 18. Forekomst av pasienter som har QTc endring fra <450 msek til ≥450 msek med en ≥30 msek
+     økning. Gjennomsnittlig endring og forekomst av pasienter som har endring til et klinisk
+     signifikant nivå er lik i kvetiapin og placebo i placebo-kontrollerte studier med kvetiapin.
+ 19. Skifte fra >132 mmol/l til ≤132 mmol/l ved minst et tilfelle.
+ 20. Tilfeller av selvmordsidéer og suicidal oppførsel har blitt rapportert under behandling med
+     kvetiapin eller etter tidlig seponering av behandlingen (se pkt. 4.4 og 5.1).
+ 21. Se pkt. 5.1.
+ 22. Redusert hemoglobin til ≤13 g/dl (8,07 mmol/l) menn, ≤12 g/dl (7,5 mmol/l) kvinner forekom
+     minst en gang hos 11 % av kvetiapinpasientene i alle studier inkludert åpne forlengelsesstudier.
+     For disse pasientene var gjennomsnittlig maksimal reduksjon i hemoglobin på ethvert tidspunkt
+     -1,50 g/dl.
+ 23. Disse rapportene forekom ofte i settinger med takykardi, svimmelhet, ortostatisk hypotensjon,
+     og/eller underliggende hjertesykdom/respiratorisk sykdom.
+ 24. Basert på skifte fra normal baseline til potensiell klinisk betydningsfull verdi på ethvert
+     tidspunkt etter baseline i alle studier. Skifte i total T4, fritt T4, total T3 og fritt T3 er definert
+     som <0.8 x LLN (pmol/l) og skifte i TSH er > 5 mIU/l på ethvert tidspunkt.
+ 25. Basert på økt forekomst av oppkast hos eldre pasienter (≥65 år).
+ 26. Basert på endring i nøytrofiler fra>=1,5 x 109/l ved baseline til <0,5 x 109/l når som helst under
+     behandling, og basert på pasienter med alvorlig nøytropeni (<0,5x109/l) og infeksjon under alle
+     kliniske studier med kvetiapin (se pkt. 4.4).
+ 27. Basert på skifte fra normal baseline til potensiell klinisk betydningsfull verdi på ethvert
+     tidspunkt etter baseline i alle studier. Skifte i eosinofile er definert som >1x 109 celler/l på
+     ethvert tidspunkt.
+ 28. Basert på skifte fra normal baseline til potensiell klinisk betydningsfull verdi på ethvert
+     tidspunkt etter baseline i alle studier. Skifte i antall hvite blodlegemer er definert som ≤
+     3 x 109celler/l på ethvert tidspunkt.
+ 29. Basert på bivirkningsrapporter for metabolsk syndrom fra alle kliniske studier med kvetiapin.
+ 30. I noen pasienter var det i kliniske studier observert en forverring i mer enn én av de metabolske
+     faktorene av vekt, blodsukker og lipider (se pkt. 4.4).
+ 31. Se pkt. 4.6.
+ 32. Kan forekomme ved eller i nærheten av behandlingsstart og være forbundet med hypotensjon
+     og / eller synkope. Frekvens basert på bivirkningsrapporter fra bradykardi og relaterte hendelser
+     i alle kliniske studier med kvetiapin.
+ 33. Basert på én retrospektiv, ikke-randomisert epidemiologisk studie.
+
+Tilfeller av QT-forlengelse, ventrikulær arytmi, plutselig uventet død, hjertestans og Torsades de
+pointes har blitt rapportert ved bruk av nevroleptika og betraktes som klasseeffekter.
+
+Alvorlige hudreaksjoner (SCARs), inkludert Stevens-Johnson syndrom (SJS), toksisk epidermal
+nekrolyse (TEN) og legemiddelutslett med eosinofili og systemiske symptomer (DRESS), er
+rapportert i forbindelse med kvetiapinbehandling.
+
+Pediatrisk populasjon
+De samme bivirkningene som beskrevet ovenfor for voksne skal vurderes for barn og ungdom.
+Følgende tabell gir et sammendrag over bivirkninger som oppstår i en hyppigere frekvenskategori hos
+barn og ungdom (10-17 år) enn hos den voksne populasjonen eller bivirkninger som ikke har vært
+identifisert hos den voksne populasjonen.
+
+Tabell 2 Bivirkninger hos barn og ungdom forbundet med kvetiapinbehandling som
+forekommer med en høyere frekvens enn hos voksne, eller som ikke er sett i den voksne
+populasjonen
+
+Frekvensene for bivirkninger er rangert i henhold til følgende: Svært vanlige (> 1/10), vanlige
+(> 1/100, < 1/10), mindre vanlige (> 1/1000, < 1/100), sjeldne (> 1/10 000, < 1/1000) og svært sjeldne
+(< 1/10 000).
+
+                                                   13

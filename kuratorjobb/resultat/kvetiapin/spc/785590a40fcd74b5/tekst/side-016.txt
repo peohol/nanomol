@@ -1,0 +1,57 @@
+Virkningsmekanisme
+Kvetiapin er et atypisk antipsykotisk middel. Kvetiapin og den aktive humane plasmametabolitten,
+norkvetiapin, interagerer med et vidt spektrum av nevrotransmitterreseptorer.
+Kvetiapin og norkvetiapin har affinitet til serotonin- (5HT2) og dopamin D1- og D2-reseptorer i
+hjernen. Det er denne kombinasjonen av reseptorantagonisme med høyere selektivitet for 5HT2-
+reseptorer i forhold til D2-reseptorer som anses å bidra til de kliniske antipsykotiske egenskaper og
+tilbøyeligheten for å få ekstrapyramidale bivirkninger (EPS) av kvetiapin sammenlignet med
+konvensjonelle antipsykotika. Kvetiapin og norkvetiapin har ingen vesentlig affinitet til
+benzodiazepinreseptorer, men har høy affinitet til histaminerge og adrenerge α1-reseptorer og moderat
+affinitet til adrenerge α2-reseptorer. Kvetiapin har også lav eller ingen affinitet til muskarinerge
+reseptorer, mens norkvetiapin har moderat til høy affinitet til flere muskarinerge reseptorer, som
+muligens kan forklare antikolinerge (muskarinerge) effekter. Norkvetiapins hemming av NET samt
+partiell agonisteffekt på 5HT1A-reseptorer kan bidra til kvetiapins terapeutiske effekt som et
+antidepressivum.
+
+Farmakodynamiske effekter
+Kvetiapin er aktivt i tester på antipsykotisk aktivitet, slik som betingende unnvikelsesreaksjoner
+(conditioned avoidance). Det motvirker også effekten av dopaminagonister, enten målt adferdsmessig
+eller elektrofysiologisk. Det øker konsentrasjonen av dopaminmetabolitter, et nevrokjemisk uttrykk for
+D2-reseptorblokade.
+I prekliniske tester som predikerer ekstrapyramidale bivirkninger, skiller kvetiapin seg fra
+konvensjonelle antipsykotika og viser en atypisk profil. Ved kronisk bruk forårsaker ikke kvetiapin
+overfølsomhet for dopamin D2-reseptorer. Kvetiapin gir kun svak katalepsi ved effektive dopamin D2-
+reseptorblokkerende doser. Ved kronisk bruk av kvetiapin ses selektivitet for det limbiske system ved
+depolariserende blokade av mesolimbiske nevroner, men ikke av nigrostriatale dopaminholdige
+nevroner. Kvetiapin har et meget lavt potensial for å indusere dystoni hos haloperidolsensibiliserte og
+ikke-sensibiliserte Cebus-aper både etter akutt og kronisk administrering (se pkt. 4.8).
+
+Klinisk effekt
+Schizofreni
+Effekten av kvetiapin i behandling av schizofreni ble vist i en 6-ukers, placebokontrollert studie med
+pasienter som oppfylte DSM-IV-kriteriet for schizofreni, og i én studie med aktiv kontroll hvor stabile
+polikliniske pasienter med schizofreni byttet fra kvetiapin med umiddelbar frisetting til kvetiapin
+depottabletter.
+Primærvariabelen i den placebokontrollerte studien var endring fra baseline til siste evaluering i
+PANSS totalscore. Kvetiapin depottabletter 400 mg/dag, 600 mg/dag og 800 mg/dag var forbundet
+med statistisk signifikant bedring av psykotiske symptomer sammenlignet med placebo.
+Effektstørrelsen av 600 mg og 800 mg var større enn for 400 mg.
+I den 6-uker lange, aktivt kontrollerte byttestudien var primærvariabelen andelen pasienter som viste
+manglende effekt, dvs. de som stoppet behandlingen grunnet manglende effekt eller hvis PANSS
+totalscore økte med 20 % eller mer fra randomisering til et av studiebesøkene. Hos pasienter
+stabilisert på en formulering med 400 mg til 800 mg kvetiapin med umiddelbar frisetting, vedvarte
+effekten da behandlingen ble byttet til en ekvivalent dose kvetiapin depottabletter gitt én gang
+daglig.
+
+I en langtidsstudie med stabile pasienter med schizofreni som stod på kvetiapin depottabletter i
+16 uker, var kvetiapin depottabletter mer effektivt enn placebo med tanke på forebygging av
+tilbakefall. Den estimerte risikoen for tilbakefall etter 6 måneders behandling var 14,3 % for de som
+fikk kvetiapin depottabletter sammenlignet med 68,2 % i placebogruppen. Gjennomsnittsdosen var
+669 mg. Det var ikke ytterligere bivirkningsfunn forbundet med behandling med kvetiapin
+depottabletter i inntil 9 måneder (median 7 måneder). Spesielt var det ingen økning i rapporterte
+bivirkninger relatert til EPS og vektøkning ved langtidsbehandling med kvetiapin depottabletter.
+
+Bipolar lidelse
+I to monoterapistudier på behandling av moderate til alvorlige maniske episoder har kvetiapin vist
+bedre effekt enn placebo med hensyn til reduksjon av maniske symptomer ved uke 3 og uke 12.
+Effekten av kvetiapin depottabletter ble også vist med signifikant forskjell i forhold til placebo i

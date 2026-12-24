@@ -1,0 +1,58 @@
+(20) Det er rappotert om tilfeller av selvmordsrelaterte tanker og selvmordsrelatert adferd er
+     rapportert under kvetiapinbehandling eller like etter seponering av behandlingen (se pkt. 4.4 og
+     5.1).
+(21) Se pkt. 5.1.
+(22) Redusert hemoglobin til ≤ 13 g/dl (8,07 mmol/l) hos menn, ≤ 12 g/dl (7,45 mmol/l) hos kvinner,
+     ved minst én anledning, forekom hos 11 % av pasientene som fikk kvetiapin i alle studier,
+     inkludert åpne forlengelsesfaser. Hos disse pasientene var gjennomsnittlig maksimal reduksjon i
+     hemoglobin på et hvilket som helst tidspunkt -1,50 g/dl.
+(23) Dette ble oftest rapportert når det forekom takykardi, svimmelhet, ortostatisk hypotensjon
+     og/eller underliggende hjertesykdom/respiratorisk sykdom.
+(24) Basert på endringer fra normal baseline til potensiell klinisk relevant verdi når som helst etter
+     baseline i alle studier. Endringer i totalt T4, fritt T4, totalt T3 og fritt T3 er definert som < 0,8 x
+     LLN (pmol/l), og endring i TSH er > 5 mIU/l på et hvilket som helst tidspunkt.
+(25) Basert på økt forekomst av oppkast hos eldre pasienter (≥ 65 år).
+(26) Basert på endring i nøytrofile fra >=1,5 x 109/l ved baseline til <0,5 x 109/l når som helst under
+     behandling, og basert på pasienter med alvorlig nøytropeni (<0,5 x 109/l) og infeksjon under alle
+     kliniske studier med kvetiapin (se pkt. 4.4).
+(27) Basert på endringer fra normal baseline til potensielt klinisk relevant verdi når som helst etter
+     baseline i alle studier. Endringer i eosinofiler er definert som >1 x 109 celler/l på et hvilket som
+     helst tidspunkt.
+(28) Basert på endringer fra normal baseline til potensielt klinisk relevant verdi når som helst etter
+     baseline i alle studier. Endringer i fullblodtellinger er definert som ≤ 3 x 10 9 celler/liter på et
+     hvilket som helst tidspunkt.
+(29) Basert på bivirkningsrapporter om metabolsk syndrom i alle kliniske studier med kvetiapin.
+(30) I kliniske studier ble det hos noen pasienter observert forverring av mer enn én metabolsk faktor
+     for vekt, blodglukose og lipider (se pkt. 4.4).
+(31) Se pkt. 4.6.
+(32) Kan forekomme ved eller like etter behandlingsstart og kan være forbundet med hypotensjon
+     og/eller synkope. Hyppigheten er basert på bivirkningsrapporter av bradykardi og relaterte
+     hendelser i alle kliniske studier med kvetiapin.
+     (33) Basert på én retrospektiv, ikke-randomisert epidemiologisk studie.
+
+Tilfeller av QT-forlengelse, ventrikulær arytmi (VF, VT), plutselig uforklarlig dødsfall, hjertestans og
+Torsades de Pointes er rapportert ved bruk av antipsykotika og betraktes som klasseeffekter av
+antipsykotika.
+
+Alvorlige hudreaksjoner (SCARs), inkludert Stevens-Johnsons syndrom (SJS), toksisk epidermal
+nekrolyse (TEN) og legemiddelutslett med eosinofili og systemiske symptomer (DRESS), er
+rapportert i forbindelse med kvetiapinbehandling.
+
+Pediatrisk populasjon
+De samme bivirkningene som er beskrevet ovenfor for voksne skal vurderes for barn og ungdom.
+Følgende tabell (Tabell 2) gir et sammendrag over bivirkninger som oppstår i en hyppigere
+frekvenskategori hos barn og ungdom (10-17 år) enn hos den voksne populasjonen, eller bivirkninger
+som ikke har vært identifisert hos den voksne populasjonen.
+
+Tabell 2: Bivirkninger hos barn og ungdom forbundet med kvetiapinbehandling som
+forekommer med en høyere frekvens enn hos voksne, eller som ikke er sett i den voksne
+populasjonen
+
+De følgende estimater blir brukt for forekomsten av bivirkninger:
+Svært vanlige:                (≥ 1/10)
+Vanlige:                      (≥ 1/100 til < 1/10)
+Mindre vanlige:               (≥ 1/1000 til < 1/100)
+Sjeldne:                      (≥ 1/10 000 til < 1/1000)
+Svært sjeldne:                (< 1/10 000)
+
+                                                    13

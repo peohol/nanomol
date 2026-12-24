@@ -1,0 +1,53 @@
+Pankreatitt
+Pankreatitt har blitt rapportert i kliniske forsøk og fra erfaring etter markedsføring. Blant rapportene etter
+markedsføring, selv om ikke alle tilfellene var påvirket av risikofaktorer, hadde mange pasienter faktorer
+som er kjent for å være assosiert med pankreatitt slik som økte triglyserider (se pkt. 4.4), gallestener og
+alkoholforbruk.
+
+Ytterligere informasjon
+Data fra bruk av kvetiapin i kombinasjon med divalproex eller litium ved akutte moderate til alvorlige
+maniske episoder er begrenset, men samtidig behandling var godt tolerert (se pkt. 4.8 og 5.1). Det ble vist
+en tilleggseffekt ved 3 uker.
+
+Laktose
+Seroquel-tabletter inneholder laktose. Pasienter med sjeldne arvelige problemer med galaktoseintoleranse,
+total laktasemangel eller glukose-galaktose malabsorpsjon bør ikke ta dette legemidlet.
+
+Natrium
+Dette legemidlet inneholder mindre enn 1 mmol natrium (23 mg) i hver tablett, og er så godt som
+«natriumfritt».
+
+Misbruk og feilbruk
+Tilfeller av misbruk og feilbruk er rapportert. Forsiktighet ved forskrivning av kvetiapin til pasienter med
+tidligere alkohol- eller narkotikamisbruk kan være nødvendig.
+
+4.5     Interaksjon med andre legemidler og andre former for interaksjon
+
+Grunnet kvetiapins primære effekt på sentralnervesystemet skal kvetiapin brukes med forsiktighet
+sammen med andre sentralt virkende legemidler og med alkohol.
+
+Kvetiapin skal brukes med forsiktighet i kombinasjon med serotonerge legemidler, som MAO-hemmere,
+selektive serotoninreopptakshemmere (SSRI), serotonin-noradrenalinreopptakshemmere (SNRI) eller
+trisykliske antidepressiva, på grunn av økt risiko for serotonergt syndrom, en potensielt livstruende
+tilstand (se pkt. 4.4).
+
+Forsiktighet skal utvises ved behandling av pasienter som får andre legemidler med antikolinerge
+(muskarinerge) effekter (se pkt. 4.4).
+
+Enzymet cytokrom P450 (CYP) 3A4 er hovedansvarlig for cytokrom P450-mediert metabolisering av
+kvetiapin. I en interaksjonsstudie med friske frivillige førte samtidig administrering av kvetiapin 25 mg og
+ketokonazol, en CYP 3A4-hemmer, til 5-8 ganger økning av AUC for kvetiapin. Basert på dette er
+samtidig bruk av kvetiapin og CYP 3A4-hemmere kontraindisert. Det anbefales heller ikke å drikke
+grapefruktjuice mens kvetiapinebehandlingen pågår.
+
+I en flerdosestudie hvor farmakokinetikken til kvetiapin gitt før og under behandling med karbamazepin
+(kjent leverenzyminduktor) ble vurdert, økte kvetiapinclearance signifikant ved samtidig behandling med
+karbamazepin. Denne økningen i clearance reduserte systemisk eksponering for kvetiapin (målt som
+AUC) til gjennomsnittlig 13 % av eksponeringen ved behandling med kvetiapin alene, men en større
+effekt ble sett hos enkelte pasienter. Som konsekvens av denne interaksjonen kan det forekomme lavere
+plasmakonsentrasjoner, noe som kan påvirke effekten av behandling med kvetiapin. Samtidig behandling
+med kvetiapin og fenytoin (annen mikrosomal enzyminduktor) ga kraftig økt clearance av kvetiapin på ca.
+450 %. Pasienter som behandles med leverenzyminduserende legemidler skal bare starte behandling med
+kvetiapin dersom legen anser at fordelene ved kvetiapin oppveier risikoen ved å fjerne
+
+                                                       8

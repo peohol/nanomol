@@ -1,0 +1,56 @@
+til å melde enhver mistenkt bivirkning. Dette gjøres via meldeskjema som finnes på nettsiden til
+Statens legemiddelverk: www.legemiddelverket.no/meldeskjema.
+
+4.9   Overdosering
+
+Symptomer
+Rapporterte tegn og symptomer var generelt slike som oppsto grunnet en økning av virkestoffets
+kjente farmakologiske effekter, dvs. døsighet og sedasjon, takykardi, hypotensjon og antikolinerge
+effekter.
+
+Overdose kan medføre QT-forlengelse, krampeanfall, status epilepticus, rabdomyolyse, respiratorisk
+depresjon, urinretensjon, forvirring, delirium og/eller agitasjon, koma og dødsfall.
+
+Pasienter med eksisterende, alvorlig kardiovaskulær sykdom kan ha forhøyet risiko for følgene av en
+overdosering (se pkt. 4.4: Ortostatisk hypotensjon).
+
+Behandling av overdose
+Det finnes ingen spesifikk antidot mot kvetiapin. Ved tegn på alvorlige symptomer skal muligheten for
+at flere legemidler er innblandet vurderes. Intensivbehandling anbefales, inkludert sikring og
+vedlikehold av frie luftveier, sikring av tilstrekkelig oksygen og luftpassasje samt kardiovaskulær
+overvåking.
+
+I henhold til publisert litteratur kan pasienter med delirium og agitasjon og et tydelig antikolinergt
+syndrom behandles med fysostigmin, 1–2 mg (under kontinuerlig EKG-monitorering). Dette anbefales
+ikke som standard behandling siden fysostigmin kan ha potensiell negativ effekt på hjertets
+ledningsevne. Fysostigmin kan brukes dersom det ikke er noen avvik i EKG. Bruk ikke fysostigmin
+ved tilfeller av rytmeforstyrrelser, enhver grad av hjerteblokk eller QRS-utvidelse.
+
+Selv om forebygging av absorpsjon ved overdosering ikke er undersøkt, kan magetømming være
+indisert ved alvorlig forgiftning og hvis det er mulig å gjennomføre innen 1 time etter inntak.
+Administrering av kull bør vurderes.
+
+Ved eventuell kvetiapinoverdose bør refraktorisk hypotensjon behandles med egnede tiltak, som
+intravenøs væske og/eller sympatomimetiske midler. Adrenalin og dopamin bør unngås, siden
+betastimuleringen kan forverre hypotensjonen ved innsetting av kvetiapinindusert alfa-blokkering.
+
+Tett medisinsk oppfølging og overvåking skal fortsette inntil pasienten kommer seg.
+
+Ved overdosering med kvetiapin med forlenget frisetting er det sett forsinket maksimal sedasjon og
+maksimal puls og forlenget oppvåkning, sammenlignet med overdosering med kvetiapin med
+umiddelbar frisetting.
+
+Ved overdosering med kvetiapin med forlenget frisetting er det rapportert om besoardannelse i
+magesekken. Egnet bildediagnostikk anbefales for å veilede videre pasientbehandling. Standard
+ventrikkeltømming er trolig ikke effektivt for å fjerne besoaret på grunn av en gummiliknende, klebrig
+konsistens av massen.
+
+I noen tilfeller er endoskopisk fjerning av farmakobesoarer utført med godt resultat.
+
+
+5.    FARMAKOLOGISKE EGENSKAPER
+
+5.1   Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Antipsykotika; diazepiner, oksazepiner, tiazepiner og oksepiner.
+ATC-kode: N05A H04

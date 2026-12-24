@@ -1,0 +1,53 @@
+Responsfrekvenser (YMRS-forbedring ≥50 %) var 64 % for Kvetiapine Accord 400 mg/døgn, 58 %
+for 600 mg/døgn og 37 % i placebogruppen.
+
+I schizofrenistudien var forskjellen i LS gjennomsnittlig endring fra baseline i PANSS total score
+(aktiv minus placebo) -8,16 for kvetiapine 400 mg/døgn og -9,29 for kvetiapin 800 mg/døgn. Verken
+kvetiapinbehandling med lav dose (400 mg/døgn) eller med høy dose (800 mg/døgn) var overlegen i
+forhold til placebo med hensyn til prosentandelen av pasienter som oppnår respons, definert som
+30 % reduksjon fra baseline i PANSS total score. Både ved mani og schizofreni førte høyere doser til
+numerisk lavere responsfrekvenser.
+
+I en tredje kortvarig placebokontrollert monoterapistudie med kvetiapine-depottabletter hos barn og
+ungdom (10–17 år) med bipolar depresjon, ble ikke effekt påvist.
+
+Det foreligger ingen data om vedlikehold av effekt eller forebygging av tilbakefall i denne
+aldersgruppen.
+
+Klinisk sikkerhet
+
+I de kortvarige pediatriske studiene med kvetiapin beskrevet ovenfor, var ratene av EPS i den aktive
+gruppen kontra placebo 12,9 % kontra 5,3 % i schizofrenistudien, 3,6 % kontra 1,1 % i studien av
+bipolar mani, og 1,1 % kontra 0 % i studien av bipolar depresjon. Ratene av vektøkning ≥ 7 % av
+kroppsvekt ved baseline i den aktive armen kontra placebo var 17 % kontra 2,5 % i studiene av
+schizofreni og bipolar mani, og 12,5 % kontra 6 % i studien av bipolar depresjon. Ratene av
+selvmordsrelaterte hendelser i den aktive gruppen kontra placebo var 1,4 % kontra 1,3 % i studien av
+schizofreni, 1,0 % kontra 0 % i studien av bipolar mani, og 1,1 % kontra 0 % i studien av bipolar
+depresjon. Under en forlenget oppfølgingsfase etter behandling i studien av bipolar depresjon,
+forekom to ytterligere selvmordsrelaterte hendelser hos to pasienter;
+
+Langsiktig sikkerhet
+En 26-ukers åpen forlengelse av de akutte studiene (n = 380 pasienter), med kvetiapin dosert fleksibelt
+ved 400–800 mg/døgn, produserte ytterligere sikkerhetsdata. Økninger i blodtrykk ble rapportert hos
+barn og voksne og økt appetitt, ekstrapyramidale symptomer og forhøyede nivåer av serumprolaktin
+ble rapportert med høyere frekvens hos barn og voksne enn hos voksne pasienter (se pkt. 4.4 og 4.8).
+Når det gjelder vektøkning, etter å ha justert for normal vekst over tid, ble en økning av
+kroppsmasseindeks (BMI) på minst 0,5 standardavvik fra baseline brukt som målestokk for en klinisk
+signifikant endring; 18,3 % av pasienter som ble behandlet med kvetiapin i minst 26 uker oppfylte
+dette kriteriet.
+
+5.2   Farmakokinetiske egenskaper
+
+Absorpsjon
+Kvetiapin absorberes godt etter peroral administrasjon. Kvetiapine Accord oppnår toppkonsentrasjoner
+av kvetiapin og norkvetiapin i plasma ca. 6 timer etter administrasjon (Tmax). Steady-state molare
+toppkonsentrasjoner av den aktive metabolitten norkvetiapin er 35 % av de som observeres for
+kvetiapin.
+
+Farmakokinetikken til kvetiapin og norkvetiapin er lineær og doseproporsjonal for doser på opptil
+800 mg administrert én gang daglig. Når Quetiapine Accord administreres én gang daglig
+sammenlignes med den samme totale daglige dosen med kvetiapinfumarat (kvetiapin-tablett med
+umiddelbar frisetting) administrert to ganger daglig, er området under plasmakonsentrasjonstidskurven
+(AUC) tilsvarende, men maksimum plasmakonsentrasjon (Cmax) er 13 % lavere ved steady state. Når
+Quetiapine Accord sammenlignes med kvetiapin-tabletter med umiddelbar frisetting, er
+norkvetiapinmetabolitten AUC 18 % lavere.

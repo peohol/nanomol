@@ -1,0 +1,59 @@
+    Fertilitet
+    Virkningen av kvetiapin på fertilitet hos mennesker er ikke fastslått. Effekter knyttet til forhøyet
+    prolaktinnivåer ble sett hos rotter, selv om disse ikke er direkte relevante for mennesker (se pkt. 5.3,
+    prekliniske data).
+
+    4.7      Påvirkning av evnen til å kjøre bil og bruke maskiner
+
+    Tatt i betraktning de primære effektene på sentralnervesystemet, kan kvetiapin forstyrre aktivitetene
+    som krever mental årvåkenhet. Pasientene bør derfor frarådes å kjøre eller bruke maskiner til deres
+    individuelle følsomhet overfor dette er kjent.
+
+    4.8    Bivirkninger
+
+    De hyppigst rapporterte bivirkningene med kvetiapin (≥10 %) er søvnighet, svimmelhet, hodepine,
+    munntørrhet, abstinenssymptomer (seponering), økning av totalkolesterol (hovedsakelig LDL
+    kolesterol), reduksjon i HDL-kolesterol, vektøkning, redusert hemoglobin og ekstrapyramidale
+    symptomer.
+
+    Forekomsten av bivirkninger assosiert med kvetiapinbehandling er oppført i tabellen nedenfor (Tabell
+    1) i henhold til formatet anbefalt av Council for International Organizations of Medical Sciences
+    (CIOMS III Working Group 1995).
+
+    Tabell 1 Bivirkninger assosiert med kvetiapin-behandling
+
+    Frekvensen av bivirkninger er rangert i henhold til følgende: Svært vanlige (≥ 1/10), vanlige
+    (≥1/100 til <1/10), mindre vanlige (≥1/1000 til <1/100), sjeldne (≥1/10 000 til <1/1000) og svært
+    sjeldne (<1/10 000), ikke kjent (kan ikke anslås utifra tilgjengelige data).
+
+
+Organklasses      Svært vanlige     Vanlige           Mindre            Sjeldne          Svært            Ikke
+ystem                                                 vanlige                            sjeldne          kjent
+Sykdommer i       Redusert          Leukopeni1, 28,   Nøytropeni1,      Agranulocyt
+blod og           hemoglobin22      reduserte         trombocytopen     ose26
+lymfatiske                          nøytrofilverdie   i, anemi,
+organer                             r, økning i       reduserte
+                                    eosinofile        trombocyttver
+                                    granulocytter27   dier13
+Forstyrrelser i                                       Overfølsomhet                      Anafylaktisk
+immunsysteme                                          (inkludert                         reaksjon5
+t                                                     allergiske
+                                                      hudreaksjoner)
+Endokrine                           Hyperprolakti     Reduksjon i                        Forstyrret
+                                                              24
+sykdommer                           nemi15,           fritt T3 ,                         sekresjon av
+                                    reduksjon i       hypotyreose21                      antidiuretisk
+                                             24
+                                    total T4 ,                                           hormon
+                                    reduksjon i
+                                    fritt T4 24,
+                                    reduksjon i
+                                    total T3 24,
+                                    økning i
+                                    TSH 24
+Stoffskifte- og   Økte              Økt appetitt,     Hyponatremi19     Metabolsk
+ernæringsbetin    serumtriglyseri   blodglukose       , diabetes        syndrom29
+gede              dnivåer10,30      økt til           mellitus1,5
+sykdommer         Økte nivåer av    hyperglykemis     forverring av
+
+                                                        12

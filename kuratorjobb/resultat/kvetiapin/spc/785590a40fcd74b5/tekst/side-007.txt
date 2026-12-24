@@ -1,0 +1,57 @@
+Lipider
+I kliniske studier med kvetiapin er det sett økning i triglyserider, LDL og totalkolesterol og reduksjon i
+HDL-kolesterol (se pkt. 4.8). Endringer i lipidnivåer skal behandles på en klinisk hensiktsmessig måte.
+
+QT-forlengelse
+I kliniske studier og ved bruk i henhold til preparatomtalen er ikke kvetiapin forbundet med en
+vedvarende økning i absolutt QT-intervall. QT-forlengelse er sett ved terapeutiske doser (se pkt.
+4.8) og ved overdose (se pkt. 4.9) etter markedsføring. Som med andre antipsykotika skal man
+utvise forsiktighet når kvetiapin forskrives til pasienter med kardiovaskulær sykdom eller
+familiehistorie med QT-forlengelse. Forsiktighet skal også utvises når kvetiapin forskrives enten
+sammen med legemidler som er kjent for å øke QT-intervallet, eller ved samtidig bruk av
+nevroleptika, spesielt hos eldre, hos pasienter med medfødt forlenget QT-syndrom, kongestiv
+hjertesvikt, hjertehypertrofi, hypokalemi eller hypomagnesemi (se pkt. 4.5).
+
+Kardiomyopati og myokarditt
+Det er rapportert om kardiomyopati og myokarditt i kliniske studier og i perioden etter
+markedsføring (se pkt. 4.8). Hos pasienter med mistenkt kardiomyopati eller myokarditt bør det
+vurderes å avslutte behandlingen med kvetiapin.
+
+Alvorlige kutane bivirkninger
+Alvorlige kutane bivirkninger (SCARs), som kan være livstruende eller fatale, har i svært sjeldne
+tilfeller blitt rapportert i forbindelse med kvetiapinbehandling og inkluderer Stevens-Johnsons
+syndrom (SJS), toksisk epidermal nekrolyse (TEN), akutt generalisert eksantematøs pustulose
+(AGEP), erythema multiforme og legemiddelreaksjon med eosinofili og systemiske symptomer
+(DRESS). Vanligvis opptrer alvorlige kutane bivirkninger med en eller flere av følgende symptomer:
+utbredt hudutslett som kan være kløende eller forbundet med pustler, eksfoliativ dermatitt, feber,
+lymfadenopati og potensielt eosinofili eller nøytrofili. De fleste av disse reaksjonene forekom innen
+4 uker etter oppstart av behandling med kvetiapin, men noen DRESS-reaksjoner forekom innen 6 uker
+etter oppstart av behandling med kvetiapin. Hvis tegn og symptomer på slike alvorlige hudreaksjoner
+oppstår, skal kvetiapin seponeres umiddelbart og en alternativ behandling vurderes.
+
+Seponering
+Akutte symptomer som søvnløshet, kvalme, hodepine, diaré, oppkast, svimmelhet og irritabilitet har
+blitt beskrevet ved brå seponering av kvetiapin. Gradvis seponering over en periode på minst én til
+to uker anbefales (se pkt. 4.8).
+
+Eldre pasienter med demensrelatert psykose
+Kvetiapin er ikke godkjent til behandling av pasienter med demensrelatert psykose.
+
+Randomiserte, placebokontrollerte studier på demenspopulasjon har for enkelte atypiske
+antipsykotika vist omtrent tre ganger økt risiko for cerebrovaskulære bivirkninger. Mekanismen bak
+risikoøkningen er ikke kjent. En økt risiko kan ikke utelukkes for andre antipsykotika eller andre
+pasientpopulasjoner. Kvetiapin skal brukes med forsiktighet hos pasienter med risikofaktorer for
+slag.
+
+I en metaanalyse av atypiske antipsykotiske legemidler har det blitt rapportert at eldre pasienter med
+demensrelatert psykose har en økt risiko for død sammenlignet med placebo. I to 10-ukers
+placebokontrollerte kvetiapinstudier på samme pasientpopulasjon (n = 710; gjennomsnittsalder:
+83 år; intervall: 56–99 år) var insidensen av mortalitet hos kvetiapinbehandlede pasienter 5,5 % mot
+3,2 % i placebogruppen. Dødsårsakene for pasientene i disse studiene var varierende og som
+forventet for denne populasjonen.
+
+Eldre pasienter med Parkinsons sykdom (PD)/parkinsonisme
+En populasjonsbasert retrospektiv studie av kvetiapin til behandling av pasienter med MDD, viste økt
+risiko for død ved bruk av kvetiapin hos pasienter > 65 år. Denne sammenhengen var ikke til stede når
+pasienter med PD ble fjernet fra analysen. Forsiktighet bør utvises dersom kvetiapin forskrives til eldre
+pasienter med PD.

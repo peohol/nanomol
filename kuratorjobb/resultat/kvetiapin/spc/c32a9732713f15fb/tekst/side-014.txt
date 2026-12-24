@@ -1,0 +1,55 @@
+24.   Basert på endringer fra normal baseline til potensiell klinisk viktig verdi når som helst etter baseline i alle
+      studier. Endringer i total T4, fritt T4, total T3 og fritt T3 er definert som < 0,8 x LLN (pmol/l) og endringer i
+      TSH er > 5 mIU/l når som helst.
+25.   Basert på økt hyppighet av oppkast hos eldre pasienter (≥ 65 år).
+26.   Basert på endring i nøytrofiler fra >=1,5 x 109/l ved baseline til < 0,5 x 109/l når som helst under behandling,
+      og basert på pasienter med alvorlig nøytropeni (< 0,5 x 109/l) og infeksjon under alle kliniske studier med
+      kvetiapin (se pkt. 4.4).
+27.   Basert på endringer fra normal baseline til potensiell klinisk viktig verdi når som helst etter baseline i alle
+      studier. Endringer for eosinofile granulocytter er definert som > 1 x 109 celler/l når som helst.
+28.   Basert på endringer fra normal baseline til potensiell klinisk viktig verdi når som helst etter baseline i alle
+      studier. Endringer for WBC er definert som ≤ 3 x 109 celler/l når som helst.
+29.   Basert på rapporter om bivirkninger for metabolsk syndrom fra alle kliniske forsøk med kvetiapin.
+30.   Hos noen pasienter ble en forverring av flere enn én av de metabolske faktorene som vekt, blodglukose og
+      lipider observert i kliniske studier (se pkt. 4.4).
+31.   Se pkt. 4.6
+32.   Kan oppstå ved eller rett etter oppstart av behandling og være assosiert med hypotensjon og/eller synkope.
+      Frekvens er basert på bivirkningsrapportering av bradykardi og relaterte hendelser fra alle kliniske studier
+      med kvetiapin.
+33.   Basert på én retrospektiv, ikke-randomisert epidemiologisk studie.
+
+Det er rapportert tilfeller av QT-forlengelse, ventrikulær arytmi, plutselig uventet død, hjertestans og
+torsade de pointes ved bruk av nevroleptika, og dette betraktes som en klasseeffekt.
+
+Alvorlige hudreaksjoner (SCARs), inkludert Stevens-Johnsons syndrom (SJS), toksisk epidermal
+nekrolyse (TEN) og legemiddelutslett med eosinofili og systemiske symptomer (DRESS), er rapportert i
+forbindelse med kvetiapinbehandling.
+
+Pediatrisk populasjon
+De samme bivirkningene som beskrevet ovenfor for voksne skal vurderes for barn og ungdom. Følgende
+tabell gir et sammendrag over bivirkninger som oppstår i en hyppigere frekvenskategori hos barn og
+ungdom (10-17 år) enn hos den voksne populasjonen, eller bivirkninger som ikke har vært identifisert hos
+den voksne populasjonen.
+
+Tabell 2     Bivirkninger hos barn og ungdom forbundet med kvetiapinbehandling som
+             forekommer med en høyere frekvens enn hos voksne, eller som ikke er sett i den voksne
+             populasjonen
+
+Frekvens for bivirkninger er rangert i henhold til følgende: Svært vanlige (> 1/10), vanlige (> 1/100,
+< 1/10), mindre vanlige (> 1/1000, < 1/100), sjeldne (> 1/10 000, < 1/1000) og svært sjeldne (< 1/10 000).
+
+Organklassesystem (SOC)               Svært vanlige                             Vanlige
+Endokrine sykdommer                   Økt prolaktinnivå1
+Stoffskifte- og                       Økt appetitt
+ernæringsbetingede sykdommer
+Nevrologiske sykdommer                Ekstrapyramidale symptomer3,4             Synkope
+Karsykdommer                          Økt blodtrykk2
+Sykdommer i                                                                     Rhinitt
+respirasjonsorganer, thorax og
+mediastinum
+Gastrointestinale sykdommer           Oppkast
+Generelle lidelser og reaksjoner                                                Irritabilitet3
+på administrasjonsstedet
+
+
+                                                          14

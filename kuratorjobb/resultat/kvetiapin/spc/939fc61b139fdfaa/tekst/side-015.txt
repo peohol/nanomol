@@ -1,0 +1,58 @@
+Det finnes ingen spesifikk antidot til kvetiapin. Ved tegn på alvorlig overdosering bør mulighetene for
+at flere medikamenter er innblandet vurderes, og prosedyrer for intensivpleie anbefales, blant annet
+etablering og opprettholdelse av åpne luftveier, tilstrekkelig oksygen og luftpassasje samt
+kardiovaskulær overvåking. Selv om forebygging av absorpsjon ved overdosering ikke er undersøkt,
+kan det ved alvorlig forgiftning være nødvendig med magetømming, som om mulig bør utføres innen
+1 time etter inntak. Administrering av aktivt kull bør vurderes.
+
+I henhold til publisert litteratur kan pasienter med delirium og agitasjon og et tydelig antikolinergt
+syndrom behandles med fysostigmin, 1-2 mg (under kontinuerlig EKG-monitorering). Dette
+anbefales ikke som standard behandling, siden fysostigmin kan ha potensiell negativ effekt på
+hjertets ledningsevne. Fysostigmin kan brukes dersom det ikke er noen avvik i EKG. Bruk ikke
+fysostigmin ved tilfeller av rytmeforstyrrelser, enhver grad av hjerteblokk eller QRS-utvidelse.
+
+Selv om forebygging av absorpsjon ved overdosering ikke er undersøkt, kan magetømming være
+indisert ved alvorlig forgiftning og hvis det er mulig å gjennomføre innen 1 time etter inntak.
+Administrering av kull bør vurderes.
+
+Ved eventuell overdosering av kvetiapin bør refraktær hypotensjon behandles med egnede tiltak, som
+intravenøs væske og/eller sympatomimetiske midler. Adrenalin og dopamin bør unngås, siden
+betastimulering kan forverre hypotensjon ved kvetiapin-indusert alfa-blokade.
+
+Tett oppfølging og overvåking bør fortsette til pasienten kommer seg.
+
+
+5.    FARMAKOLOGISKE EGENSKAPER
+
+5.1 Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Antipsykotika; Diazepiner, oksazepiner, tiazepiner og oksepiner
+ATC-kode: N05A H04
+
+Virkningsmekanisme
+Kvetiapin er et atypisk antipsykotisk middel. Kvetiapin og den aktive humane plasmametabolitten,
+norkvetiapin, interagerer med et bredt spekter av neurotransmittorreseptorer. Kvetiapin og
+norkvetiapin har affinitet til serotonin (5HT2)- og dopamin D1- og D2-reseptorer i hjernen. Det er
+denne kombinasjonen av reseptorantagonisme med høyere affinitet for 5HT2 i forhold til D2-reseptorer
+som anses å bidra til kvetiapins kliniske antipsykotiske egenskaper og det lave potensialet for
+ekstrapyramidale bivirkninger sammenlignet med typiske antipsykotiske midler. Kvetiapin og
+norkvetiapin har ingen målbar affinitet til benzodiazepinreseptorer, men høy affinitet til histaminerge
+og adrenerge alfa1-reseptorer og moderat affinitet til adrenerge alfa2-reseptorer. Kvetiapin har også lav
+eller ingen affinitet til muskarinerge reseptorer, mens norkvetiapin har moderat til høy affinitet til flere
+muskarinerge reseptorer, som muligens kan forklare antikolinerge (muskarinerge) effekter.
+Norkvetiapins hemming av NET og delvis agonisteffekt på 5HT1A-stedene kan bidra til kvetiapins
+virkning som et antidepressivum.
+
+Farmakodynamiske effekter:
+Kvetiapin er aktivt i tester for antipsykotisk effekt, for eksempel betinget unnvikelsesrespons. Midlet
+motvirker også effekten av dopaminagonister målt enten adferdsmessig eller elektrofysiologisk, og
+øker konsentrasjonen av dopaminmetabolitter, en nevrokjemisk indeks for D2-reseptorblokade.
+
+I prekliniske tester som anslår ekstrapyramidale bivirkninger (EPS), skiller kvetiapin seg fra typiske
+antipsykotiske midlene og viser en atypisk profil. Bruk av kvetiapin over lang tid fører ikke til
+overfølsomhet overfor dopamine D2-reseptorer. Kvetiapin gir kun svak katalepsi ved doser som
+blokkerer dopamine D2-reseptorer. Ved administrering av kvetiapin over lang tid ses en selektivitet i
+det limbiske system gjennom depolariserende blokade av mesolimbiske nevroner, men ikke av
+dopamininneholdende nigrostriatale nevroner. Kvetiapin viser meget lavt potensiale for å indusere
+
+                                                    15

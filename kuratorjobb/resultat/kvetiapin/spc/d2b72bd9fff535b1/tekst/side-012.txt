@@ -1,0 +1,72 @@
+De hyppigst rapporterte bivirkningene med kvetiapin (≥10%) er søvnighet, svimmelhet, hodepine,
+munntørrhet, abstinenssymptomer (seponeringssymptomer), forhøyede serumtriglyseridnivåer
+(hovedsakelig LDL-kolesterol), redusert HDL-kolesterol, vektøkning, reduserte hemoglobin og
+ekstrapyramidale symptomer.
+
+Forekomsten av bivirkninger assosiert med kvetiapinbehandling er oppført i tabellen nedenfor (Tabell
+1) i henhold til formatet anbefalt av Council for International Organizations of Medical Sciences
+(CIOMS III Working Group 1995).
+
+Tabell 1                       Bivirkninger forbundet med kvetiapin-behandling
+
+Frekvensene av bivirkninger er rangert i henhold til følgende: Svært vanlige (≥1/10), vanlige
+(≥1/100, <1/10), mindre vanlige (≥1/1000, <1/100), sjeldne (≥1/10 000, <1/1000) og svært sjeldne
+(<1/10 000) og ikke kjent (kan ikke anslås utifra tilgjengelige data).
+
+Organsystem        Svært vanlige          Vanlige                     Mindre vanlige          Sjeldne                Svært sjeldne     Ikke kjent
+Sykdommer i        Redudsert             Leukopeni1,28        ,       Nøytropeni1,            Agranulocytose26
+blod         og    hemoglobin22          reduserte                    trombocytopeni,
+lymfatiske                               nøytrofilverdier, økte       anemi,     reduserte
+organer                                  eosinofilverdier27           trombocyttverdier13
+Forstyrrelser i                                                      Overfølsomhet                                   Anafylaktisk
+immunsystemet                                                        (inkludert allergiske                           reaksjon5
+                                                                     hudreaksjoner)
+Endokrine                                Hyperprolaktinemi15,        Reduserte verdier av                            Upassende
+                                                                                        24
+sykdommer                                reduserte verdier av        fritt            T3 ,                           antidiuretisk
+                                                                                 21
+                                         totalt T424, reduserte      hypotyreose                                     hormonsekresjo
+                                                                24
+                                         verdier av fritt T4 ,                                                       n
+                                         reduserte24 verdier av
+                                         totalt T3 , økte verdier
+                                         av TSH24
+Stoffskifte- og    Økte                  Økt appetitt, økning av     Hyponatremi19,           Metabolisk
+ernæringsbetin     serumverdier av       blodglukose          til    diabetes mellitus1,5,    syndrom29
+gede               triglyserider10,30    hyperglykemiske             forverring          av
+sykdommer          økte verdier av       nivåer6, 30                 diabetes
+                   totalkolesterol
+                   (primært LDL-
+                   kolesterol)11,30
+                   reduserte
+                   verdier          av
+                   HDL-
+                   kolesterol17,30,
+                   vektøkning8,30
+Psykiatriske                             Unormale drømmer og                                  Somnambulisme
+lidelser                                 mareritt,   suicidale                                og         relaterte
+                                         tanker og suicidal                                   bivirkninger,
+                                         atferd20                                             f.eks. å snakke i
+                                                                                              søvne             og
+                                                                                              søvnrelaterte
+                                                                                              spiseforstyrrelser
+Nevrologiske       Svimmelhet4,16,       Dysartri                    Krampeanfall1,
+sykdommer          somnolens2,16,                                    rastløse ben, tardiv
+                   hodepine,                                         dyskinesi1,5         ,
+                   ekstrapyramidal                                   synkope4, 16
+                   e symptomer1,21                                   forvirringstilstand
+Hjertesykdomm                            Takykardi4,                 Forlenget         QT-                                            Kardiomyopat
+er                                       palpitasjoner23             intervall1,12, 18 ,                                              i, myokarditt
+                                                                     bradykardi32
+Øyesykdommer                             Tåkesyn
+Karsykdommer                             Ortostatisk                                          Venøs                                    Stroke34
+                                         hypotensjon4, 16                                     tromboembolisme1
+Sykdommer      i                         Dyspné23                    Rhinitt
+respirasjonsorg
+aner, thorax og
+mediastinum
+Gastrointestinal   Munntørrhet           Forstoppelse,               Dysfagi7                 Pankreatitt1,
+e sykdommer                              dyspepsi, brekninger25                               tarmobstruksjon/il
+                                                                                              eus
+Sykdommer  i                             Økte serumverdier av        Økte nivåer        av    Gulsott5, hepatitt
+lever     og                             alaninaminotransferase      serumaspartat-
