@@ -1,0 +1,29 @@
+{
+  "versjon": 1,
+  "stoffer": [
+    "alprazolam",
+    "diazepam",
+    "flunitrazepam",
+    "klobazam",
+    "klonazepam",
+    "nitrazepam",
+    "oksazepam",
+    "zolpidem",
+    "zopiklon",
+    "ghb",
+    "ketamin",
+    "lsd",
+    "buprenorfin",
+    "metadon",
+    "morfin",
+    "oksykodon",
+    "amfetamin",
+    "kokain",
+    "mdma",
+    "metamfetamin",
+    "metylfenidat"
+  ],
+  "oppgaver": [
+    "funksjonstest"
+  ]
+}
