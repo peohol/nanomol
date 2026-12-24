@@ -1,7 +1,7 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-23T20:25:52.247Z",
-  "malt_kl": "2026-12-23T01:00:49.569Z",
+  "oppdatert_kl": "2026-12-24T00:40:53.300Z",
+  "malt_kl": "2026-12-24T00:40:53.300Z",
   "teller": 149,
   "stoffer": {
     "alprazolam": {
@@ -3363,7 +3363,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-23T20:25:52.247Z",
+          "kl": "2026-12-24T00:40:53.300Z",
           "kilde": "system"
         }
       ],
@@ -5326,16 +5326,11 @@
     "kvetiapin": {
       "stoff": "kvetiapin",
       "navn": "Kvetiapin",
-      "status": "klar",
+      "status": "blokkert",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 82.3,
-        "grunner": [
-          "De novo-kuratering i runden som gjelder.",
-          "Sist kuratert 2026-10-05.",
-          "1 av 13 redaksjonelle seksjoner er tomme.",
-          "3 av 51 elementer har ingen kilde."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-21T04:28:16.090Z",
@@ -5353,7 +5348,14 @@
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "blokkeringer": [],
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
+          "kl": "2026-12-24T00:40:53.300Z",
+          "kilde": "system"
+        }
+      ],
       "sist_kuratert": {
         "kl": "2026-10-05T16:51:00.000Z",
         "modus": "oppdatering",
@@ -9011,7 +9013,7 @@
       "status": "klar",
       "modus": "oppfolging",
       "prioritet": {
-        "poeng": 426.3,
+        "poeng": 426.6,
         "grunner": [
           "Oppfølging: 10 kontrollpunkter ble stoppet av sikkerhetsfilteret i kurateringen publisert 2026-12-15 (viktige_data/toksisk_omrade; viktige_data/alvorlig_intoksikasjon; virkninger/Fenomenologi; toksisitet_forgiftning; toksisitet_forgiftning/Toksisk dose og eksponering; toksisitet_forgiftning/Toksiske konsentrasjoner; toksisitet_forgiftning/Klinisk forgiftningsbilde; toksisitet_forgiftning/Alvorlige komplikasjoner; toksisitet_forgiftning/Toksikokinetiske særtrekk; toksisitet_forgiftning/Behandling ved forgiftning).",
           "Sist kuratert 2026-12-15.",
@@ -11878,15 +11880,15 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-23T01:00:51.178Z",
+        "kl": "2026-12-24T00:40:53.904Z",
         "side": true,
-        "elementer": 28,
+        "elementer": 29,
         "redaksjonelle_paneler": 13,
         "paneler_med_innhold": 10,
         "referanser": 6,
         "elementer_uten_kilde": 0,
         "fest": "koblet",
-        "versjon": "1:b7d4e0417f3093c749d84423ec357a0f"
+        "versjon": "1:b93720273781431859c5cca123b30275"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11912,25 +11914,24 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 470,
+        "poeng": 373.1,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Aldri kuratert.",
           "Ingen kuratering å regne alderen fra.",
-          "13 av 13 redaksjonelle seksjoner er tomme.",
-          "Bare 0 referanser."
+          "3 av 13 redaksjonelle seksjoner er tomme."
         ]
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-24T00:40:53.904Z",
         "side": true,
-        "elementer": 1,
+        "elementer": 26,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 0,
-        "referanser": 0,
+        "paneler_med_innhold": 10,
+        "referanser": 5,
         "elementer_uten_kilde": 0,
         "fest": "koblet",
-        "versjon": "1:db77b3a8e12a663d76b14610fae7e9fa"
+        "versjon": "1:83572512a9ffe8ffce5bd31f64a33352"
       },
       "reservasjon": null,
       "forsok": 0,
