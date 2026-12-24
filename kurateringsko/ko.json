@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-24T04:27:50.275Z",
+  "oppdatert_kl": "2026-12-24T08:28:56.920Z",
   "malt_kl": "2026-12-24T00:40:53.300Z",
   "teller": 149,
   "stoffer": {
@@ -3363,7 +3363,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-24T04:27:50.275Z",
+          "kl": "2026-12-24T08:28:56.920Z",
           "kilde": "system"
         }
       ],
@@ -5352,7 +5352,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-24T04:27:50.275Z",
+          "kl": "2026-12-24T08:28:56.920Z",
           "kilde": "system"
         }
       ],
@@ -8722,7 +8722,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 70.3,
+        "poeng": 70.5,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-10."
@@ -12213,35 +12213,6 @@
     }
   },
   "okter": {
-    "kurateringsko/okt/20261221-215103": {
-      "ider": [
-        "reserver-6",
-        "tilbakestill-1",
-        "reserver-5",
-        "fullfort-3",
-        "blokkert-2",
-        "blokkert-1",
-        "reserver-2",
-        "frigi-1",
-        "reserver-1"
-      ],
-      "siste": {
-        "id": "reserver-6",
-        "sha256": "880da4af85428dedbb24bed82b049a71ae5264eecbc38394f9670c886d9b948c",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "reserver-6",
-          "foresporsel_sha256": "880da4af85428dedbb24bed82b049a71ae5264eecbc38394f9670c886d9b948c",
-          "handling": "reserver",
-          "utfall": "avvist",
-          "melding": "eslikarbazepin kan ikke reserveres nå: publisert.",
-          "behandlet_kl": "2026-12-22T04:25:58.935Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/50971830510"
-        }
-      },
-      "besvart_commit": "0570e9c64f82ead08507fb80e7703da3f65adb4e",
-      "sist_brukt_kl": "2026-12-22T04:25:58.935Z"
-    },
     "kurateringsko/okt/20261222-152006": {
       "ider": [
         "fullfort-1",
