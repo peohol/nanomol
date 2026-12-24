@@ -1,0 +1,15 @@
+{
+  "id": "20261224-122012-bf09a5",
+  "semver": "patch",
+  "opprettet": "2026-12-24T12:20:12Z",
+  "sammendrag": "Reglene for «Påvirkning av kjøreevne» er avstemt mot seksjonen i appen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Kurator- og kontrollørinstruksen sier nå hva appen viser selv, og hva teksten skal inneholde.",
+    "Fagsidene er uendret. Teksten om faste grenser og førerkortvurdering skrives stoff for stoff."
+  ],
+  "utenVarsel": true
+}

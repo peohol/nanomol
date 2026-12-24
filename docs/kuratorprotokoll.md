@@ -90,8 +90,9 @@ Hvert krav kontrolleres i selvtesten og av kontrolløren.
    kildene bærer (effektstørrelser, absolutte risikoer og begrensninger står
    der de trengs).
 8. **De automatiske lagene dupliseres ikke.** FEST (preparatene og
-   interaksjonene), CYPinfo, PubChem, Farmakologiportalen og de
-   strukturerte bivirkningene vises av appen selv. De kopieres ikke inn i
+   interaksjonene), CYPinfo, PubChem, Farmakologiportalen, de faste
+   grensene for kjøring fra forskriften og de strukturerte bivirkningene vises
+   av appen selv. De kopieres ikke inn i
    teksten, men kontrolleres produksjonsnært med funksjonstesten. En kontroll
    funksjonstesten ikke dekker, står som gjenstående i evidensjournalen og
    kvitteres aldri ut som bestått. **Funksjonstesten dekker CYPinfo fra
@@ -151,8 +152,8 @@ Kuratoren melder hva den gjør med `aktivitet` (med seksjonen og kortet), så
    farmakodynamikk, farmakokinetikk, farmakogenetikk, TDM og
    konsentrasjon–utfall, toksisitet og forgiftning, graviditet, amming og
    fertilitet, avhengighet, toleranse og seponering, kjøreevne (forskriften,
-   rapportene bak den og førerkortveilederen, når seksjonen finnes), og kontroll
-   av de automatiske lagene.
+   rapportene bak den og førerkortveilederen), og kontroll av de automatiske
+   lagene.
 3. **Den adversariale kontrollen.** Hovedkonklusjonene prøves mot de
    kildene som kan tale imot: observasjonsdata mot metaanalyser, en
    regulatorisk forsiktighetsformulering mot en klinisk vurdering, eldre mot
@@ -353,12 +354,12 @@ siteringer, som ellers.
 
 ## Påvirkning av kjøreevne
 
-Seksjonen samler det som gjelder bilkjøring for stoffet (fagansvarliges
-bestilling 2026-12-24): «Faste grenser», «Førerkortvurdering» og
-«Varseltrekant», i den rekkefølgen. Den bygges i appen etter sak #1271. Reglene
-her gjelder fra den dagen kortene står i `PANELER`; før det skrives ingenting av
-dette i andre seksjoner i påvente av den. Kortene er faste kort, så reglene
-over gjelder også dem.
+Seksjonen (`kjoreevne`) samler det som gjelder bilkjøring for stoffet
+(fagansvarliges bestilling 2026-12-24) og har stått i appen siden 2026-12-24
+(sak #1271). Den har tre deler: de faste kortene «Faste grenser» og
+«Førerkortvurdering», som kuratoren skriver etter reglene over og her, og
+«Varseltrekant», som appen lager selv. Hva appen viser automatisk, og på hvilke
+sider, står i `docs/faginnhold.md` («Påvirkning av kjøreevne»).
 
 De faste grensene og helsekravene til førerkort er to ulike regelverk. De faste
 grensene avgjør når en fører regnes som påvirket. Helsekravene avgjør om
@@ -383,10 +384,14 @@ gjelder den levende siden.
 
 ### Faste grenser
 
-- **Tallene kommer bare fra forskriften** om faste grenser (FOR-2012-01-20-85),
-  vedlegg I, og omregningsfaktorene fra vedlegg II. En rapport er aldri kilden
-  til en gjeldende grense, også når tallet er det samme. Viser appen grensene
-  selv, er de et automatisk lag (krav 8) og gjentas ikke i teksten.
+- **De gjeldende grensene er et automatisk lag** (krav 8). Appen viser dem over
+  teksten, fra forskriften om faste grenser (FOR-2012-01-20-85): grensene i
+  vedlegg I, omregningsfaktorene i vedlegg II, at de gjelder fullblod, hvilken
+  forbindelse hver grense gjelder, og forskriftens forklaring når en grense ikke
+  er fastsatt. Ingenting av det gjentas i teksten. Avviker en grense i appen fra
+  forskriften, meldes det som en sak til Dev. Trenger teksten en tidligere
+  grense eller et forslag som ikke ble fulgt, sier den hva tallet er og når det
+  gjaldt, så det ikke kan leses som gjeldende.
 - **Grensene gjelder fullblod.** En konsentrasjon i kortet som er målt i
   fullblod, sier det i teksten ved tallet. Den settes aldri opp mot et
   referanseområde eller et toksisk område i serum uten at teksten sier at
@@ -416,19 +421,21 @@ gjelder den levende siden.
   konflikt (krav 6).
 - **Uenighet står.** Har gruppen et flertall og et mindretall, gjengis begge,
   med hvem forskriften fulgte.
-- **En grense for en annen forbindelse navngir den.** Har en metabolitt egen
-  grense, eller omdannes stoffet til et stoff med grense, sier teksten hvilken
-  forbindelse grensen gjelder, og at stoffet på siden ikke har en egen når det
-  er slik.
-- **Unntaket for legemidler tatt etter gyldig resept** gjengis slik
+- **En vurdering av en annen forbindelse navngir den.** Viser siden grensen for
+  en metabolitt (som desmetyldiazepam på diazepam, og morfin på kodein og
+  heroin), sier teksten hvilken forbindelse vurderingen gjelder. Har
+  metabolitten egen fagside, står vurderingen av grensen der; her står bare det
+  som gjelder stoffet på siden, som hva rapportene sier om omdannelsen.
+- **Unntaket for legemidler tatt etter gyldig resept** viser appen ikke. Det står
+  derfor i teksten på hver side for et stoff som forskrives, slik
   vegtrafikkloven § 22 og forskriften § 1 har det. Det skrives aldri om til at
   det er trygt eller tillatt å kjøre.
 - **Summeringen** av benzodiazepiner og opioider omtales bare for stoffene som
   inngår i den etter vedlegg II: stoffene med omregningsfaktor, og
   referansestoffene diazepam og morfin, som de andre regnes om til og derfor
-  ikke har noen faktor i forskriften. Teksten sier at summen vurderes mot
-  straffeutmålingsgrensene for referansestoffet, og at konsentrasjoner under
-  straffbarhetsgrensen ikke summeres (forskriften § 1).
+  ikke har noen faktor i forskriften. Faktoren viser appen. Teksten sier at
+  summen vurderes mot straffeutmålingsgrensene for referansestoffet, og at
+  konsentrasjoner under straffbarhetsgrensen ikke summeres (forskriften § 1).
 
 ### Førerkortvurdering
 
@@ -453,8 +460,10 @@ gjelder den levende siden.
 
 ### Varseltrekant
 
-- **Varseltrekanten er et automatisk lag fra FEST** (krav 8). Den skrives ikke i
-  teksten, og et hull i den fylles ikke for hånd.
+- **Varseltrekanten er et automatisk lag fra FEST** (krav 8). Den er ikke et
+  kontrollpunkt i dekningsmatrisen og skrives ikke i teksten, og et hull i den
+  fylles ikke for hånd. Teksten venter ikke på den: er FEST-kopien eldre enn
+  feltet, gir funksjonstesten en advarsel, og det føres som gjenstående.
 - Merket følger DMPs liste over virkestoffer (Varseltrekantordningen), ikke
   preparatomtalens punkt 4.7. Manglende merke sier derfor ikke at stoffet er
   uten virkning på kjøreevnen, og et preparat FEST ikke har opplysningen for, er
@@ -930,3 +939,8 @@ holder dem i takt med modellen og piloten).
   faglige vurderingen hentes fra rapporten som gjorde den, og varseltrekanten er
   et automatisk lag. Reglene gjelder fra seksjonen finnes i appen (sak #1271).
   Ingen krav er svekket.
+- 2026-12-24: «Påvirkning av kjøreevne» er avstemt mot seksjonen slik den ble i
+  appen (sak #1274). Appen viser de gjeldende grensene, fullblod, hvilken
+  forbindelse grensen gjelder og omregningsfaktorene selv, så de er et automatisk
+  lag og gjentas ikke (krav 8). Unntaket for legemidler etter resept vises ikke
+  av appen og skal stå i teksten. Ingen krav er svekket.
