@@ -1,0 +1,18 @@
+{
+  "versjon": 1,
+  "status": "kjorer",
+  "jobb": {
+    "gren": "kuratorjobb/kvetiapin-20261224",
+    "foresporsel_commit": "b505bc6d01dd2ad78443ac3e1aeedd9842785f6b",
+    "foresporsel_sha256": "1ea37770bd2b27d08906a7977579dfe69a504e5778771626f7c1946e626e6352",
+    "kode_commit": "8ae85f331f1b633a69d8f30bf54c6993dcd65bc5",
+    "kjoring": "https://github.com/peohol/nanomol/actions/runs/51533905428",
+    "startet_kl": "2026-12-24T07:15:21.725Z",
+    "ferdig_kl": null
+  },
+  "foresporsel": null,
+  "referanse": null,
+  "feil": [],
+  "bruker": [],
+  "stoffer": {}
+}
