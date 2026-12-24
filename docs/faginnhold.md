@@ -60,7 +60,7 @@ kjernen og stegene ikke henter noe fra faginnholdet selv.
 | `src/components/historikk/` | Historikkvinduet og «Sist redigert», som åpner det |
 | `src/data/stoffregister.json`, `src/domain/stoffregister.ts` | Stoffregisteret: stoffene med nøkkel, navn og aliaser. Kategoriene står i databasen (`docs/stoffregister.md`) |
 | `src/domain/analyttkatalog.ts` | Laboratorieanalyttene fortolkningen kjenner |
-| `src/faginnhold/datakortplasser.ts` | Plassene for datakortene i «Viktige data», og kortene som fra før har en analyttkode i `gjelder` |
+| `src/faginnhold/datakortplasser.ts` | Plassene for datakortene i «Viktige data», fra forbindelsesregisteret og kortene siden har |
 | `src/domain/rute.ts` | Adressene, `#/stoff/<nøkkel>`, og videresendingen av de gamle |
 | `src/components/stoffside/` | Siden, panelene, skjemaene, editoren, referansevelgeren og søket |
 | `src/faginnhold/referanser.ts` | Siteringer, nummerering, piller og referanseliste, for redaksjonelle og automatiske referanser — rene funksjoner |
@@ -474,7 +474,7 @@ styrer søket og nummereringen av referansene):
 
 | Panel | Nøkkel | Elementer |
 | --- | --- | --- |
-| Identitet | `identitet` | `riktekst`: `{ dokument }` — den korte oppsummeringen av stoffet, som også står i kortet på helsiden for stoffregisteret. Navnet, kategoriene og de koblede analyttene kommer fra siden og stoffregisteret |
+| Identitet | `identitet` | `riktekst`: `{ dokument }` — den korte oppsummeringen av stoffet, som også står i kortet på helsiden for stoffregisteret. Navnet og kategoriene kommer fra siden og stoffregisteret |
 | Viktige data | `viktige_data` | Ett kort per type og forbindelse (`gjelder`, se «Datakortene per forbindelse») — `referanseomrade`, `toksisk_omrade`, `alvorlig_intoksikasjon` (gruppen konsentrasjoner), `halveringstid`, `steady_state` (gruppen kinetikk). Konsentrasjonene har `{ nedre, ovre, enhet }`; t½ og tss har `{ former: [{ stoff?, form, typisk, min, maks, enhet }] }`, én rad per legemiddelform eller stoff |
 | Farmakodynamikk | `farmakodynamikk` | `mekanismekort`: `{ maal, mekanisme, dokument? }`, i rekkefølge, som regel ett per målprotein eller mekanisme (se «Farmakodynamikken som mekanismekort»). En `riktekst` fra en senere import vises under kortene |
 | Virkninger | `virkninger` | `kinetikkort`: `{ tittel, dokument }`, i rekkefølge, som i farmakokinetikken, og foran dem det faste kortet «Fenomenologi» (`kort` og `frieKort` i `PANELER`), bare for psykoaktive stoffer (`veiledning`, se «Seksjonene med faste kort» i `docs/kuratorprotokoll.md`). Seksjonen kom til 2026-10-02 uten innhold, og fikk «Fenomenologi» 2026-10-22; i lesemodus står den først når den har kort |
@@ -501,9 +501,9 @@ står over verdien; uten `stoff` gjelder verdien sidens stoff. Er t½ eller tss
 oppgitt i farmakokinetikken, skal kortet stå i viktige data også
 (`*_halveringstid_metabolitter.sql` la til de som manglet). Det
 tidligere feltet `forbehold` vises ikke lenger, men står i eldre revisjoner,
-og t½/tss uten `former` leses som ett område eller én typisk verdi. Koden, navnet og
-kategorien i identiteten kommer fra stoffregisteret og koblingene; navnet fra
-databasen når siden finnes der.
+og t½/tss uten `former` leses som ett område eller én typisk verdi. Navnet og
+kategorien i identiteten kommer fra stoffregisteret; navnet fra databasen når
+siden finnes der.
 
 **De faste kortene.** I seksjonene med faste kort (`PANELER_MED_FASTE_KORT`:
 virkningene, toksisiteten, graviditeten og avhengigheten) har redaktøren én
@@ -750,7 +750,7 @@ historikken og kan hentes tilbake.
 
 **Søket** (`sok.ts`) er bygd for begge søkene: på siden og i hele
 kunnskapsbasen. `indekserSide` gjør én
-side om til søkedokumenter — navn, kode, aliaser, komponenter, preparatene og
+side om til søkedokumenter — navn, aliaser, preparatene og
 interaksjonene fra legemiddeldataene, overskrifter, verdier, tabellrader,
 fritekst og referanser — hver med stedet den står (side › panel › kort).
 `sok` rangerer dokumentene og lager utdrag. Søket på siden bruker indeksen til
@@ -759,15 +759,14 @@ seksjoner, som åpnes når brukeren går til et treff der.
 
 **Rangeringen** er fast og forklarbar, uten uklar likhetssøk. Alle ordene i
 søket må treffe; æ, ø og å leses som a, o og a, og aksenter og store
-bokstaver teller ikke. Navnet, koden, aliasene og komponentene sammenlignes i
+bokstaver teller ikke. Navnet og aliasene sammenlignes i
 tillegg på navnenøkkelen (`src/domain/sokenavn.ts`), som også ser bort fra
 skilletegn, greske bokstaver (Δ9/delta-9) og norsk og engelsk stavemåte
 (ph/f, th/t, ch/k, qu/kv, x/ks, c/k og en stum e til slutt): «quetiapine»
-finner Kvetiapin og «THC COOH» finner THC. Et eksakt navn, en eksakt kode og
-et eksakt alias er det beste treffet som finnes. Ellers avgjør feltet, i
-denne rekkefølgen: stoffnavn og kode, så
-alias og komponent, preparatnavn, overskrifter, verdier og tabeller, fritekst
-og til sist referanser. Innen samme felt kommer en tekst som begynner med
+finner Kvetiapin og «THC COOH» finner THC. Et eksakt navn og et
+eksakt alias er det beste treffet som finnes. Ellers avgjør feltet, i denne
+rekkefølgen: stoffnavn, alias, preparatnavn, overskrifter, verdier og tabeller,
+fritekst og til sist referanser. Innen samme felt kommer en tekst som begynner med
 søket foran en der søket begynner et ord, og den foran en der det står inne i
 et ord. Ellers står treffene i sidens rekkefølge.
 
