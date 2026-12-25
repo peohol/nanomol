@@ -1,0 +1,61 @@
+|
+egenskapene har klozapin vært forbundet med ulik grad av svekket tarmperistaltikk som spenner fra
+obstipasjon til tarmobstruksjon, fekal opphopning, paralytisk ileus, blindtarmbetennelse, megakolon
+og tarminfarkt/-iskemi (se pkt. 4.8). Ved sjeldne anledninger har disse tilfellene vært fatale. Det må
+utvises spesiell forsiktighet hos pasienter som samtidig bruker legemidler som kan forårsake forstoppelse
+(særlig medikamenter med antikolinerge egenskaper, som noen antipsykotika, antidepressiva og
+antiparkinson-medikamenter), eller har hatt sykdom i kolon eller operative inngrep i nedre abdomen, da
+dette kan forverre situasjonen. Det er viktig at forstoppelse oppdages og behandles.
+
+Feber
+Ved behandling med klozapin kan pasienten oppleve forbigående temperaturstigning til over 38 C,
+oftest observert i løpet av de 3 første ukene av behandlingen. Denne feberen er vanligvis godartet. Den kan
+i noen tilfeller være assosiert med en økning eller reduksjon i ANC. Pasienter med feber må evalueres nøye
+for å utelukke muligheten for underliggende infeksjon eller utvikling av agranulocytose. Ved høy feber må
+muligheten for nevroleptisk malignt syndrom (NMS) vurderes. Dersom diagnosen NMS er bekreftet,
+skal klozapin seponeres umiddelbart og hensiktsmessige medisinske tiltak iverksettes.
+
+Fall
+Klozapin kan forårsake anfall, somnolens, ortostatisk hypotensjon, samt motorisk og sensorisk ustabilitet.
+Dette kan føre til fall med påfølgende frakturer eller andre skader. Fullstendige fallrisikovurderinger bør
+utføres hos pasienter med sykdommer, tilstander eller legemidler som kan forverre disse effektene ved
+oppstart av antipsykotisk behandling. Disse vurderingene bør utføres regelmessig hos pasienter som
+behandles med antipsykotika over lengre tid.
+
+Metabolske endringer
+Atypiske antipsykotiske legemidler, deriblant klozapin, har vært forbundet med metabolske endringer som
+kan øke kardiovaskulær/cerebrovaskulær risiko. Disse metabolske endringene kan omfatte hyperglykemi,
+dyslipidemi og økt kroppsvekt. Mens aytpiske antipsykotiske legemidler kan indusere visse metabolske
+endringer, har hvert legemiddel i klassen sin egen spesifikke profil.
+
+Hyperglykemi
+I sjeldne tilfeller er det rapportert om redusert glukosetoleranse og/eller utvikling eller forverring av
+diabetes mellitus ved behandling med klozapin. Mekanismen for denne mulige sammenhengen er foreløpig
+ikke kjent. Tilfeller av alvorlig hyperglykemi med ketoacidose eller hyperosmolært koma har svært sjelden
+blitt rapportert hos pasienter som ikke har hatt hyperglykemi tidligere, noen av tilfellene har vært fatale.
+Når oppfølgingsdata har vært tilgjengelige har seponering av behandling med klozapin stort sett resultert i
+normalisering av glukosetoleransen, og re-eksponering av klozapin har gitt tilbakefall. Pasienter som er
+diagnostisert med diabetes mellitus og som er satt på atypiske antipsykotika, bør følges nøye med tanke på
+dårligere glukosekontroll. Pasienter som har risikofaktorer for diabetes mellitus (f.eks. fedme,
+familiehistorie med diabetes) og som begynner behandling med atypiske antipsykotika, bør få målt
+fastende blodglukose ved oppstart av behandlingen og deretter regelmessig. Pasienter som utvikler
+symptomer på hyperglykemi under behandling med atypiske antipsykotika, bør få målt fastende
+blodglukose. I noen tilfeller har hyperglykemien gått over når det atypiske antipsykotiske midlet ble
+seponert. Noen pasienter trenger imidlertid fortsatt antidiabetisk behandling til tross for seponering av
+legemidlet man mistenker ga hyperglykemi. Seponering av klozapin bør overveies hos pasienter der
+medisinsk behandling av hyperglykemien ikke lykkes.
+
+Dyslipidemi
+Uheldige lipidendringer er observert hos pasienter behandlet med atypiske antipsykotika, deriblant
+klozapin. Klinisk overvåking, med oppstart ved baseline, og oppfølging med regelmessig måling av lipider,
+er anbefalt hos pasienter som bruker klozapin.
+
+Vektøkning
+Vektøkning er observert ved bruk av atypiske antipsykotika, inkludert klozapin. Klinisk overvåking av
+kroppsvekt er anbefalt.
+
+"Rebound"-effekt, seponeringssymptomer
+Akutte reaksjoner er rapportert etter brå seponering, derfor anbefales nedtrapping av dosen før seponering.
+Hvis brå seponering er nødvendig (f.eks. på grunn av leukopeni) må pasienten holdes under nøye
+observasjon med tanke på tilbakevendende psykotiske symptomer og symptomer knyttet til kolinerge
+reaksjoner, som kraftig svetting, hodepine, kvalme, oppkast og diaré.

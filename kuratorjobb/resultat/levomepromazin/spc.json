@@ -1,0 +1,301 @@
+{
+  "stoff": "levomepromazin",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-24T04:15:55.724974+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 8,
+    "hentet": 2,
+    "dokumenter": 1,
+    "mangler": [
+      {
+        "merkevare_id": "ID_22951DBF-A446-429B-B754-48348000DDCB",
+        "varenavn": "Levomepromazin neuraxpharm",
+        "navn_form_styrke": "Levomepromazin neuraxpharm dråper, oppl 40 mg/ml",
+        "produsent": "Neuraxpharm",
+        "atc": "N05AA02",
+        "legemiddelform": "Dråper, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_327CD302-D354-4B4D-9911-B513D5C5F3E1",
+        "varenavn": "Levomepromazin-neuraxpharm",
+        "navn_form_styrke": "Levomepromazin-neuraxpharm inj, oppl 25 mg/ml",
+        "produsent": "Neuraxpharm",
+        "atc": "N05AA02",
+        "legemiddelform": "Injeksjonsvæske, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_37BB7C7D-8C34-4522-956C-A098C63B019C",
+        "varenavn": "Levomepromazine orion",
+        "navn_form_styrke": "Levomepromazine orion tab 5 mg",
+        "produsent": "Orion",
+        "atc": "N05AA02",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_3E61E0F4-279B-42A2-8D05-2C90056A1EC7",
+        "varenavn": "Nozinan",
+        "navn_form_styrke": "Nozinan inj, oppl 25 mg/ml",
+        "produsent": "Sanofi-aventis",
+        "atc": "N05AA02",
+        "legemiddelform": "Injeksjonsvæske, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_B0F094CE-0D50-41D2-8128-7B0F682F2310",
+        "varenavn": "Methoprazine",
+        "navn_form_styrke": "Methoprazine tab 5 mg",
+        "produsent": "AA Pharma",
+        "atc": "N05AA02",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_B82DAC3C-6B1A-4B36-9FC4-05A84A2339D0",
+        "varenavn": "Tisercin specific",
+        "navn_form_styrke": "Tisercin specific inj/inf, oppl 25 mg/ml",
+        "produsent": "EGIS Pharmaceuticals",
+        "atc": "N05AA02",
+        "legemiddelform": "Injeksjons-/infusjonsvæske, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 2 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 2,
+        "ikke_dmp": 0,
+        "uten_omtale": 6
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "6 av 8 preparater i FEST mangler en hentet preparatomtale fra DMP: 6 uten preparatomtale i FEST (f.eks. sentralt godkjente, med omtalen hos EMA). SPC-behovet er ikke dekket; se «dekning.mangler».",
+      "antall": {
+        "preparater": 8,
+        "hentet": 2,
+        "mangler": 6,
+        "dokumenter": 1
+      }
+    }
+  ],
+  "adresser": [
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/08-5866.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/08-5866.pdf",
+      "hentet_kl": "2026-12-25T03:38:07.438Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "182696",
+        "content-md5": "yFGPqIPHrinSZbeEN41kWA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:42 GMT",
+        "etag": "0x8DE53793810C31F",
+        "date": "Fri, 25 Dec 2026 03:38:07 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_2BF41301-862C-4F00-8A77-31D8CF8003EE",
+          "varenavn": "Levomepromazine orion",
+          "navn_form_styrke": "Levomepromazine orion tab 100 mg",
+          "produsent": "Orion Corporation - Espoo",
+          "atc": "N05AA02",
+          "legemiddelform": "Tablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/08-5866.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (182696 byte).",
+          "antall": {
+            "bytes": 182696
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "dc71364b8c34a1e531cab0e3c6c1d2f5bd9161b5eedf3b56efa4bc59c3e4f50b"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/08-5865.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/08-5865.pdf",
+      "hentet_kl": "2026-12-25T03:38:10.607Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "182696",
+        "content-md5": "yFGPqIPHrinSZbeEN41kWA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:57 GMT",
+        "etag": "0x8DE537940DC7378",
+        "date": "Fri, 25 Dec 2026 03:38:10 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_7F183A0F-3538-4F85-8309-52C0E717D729",
+          "varenavn": "Levomepromazine orion",
+          "navn_form_styrke": "Levomepromazine orion tab 25 mg",
+          "produsent": "Orion Corporation - Espoo",
+          "atc": "N05AA02",
+          "legemiddelform": "Tablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/08-5865.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (182696 byte).",
+          "antall": {
+            "bytes": 182696
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "dc71364b8c34a1e531cab0e3c6c1d2f5bd9161b5eedf3b56efa4bc59c3e4f50b"
+    }
+  ],
+  "dokumenter": [
+    {
+      "sha256": "dc71364b8c34a1e531cab0e3c6c1d2f5bd9161b5eedf3b56efa4bc59c3e4f50b",
+      "bytes": 182696,
+      "mappe": "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5",
+      "pdf": {
+        "sider": 9,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": "PREPARATOMTALE",
+        "laget": "Wed May 21 07:04:37 2025 UTC",
+        "endret": "Wed May 21 07:04:37 2025 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/original.pdf",
+        "tekst": "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/tekst/side-001.txt",
+          "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/tekst/side-002.txt",
+          "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/tekst/side-003.txt",
+          "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/tekst/side-004.txt",
+          "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/tekst/side-005.txt",
+          "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/tekst/side-006.txt",
+          "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/tekst/side-007.txt",
+          "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/tekst/side-008.txt",
+          "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/tekst/side-009.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/sider/side-001.png",
+          "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/sider/side-002.png",
+          "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/sider/side-003.png",
+          "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/sider/side-004.png",
+          "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/sider/side-005.png",
+          "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/sider/side-006.png",
+          "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/sider/side-007.png",
+          "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/sider/side-008.png",
+          "kuratorjobb/resultat/levomepromazin/spc/dc71364b8c34a1e5/sider/side-009.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 5,
+        "til": 7
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (9 sider).",
+          "antall": {
+            "sider": 9
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 17865
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 5."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 9
+          }
+        }
+      ]
+    }
+  ],
+  "utelatt": []
+}

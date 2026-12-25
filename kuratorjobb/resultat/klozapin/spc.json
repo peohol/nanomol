@@ -1,0 +1,507 @@
+{
+  "stoff": "klozapin",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-24T04:15:55.724974+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 6,
+    "hentet": 4,
+    "dokumenter": 2,
+    "mangler": [
+      {
+        "merkevare_id": "ID_C1165238-5FDE-42BB-93C8-38612268D94E",
+        "varenavn": "Zaponex",
+        "navn_form_styrke": "Zaponex smeltetab 100 mg",
+        "produsent": "Leyden Delta",
+        "atc": "N05AH02",
+        "legemiddelform": "Smeltetablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_D4BC72C7-65AB-4D14-9F18-23BE62F9F4E8",
+        "varenavn": "Zaponex",
+        "navn_form_styrke": "Zaponex smeltetab 25 mg",
+        "produsent": "Leyden Delta",
+        "atc": "N05AH02",
+        "legemiddelform": "Smeltetablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 4 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 4,
+        "ikke_dmp": 0,
+        "uten_omtale": 2
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "2 av 6 preparater i FEST mangler en hentet preparatomtale fra DMP: 2 uten preparatomtale i FEST (f.eks. sentralt godkjente, med omtalen hos EMA). SPC-behovet er ikke dekket; se «dekning.mangler».",
+      "antall": {
+        "preparater": 6,
+        "hentet": 4,
+        "mangler": 2,
+        "dokumenter": 2
+      }
+    }
+  ],
+  "adresser": [
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-07579.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-07579.pdf",
+      "hentet_kl": "2026-12-25T03:37:39.464Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "417439",
+        "content-md5": "7d0AHRGhykWy7kUk25g1xA==",
+        "last-modified": "Thu, 08 Oct 2026 06:49:27 GMT",
+        "etag": "0x8DF25084C1E7BAF",
+        "date": "Fri, 25 Dec 2026 03:37:39 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_3C75E96F-6F6F-45DB-B31D-E1972BB9C474",
+          "varenavn": "Leponex",
+          "navn_form_styrke": "Leponex tab 100 mg",
+          "produsent": "Viatris Healthcare Ltd.",
+          "atc": "N05AH02",
+          "legemiddelform": "Tablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-07579.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (417439 byte).",
+          "antall": {
+            "bytes": 417439
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "0b56419e1fff0319fe477b1dca1e037274e0fc8148081ab9635154a246e6e269"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/04-2477.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/04-2477.pdf",
+      "hentet_kl": "2026-12-25T03:37:47.414Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "445794",
+        "content-md5": "uB/xjE2knjlcXujZZimz7A==",
+        "last-modified": "Thu, 08 Oct 2026 06:49:33 GMT",
+        "etag": "0x8DF25084F6B893D",
+        "date": "Fri, 25 Dec 2026 03:37:47 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_5B7360E4-A0F6-4D9A-9AFC-4E60C58D2708",
+          "varenavn": "Clozapin Hexal",
+          "navn_form_styrke": "Clozapin Hexal tab 25 mg",
+          "produsent": "Hexal A/S",
+          "atc": "N05AH02",
+          "legemiddelform": "Tablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/04-2477.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (445794 byte).",
+          "antall": {
+            "bytes": 445794
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "447f7db4c65075ffd9b151cbc90964d59bec734bafe76f9090ee0107ae9734e2"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/04-2478.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/04-2478.pdf",
+      "hentet_kl": "2026-12-25T03:37:55.635Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "445794",
+        "content-md5": "uB/xjE2knjlcXujZZimz7A==",
+        "last-modified": "Thu, 08 Oct 2026 06:49:33 GMT",
+        "etag": "0x8DF25084F6DD2CD",
+        "date": "Fri, 25 Dec 2026 03:37:56 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_658D2900-E020-469D-9760-39F1E3DE3104",
+          "varenavn": "Clozapin Hexal",
+          "navn_form_styrke": "Clozapin Hexal tab 100 mg",
+          "produsent": "Hexal A/S",
+          "atc": "N05AH02",
+          "legemiddelform": "Tablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/04-2478.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (445794 byte).",
+          "antall": {
+            "bytes": 445794
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "447f7db4c65075ffd9b151cbc90964d59bec734bafe76f9090ee0107ae9734e2"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-07578.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-07578.pdf",
+      "hentet_kl": "2026-12-25T03:37:56.492Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "417439",
+        "content-md5": "7d0AHRGhykWy7kUk25g1xA==",
+        "last-modified": "Thu, 08 Oct 2026 06:49:27 GMT",
+        "etag": "0x8DF25084C1C3226",
+        "date": "Fri, 25 Dec 2026 03:37:56 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_D6852F7A-A574-486B-A2CF-B52254F74440",
+          "varenavn": "Leponex",
+          "navn_form_styrke": "Leponex tab 25 mg",
+          "produsent": "Viatris Healthcare Ltd.",
+          "atc": "N05AH02",
+          "legemiddelform": "Tablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-07578.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (417439 byte).",
+          "antall": {
+            "bytes": 417439
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "0b56419e1fff0319fe477b1dca1e037274e0fc8148081ab9635154a246e6e269"
+    }
+  ],
+  "dokumenter": [
+    {
+      "sha256": "0b56419e1fff0319fe477b1dca1e037274e0fc8148081ab9635154a246e6e269",
+      "bytes": 417439,
+      "mappe": "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319",
+      "pdf": {
+        "sider": 22,
+        "pdfversjon": "1.7",
+        "kryptert": false,
+        "tittel": "Leponex",
+        "laget": "Fri Jun  5 13:07:27 2026 UTC",
+        "endret": "Fri Jun  5 13:07:27 2026 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/original.pdf",
+        "tekst": "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-001.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-002.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-003.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-004.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-005.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-006.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-007.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-008.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-009.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-010.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-011.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-012.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-013.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-014.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-015.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-016.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-017.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-018.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-019.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-020.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-021.txt",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/tekst/side-022.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-001.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-002.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-003.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-004.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-005.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-006.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-007.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-008.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-009.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-010.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-011.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-012.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-013.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-014.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-015.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-016.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-017.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-018.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-019.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-020.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-021.png",
+          "kuratorjobb/resultat/klozapin/spc/0b56419e1fff0319/sider/side-022.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 14,
+        "til": 19
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (22 sider).",
+          "antall": {
+            "sider": 22
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 54566
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 14."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 22
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "447f7db4c65075ffd9b151cbc90964d59bec734bafe76f9090ee0107ae9734e2",
+      "bytes": 445794,
+      "mappe": "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff",
+      "pdf": {
+        "sider": 21,
+        "pdfversjon": "1.7",
+        "kryptert": false,
+        "tittel": "Proposal for labelling - carton",
+        "laget": "Thu Jun 25 11:13:07 2026 UTC",
+        "endret": "Thu Jun 25 11:13:07 2026 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/original.pdf",
+        "tekst": "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-001.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-002.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-003.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-004.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-005.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-006.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-007.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-008.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-009.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-010.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-011.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-012.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-013.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-014.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-015.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-016.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-017.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-018.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-019.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-020.txt",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/tekst/side-021.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-001.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-002.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-003.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-004.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-005.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-006.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-007.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-008.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-009.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-010.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-011.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-012.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-013.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-014.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-015.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-016.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-017.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-018.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-019.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-020.png",
+          "kuratorjobb/resultat/klozapin/spc/447f7db4c65075ff/sider/side-021.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 13,
+        "til": 18
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (21 sider).",
+          "antall": {
+            "sider": 21
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 55032
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 13."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 21
+          }
+        }
+      ]
+    }
+  ],
+  "utelatt": []
+}

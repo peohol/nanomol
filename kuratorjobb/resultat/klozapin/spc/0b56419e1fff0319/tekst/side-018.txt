@@ -1,0 +1,59 @@
+  Sykdommer i lever og galleveier
+        Vanlige             Forhøyede leverenzymer
+        Sjeldne             Pankreatitt, hepatitt, kolestatisk gulsott
+        Svært sjeldne       Fulminant hepatisk nekrose
+        Ikke kjent          Hepatisk steatose*, hepatisk nekrose*, hepatotoksisitet*, hepatisk
+                            fibrose*, hepatisk cirrhose*, lidelser i leveren som inkluderer de
+                            hendelsene som fører til livstruende konsekvenser som f.eks. skade
+                            på lever (hepatisk, kolestatisk og blandet), leversvikt som kan være
+                            fatal og levertransplantasjon*.
+  Hud- og underhudssykdommer
+        Svært sjeldne       Hudreaksjoner
+        Ikke kjent          Pigmentforstyrrelser*
+  Sykdommer i muskler, bindevev og skjelett
+        Ikke kjent          Rabdomyolyse*, muskelsvakhet*, muskelspasmer*, muskelsmerte*,
+                            systemisk lupus erythematosus*
+  Sykdommer i nyre og urinveier
+        Vanlige             Urinretensjon, urininkontinens
+        Svært sjeldne       Tubulointerstitiell nefritt
+        Ikke kjent          Nyresvikt*, nattlig enurese*
+  Graviditet, puerperale og perinatale lidelser
+        Ikke kjent          Abstinenssyndrom hos nyfødte (se pkt. 4.6)
+  Lidelser i kjønnsorganer og brystsykdommer
+        Svært sjeldne       Priapisme
+        Ikke kjent          Retrograd ejakulasjon*
+  Generelle lidelser og reaksjoner på administrasjonsstedet
+        Vanlige             Benign hypertermi, forstyrrelser i svette/temperaturreguleringen,
+                            feber, fatigue
+        Svært sjeldne       Plutselig uforklarlig død
+        Ikke kjent          Polyserositt*
+  Undersøkelser
+        Sjeldne             Økt CPK
+
+  Skader, forgiftninger og komplikasjoner ved medisinske prosedyrer
+
+  Skader, forgiftninger og komplikasjoner ved medisinske prosedyrer
+        Mindre vanlige        Fall (assosiert med klozapin-induserte anfall, somnolens, ortostatisk
+                              hypotensjon, motorisk og sensorisk ustabilitet)*
+*Bivirkninger etter markedsføring via spontane rapporter og litteraturtilfeller
+**Disse bivirkningene var noen ganger fatale.
+*** Inkludert perforert blindtarm
+
+Beskrivelse av utvalgte bivirkninger
+
+Hematologisk malignitet
+
+Epidemiologiske studier har vist en kumulativ dose- og tidsavhengig sammenheng mellom klozapin
+og hematologisk malignitet. I en stor kohortstudie var den absolutte risikoen for å utvikle en
+hematologisk malignitet 61 tilfeller per 100 000 personår blant pasienter behandlet med klozapin, mot
+41 tilfeller per 100 000 personår blant de som fikk andre antipsykotiske legemidler, tilsvarende 0,7 %
+blant klozapinbrukere mot 0,5 % i den andre gruppen, over en gjennomsnittlig oppfølgingstid på 12,3
+år. En høy kumulativ eksponering for klozapin var assosiert med en justert oddsratio (aOR) på 3,35
+(95 % KI: 2,22 – 5,05), og behandlingsvarighet ≥ 5 år med en aOR på 2,94 (95 % KI: 2,07 – 4,17).
+Det ble også observert en kumulativ doserespons-sammenheng for lymfom, med en aOR på 4,06 (95
+% KI: 2,60 – 6,33) ved samme kumulative doseterskel. Det er ikke kjent i hvilken grad hematologisk
+overvåking av pasienter som behandles med klozapin, kan bidra til disse estimatene.
+
+
+
+                                                   18

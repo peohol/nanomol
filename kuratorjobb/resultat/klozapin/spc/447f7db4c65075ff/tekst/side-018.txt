@@ -1,0 +1,61 @@
+|
+
+        Svært sjeldne                               Plutselig uforklarlig død
+
+        Ikke kjent                                  Polyserositt*
+     Undersøkelser
+        Sjeldne                                     Økt CK
+     Skader, forgiftninger og komplikasjoner
+     ved medisinske prosedyrer
+       Mindre vanlige                             Fall (assosiert med klozapin-induserte anfall,
+                                                  somnolens, ortostatisk hypotensjon, motorisk og
+                                                  sensorisk ustabilitet)*
+* Bivirkninger etter markedsføring utledet fra spontane kasusrapporter og kasus fra litteraturen.
+** Disse bivirkningene var noen ganger fatale.
+*** Inkludert perforert blindtarm.
+
+Det er rapportert om svært sjeldne tilfeller av ventrikulær takykardi og QT-forlengelse som kan være
+relatert til Torsades de Pointes, men det kan ikke trekkes noen konklusjon om årsaksforholdet til bruken av
+dette legemidlet.
+
+Melding av mistenkte bivirkninger
+Melding av mistenkte bivirkninger etter godkjenning av legemidlet er viktig. Det gjør det mulig å overvåke
+forholdet mellom nytte og risiko for legemidlet kontinuerlig. Helsepersonell oppfordres til å melde enhver
+mistenkt bivirkning. Dette gjøres via meldeskjema som finnes på nettsiden til Direktoratet for medisinske
+produkter: www.dmp.no/meldeskjema.
+
+4.9 Overdosering
+
+I tilfeller av tilsiktet eller utilsiktet akutt overdose av klozapin, der informasjon om utfallet er tilgjengelig,
+er mortaliteten pr i dag ca. 12 %. De fleste av dødsfallene var knyttet til hjertestans eller pneumoni
+forårsaket av aspirasjon, og ble observert etter inntak av doser på over 2000 mg. Det har vært noen
+rapporter om pasienter som har overlevd inntak av mer enn 10 000 mg. Hos noen få voksne individer, de
+fleste av disse hadde ikke vært eksponert for klozapin tidligere, førte imidlertid doser helt ned til 400 mg til
+livstruende komatøse tilstander, og i ett tilfelle til død. Hos små barn har inntak av 50 til 200 mg klozapin
+ført til kraftig sedasjon eller koma, men dødsfall er ikke rapportert.
+
+Symptomer
+Tretthet, døsighet, arefleksi, koma, forvirring, hallusinasjoner, agitasjon, delirium, ekstrapyramidale
+symptomer, hyperrefleksi, kramper, økt spyttsekresjon, mydriasis, tåkesyn, termolabilitet, hypotensjon,
+kollaps, takykardi, hjertearytmier, aspirasjonspneumoni, dyspné, respirasjonshemming eller -svikt.
+
+Behandling
+Det finnes ingen spesifikke antidoter mot klozapin.
+
+Ventrikkeltømming og/eller administrering av aktivt kull innen 6 timer etter inntak av klozapin. Peritoneal
+dialyse og hemodialyse er sannsynligvis uten effekt. Symptomatisk behandling med kontinuerlig
+overvåking av hjerte, respirasjon, overvåking av elektrolytter og syre-basebalansen. Ved behandling av
+hypotensjon bør adrenalin unngås pga. mulig paradoksal adrenalin-effekt.
+
+Nøye medisinsk overvåkning er nødvendig i minst 5 dager på grunn av muligheten for senreaksjoner.
+
+
+5.      FARMAKOLOGISKE EGENSKAPER
+
+5.1 Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Antipsykotika; Diazepiner, oksazepiner og tiazepiner
+ATC-kode: N05A H02
+
+Virkningsmekanisme
+Klozapin er vist å være et antipsykotisk virkestoff som er forskjellig fra klassiske antipsykotika.

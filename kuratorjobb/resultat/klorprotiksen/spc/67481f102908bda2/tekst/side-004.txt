@@ -1,0 +1,59 @@
+Antacida kan motvirke absorbsjon av antipsykotika.
+Som beskrevet for andre psykotrope stoff kan klorprotiksen muligens påvirke insulin- og
+glukoseresponsen, hvilket nødvendiggjør en justering av den antidiabetiske behandling av diabetikere.
+I tillegg kan sykdom i seg selv påvirke glukosebalansen.
+
+Forlengelse av QT-intervallet relatert til antipsykotikabehandling kan forsterkes av samtidig
+administrering av andre legemidler som forlenger QT-intervallet. Samtidig administrering av slike
+legemidler er kontraindisert (se pkt.4.3).. Relevante klasser er:
+•      klasse Ia og III antiarytmika (f.eks. kinidin, amiodaron, sotalol, dofetilid)
+•      visse antipsykotika (f.eks. tioridazin)
+•      visse makrolider (f.eks. erytromycin)
+•      visse antihistaminer (f.eks. terfenadin, astemizole)
+•      visse kinoloner (f.eks. gatifloxacin, moxifloxacin)
+
+Listen over er ikke utfyllende og andre enkeltstående legemidler som er kjent for å gi forlenget QT
+intervall (f.eks. cisaprid, litium) er også kontraindisert.
+
+Legemidler kjent for å gi elektrolyttforstyrrelser, f.eks. tiaziddiuretika (hypokalemi) og legemidler
+kjent for å øke plasmakonsentrasjonen av klorprotiksen bør unngås siden de kan øke risikoen for QT-
+forlengelse og alvorlige arytmier (se pkt. 4.3)
+
+Neuroleptika metaboliseres av cytokrom P450-systemet i leveren. Legemidler som hemmer CYP 2D6
+(for eksempel paroksetin, fluoksetin, kloramfenikol, disulfiram, isoniazid, MAO-hemmere, p-piller, i
+mindre grad buspiron, sertralin eller citalopram) kan øke plasmanivået av klorprotiksen.
+
+Samtidig bruk av klorprotiksen og legemidler med kjent antikolinerg aktivitet øker antikolinerge
+effekter.
+
+
+4.6     Fertilitet, graviditet og amming
+
+Graviditet:
+Klinisk erfaring ved bruk under graviditet er begrenset.
+Eksisterende dyredata har ikke vist teratogene effekter (se pkt. 5.3).
+Klorprotiksen skal ikke brukes under graviditet hvis ikke fordelen oppveier en mulig risiko.
+
+Nyfødte barn eksponert for antipsykotika (inkludert Truxal) i løpet av 3. trimester av svangerskapet
+kan få bivirkninger, inkludert ekstrapyramidale og/eller seponeringssymptomer som kan variere i
+alvorlighetsgrad og varighet etter fødsel. Det er rapportert om uro, hypertoni, hypotoni, tremor,
+søvnighet, pustevansker og problemer med matinntak. Nyfødte bør derfor overvåkes nøye.
+
+Amming:
+Klorprotiksen går over i morsmelk. Beregnet dose barnet får i seg er mindre enn 2 % av den
+vektrelaterte dosen i mg/kg fra moren. Preparatet kan brukes under amming hvis fortsatt behandling
+vurderes som viktig. Det anbefales da at barnet observeres nøye.
+
+Fertilitet:
+Potensielle effekter på fertilitet er ikke studert hos dyr.
+Hos mennesker er det rapportert reversible bivirkninger som hyperprolaktinemi, galaktoré, amenoré,
+ejakulasjonssvikt og erektil dysfunksjon (se pkt. 4.8).
+
+
+4.7     Påvirkning av evnen til å kjøre bil og bruke maskiner
+
+Klorprotiksen kan påvirke evnen til å kjøre bil eller bruke maskiner.
+
+
+
+                                                                                                       4/9

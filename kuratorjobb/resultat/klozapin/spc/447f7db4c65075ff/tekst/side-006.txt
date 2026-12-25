@@ -1,0 +1,60 @@
+|
+i området 1000 til 1500/mm3 (1,0 x 109 – 1,5 x 109/l) eller høyere. Etter stabilisering og/eller
+normalisering, så skal ANC-overvåking utføres månedlig gjennom resten av behandlingen.
+
+Klozapin skal seponeres umiddelbart dersom ANC synker til under 1000/mm3 (1,0 x 109/l) under
+behandlingen.
+
+Differensialblodtelling bør i slike tilfeller utføres daglig og pasienten bør overvåkes nøye med tanke på
+influensalignende symptomer eller andre symptomer som kan tyde på infeksjon. Det anbefales at de
+hematologiske verdiene bekreftes ved at det utføres blodtellinger på to påfølgende dager; Klozapin skal
+imidlertid seponeres etter den første tellingen.
+
+Etter seponering må hematologiske evalueringer foretas helt til normalverdier er gjenopprettet.
+
+Tabell 1. Tiltak med klozapin avhengig av ANC-verdier for den generelle populasjonen
+
+                   Antall blodceller                                         Tiltak
+
+                     ANC/mm3(/l)
+                                                    Fortsett behandling med klozapin.
+                   1500 ( 1,5 x 109)
+                                                    Fortsett behandling med klozapin, ta blodprøver to
+                    ≥ 1000 - < 1500                 ganger ukentlig til celletallene er stabile eller øker og
+               (≥ 1,0 x 109 - < 1,5 x 109)          deretter månedlig etter stabilisering og/eller
+                                                    normalisering.
+                                                    Stopp behandlingen med klozapin umiddelbart, ta
+                  < 1000 (< 1,0 x 109)              blodprøver daglig inntil de hematologiske
+                                                    forandringene er normalisert, overvåk med hensyn på
+                                                    infeksjon. Pasienten skal ikke re-eksponeres.
+
+Dersom ANC faller til under 1000/mm3 (1,0 x 109/l), til tross for seponering av klozapin, må
+håndteringen av tilstanden skje under veiledning av en erfaren hematolog.
+
+Pasienter med benign etnisk nøytropeni (BEN)
+Den justerte terskelverdien for å starte eller fortsette klozapinbehandling hos pasienter med bekreftet BEN
+er ANC ≥ 1000/mm3 (1,0 × 109/l). Hvis ANC er mellom 500 og 999/mm3 (0,5 x 109 – 0,9 x 109/l) må
+overvåking utføres to ganger i uken. Klozapin skal seponeres hvis ANC faller under 500/mm3 (0,5 x 109/l).
+
+Tabell 2. Tiltak med Clozapin Hexal avhengig av ANC-verdier for pasienter med BEN
+
+    ANC/mm3 (/l)                                        Tiltak
+
+    ≥ 1000 (≥ 1,0 x 109)                                Fortsett behandlingen med Clozapin Hexal
+    500 - 999 (0,5 x 109 – 0,9 x 109)                   Fortsett behandlingen med Clozapin Hexal, ta
+                                                        blodprøver to ganger i uken til celletallene er
+                                                        stabile eller øker og deretter månedlig etter
+                                                        stabilisering og/eller normalisering.
+    < 500 (< 0,5 x 109)                                 Seponer behandlingen med Clozapin Hexal
+                                                        umiddelbart, ta blodprøver daglig inntil de
+                                                        hematologiske forandringene er normalisert,
+                                                        overvåk med hensyn på infeksjon. Pasienten skal
+                                                        ikke re-eksponeres.
+
+Seponering av terapi av hematologiske årsaker
+Pasienter som har fått seponert behandlingen med klozapin som følge av ANC-mangel (se ovenfor) skal
+ikke re-eksponeres for klozapin.
+
+Forskrivere oppfordres til å opprette et arkiv over alle pasienters blodresultater og ta nødvendige
+forholdsregler for å forhindre at disse pasientene ved uhell re-eksponeres. Pasienter må overvåkes ukentlig
+i 4 uker ved fullstendig seponering.

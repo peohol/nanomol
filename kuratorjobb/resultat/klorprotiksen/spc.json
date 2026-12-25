@@ -1,0 +1,300 @@
+{
+  "stoff": "klorprotiksen",
+  "status": "ok",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-24T04:15:55.724974+00:00"
+  },
+  "dekning": {
+    "dekket": true,
+    "preparater": 3,
+    "hentet": 3,
+    "dokumenter": 1,
+    "mangler": []
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 3 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 3,
+        "ikke_dmp": 0,
+        "uten_omtale": 0
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "ok",
+      "melding": "Alle 3 preparatene FEST oppgir, har en hentet preparatomtale fra DMP.",
+      "antall": {
+        "preparater": 3,
+        "hentet": 3,
+        "mangler": 0,
+        "dokumenter": 1
+      }
+    }
+  ],
+  "adresser": [
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-05560.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-05560.pdf",
+      "hentet_kl": "2026-12-25T03:37:29.597Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "187138",
+        "content-md5": "fuBVaVwMkuhb3D351nN/AA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:52 GMT",
+        "etag": "0x8DE53793D711741",
+        "date": "Fri, 25 Dec 2026 03:37:30 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_A5C8743E-EFCA-4EBC-A4AA-54A8F75AA60A",
+          "varenavn": "Truxal",
+          "navn_form_styrke": "Truxal tab 25 mg",
+          "produsent": "H. Lundbeck A/S",
+          "atc": "N05AF03",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-05560.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (187138 byte).",
+          "antall": {
+            "bytes": 187138
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "67481f102908bda29e7d9a30c071c5d80bf474ee250e9fac62c4ef14fdd90b3a"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-03964.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-03964.pdf",
+      "hentet_kl": "2026-12-25T03:37:33.074Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "187138",
+        "content-md5": "fuBVaVwMkuhb3D351nN/AA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:49 GMT",
+        "etag": "0x8DE53793C11E113",
+        "date": "Fri, 25 Dec 2026 03:37:33 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_B251F608-457B-4B00-9442-54378A34F3E8",
+          "varenavn": "Truxal",
+          "navn_form_styrke": "Truxal tab 15 mg",
+          "produsent": "H. Lundbeck A/S",
+          "atc": "N05AF03",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-03964.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (187138 byte).",
+          "antall": {
+            "bytes": 187138
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "67481f102908bda29e7d9a30c071c5d80bf474ee250e9fac62c4ef14fdd90b3a"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-03965.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-03965.pdf",
+      "hentet_kl": "2026-12-25T03:37:33.270Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "187138",
+        "content-md5": "fuBVaVwMkuhb3D351nN/AA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:58 GMT",
+        "etag": "0x8DE5379413B0099",
+        "date": "Fri, 25 Dec 2026 03:37:33 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_FE281F93-D054-4F7E-90EF-6E1ADDA50634",
+          "varenavn": "Truxal",
+          "navn_form_styrke": "Truxal tab 50 mg",
+          "produsent": "H. Lundbeck A/S",
+          "atc": "N05AF03",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-03965.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (187138 byte).",
+          "antall": {
+            "bytes": 187138
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "67481f102908bda29e7d9a30c071c5d80bf474ee250e9fac62c4ef14fdd90b3a"
+    }
+  ],
+  "dokumenter": [
+    {
+      "sha256": "67481f102908bda29e7d9a30c071c5d80bf474ee250e9fac62c4ef14fdd90b3a",
+      "bytes": 187138,
+      "mappe": "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2",
+      "pdf": {
+        "sider": 9,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": "Portrait SmPC",
+        "laget": "Fri Nov 27 14:16:19 2020 UTC",
+        "endret": "Fri Nov 27 14:16:19 2020 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/original.pdf",
+        "tekst": "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/tekst/side-001.txt",
+          "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/tekst/side-002.txt",
+          "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/tekst/side-003.txt",
+          "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/tekst/side-004.txt",
+          "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/tekst/side-005.txt",
+          "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/tekst/side-006.txt",
+          "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/tekst/side-007.txt",
+          "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/tekst/side-008.txt",
+          "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/tekst/side-009.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/sider/side-001.png",
+          "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/sider/side-002.png",
+          "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/sider/side-003.png",
+          "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/sider/side-004.png",
+          "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/sider/side-005.png",
+          "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/sider/side-006.png",
+          "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/sider/side-007.png",
+          "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/sider/side-008.png",
+          "kuratorjobb/resultat/klorprotiksen/spc/67481f102908bda2/sider/side-009.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 5,
+        "til": 6
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (9 sider).",
+          "antall": {
+            "sider": 9
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 17741
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 5."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 9
+          }
+        }
+      ]
+    }
+  ],
+  "utelatt": []
+}

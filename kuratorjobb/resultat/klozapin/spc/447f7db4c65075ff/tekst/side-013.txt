@@ -1,0 +1,61 @@
+|
+4.6 Fertilitet, graviditet og amming
+
+Graviditet
+Det er kun begrensete kliniske data på bruk av klozapin hos gravide kvinner. Dyrestudier indikerer ikke
+direkte eller indirekte skadelige effekter med hensyn på graviditet, embryonal/føtal utvikling, fødsel eller
+postnatal utvikling (se pkt. 5.3). Forsiktighet må utvises ved forskrivning til gravide kvinner.
+
+Nyfødte som blir eksponert for antipsykotika (inkludert klozapin) i løpet av tredje trimester av graviditeten,
+har risiko for bivirkninger etter fødselen, inkludert ekstrapyramidale symptomer og/eller
+abstinenssymptomer som kan variere med hensyn til alvorlighetsgrad og varighet. Det er rapportert om
+agitasjon, hypertoni, hypotoni, tremor, somnolens, åndenød eller sugeforstyrrelser. Nyfødte må derfor
+overvåkes nøye.
+
+Amming
+Dyrestudier antyder at klozapin går over i morsmelk og har effekt på barnet. Kvinner som tar klozapin bør
+derfor ikke amme.
+
+Fertilitet
+Det er en begrenset mengde tilgjengelige data på effekten av klozapin på human fertilitet, og det kan derfor
+ikke trekkes noen konklusjon. Hos hann- og hunnrotter påvirket ikke klozapin fertiliteten når det ble gitt
+opptil 40 mg/kg, som hos mennesker tilsvarer en dose på 6,4 mg/kg eller omtrent en tredjedel av maksimal
+anbefalt dose for voksne.
+
+Kvinner i fertil alder
+Som et resultat av et bytte fra andre antipsykotika til klozapin kan normal menstruasjonssyklus
+gjenopprettes. Kvinner i fertil alder må derfor benytte adekvat prevensjon under behandlingen.
+
+4.7 Påvirkning av evnen til å kjøre bil og bruke maskiner
+
+Siden klozapin kan forårsake sedasjon og mulig redusert krampeterskel, bør betjening av maskiner og
+motorkjøretøyer unngås, spesielt de første ukene av behandlingen.
+
+4.8 Bivirkninger
+
+Oppsummering av sikkerhetsprofilen
+Stort sett er bivirkningsprofilen til klozapin forutsigbar ut fra de farmakologiske egenskapene. Et viktig
+unntak er muligheten for agranulocytose (se pkt. 4.4). På grunn av denne risikoen er bruken begrenset til
+behandlingsresistent schizofreni, og psykoser som oppstår under Parkinsons sykdom i tilfeller der standard
+behandling har sviktet. Selv om blodkontroller er en vesentlig del av oppfølgingen av pasienter som
+behandles med klozapin, bør legen være oppmerksom på andre sjeldne, men alvorlige bivirkninger som
+bare kan diagnostiseres på et tidlig tidspunkt ved nøye overvåking og utspørring av pasienten, for å
+forhindre morbiditet og mortalitet.
+
+De alvorligste bivirkningene i forbindelse med klozapin, er agranulocytose, anfall, kardiovaskulære
+effekter og feber (se pkt. 4.4). De vanligste bivirkningene er døsighet/sedasjon, svimmelhet, takykardi,
+konstipasjon og hypersalivering.
+
+Data fra de kliniske studiene viser at en varierende andel av de klozapin-behandlede pasientene (fra 7,1 til
+15,6 %) ble tatt av behandlingen på grunn av en bivirkning, inkludert bare de som med rimelig sikkerhet
+kunne tilskrives klozapin. De vanligste bivirkningene som ble ansett som grunn til seponering, var
+leukemi, somnolens, svimmelhet (ikke vertigo) og psykotisk sykdom.
+
+Hematologisk malignitet
+Epidemiologiske studier har vist en kumulativ dose- og tidsavhengig sammenheng mellom klozapin og
+hematologisk malignitet. I en stor kohortstudie var den absolutte risikoen for å utvikle en hematologisk
+malignitet 61 tilfeller per 100 000 personår blant pasienter behandlet med klozapin, mot 41 tilfeller per
+100 000 personår blant de som fikk andre antipsykotiske legemidler, tilsvarende 0,7 % blant
+klozapinbrukere mot 0,5 % i den andre gruppen, over en gjennomsnittlig oppfølgingstid på 12,3 år. En høy
+kumulativ eksponering for klozapin var assosiert med en justert oddsratio (aOR) på 3,35 (95 % KI: 2,22 –
+5,05), og behandlingsvarighet ≥ 5 år med en aOR på 2,94 (95 % KI: 2,07 – 4,17). Det ble også observert en

@@ -1,0 +1,60 @@
+|
+
+Spesielle populasjoner
+
+Nedsatt leverfunksjon
+Pasienter med eksisterende stabil leversykdom kan få klozapin, men regelmessige leverfunksjonstester er
+nødvendig. Leverfunksjonstester bør utføres dersom pasienten under behandlingen utvikler symptomer på
+mulig leverdysfunksjon, som kvalme, oppkast og/eller anoreksi. Dersom de forhøyede verdiene er klinisk
+relevante (mer enn 3 ganger øvre normalverdi) eller dersom det oppstår symptomer på ikterus, må
+behandlingen med klozapin seponeres. Den kan gjenopptas (se "Ny oppstart av behandling" under pkt. 4.2)
+når resultatene fra leverfunksjonstestene er normale, men bare da. I slike tilfeller bør leverfunksjonen
+følges nøye etter at behandlingen med klozapin er gjenopptatt.
+
+Pasienter ≥ 60 år
+Hos pasienter fra 60 år og eldre anbefales en lavere initialdose (se pkt. 4.2).
+
+Ortostatisk hypotensjon kan forekomme under behandling med klozapin, og det har vært rapportert om
+tilfeller av takykardi, som kan være vedvarende. Pasienter fra 60 år og eldre, særlig de med kardiovaskulær
+lidelse, kan være mer påvirkelige.
+
+Pasienter fra 60 år og eldre kan også være særlig påvirkelige for de antikolinerge effektene av klozapin,
+som urinretensjon og obstipasjon.
+
+Økt mortalitet hos eldre personer med demens
+Data fra to store observasjonsstudier viser at demente eldre som behandles med antipsykotika, har noe økt
+risiko for død sammenlignet med dem som ikke behandles. Det finnes ikke tilstrekkelige data til å gi et
+godt estimat på risikograden, og årsaken til den økte risikoen er ikke kjent.
+Klozapin er ikke godkjent for behandling av demensrelaterte atferdsforstyrrelser.
+
+Dette legemidlet inneholder laktose og natrium
+Dette legemidlet inneholder laktose. Pasienter med sjeldne arvelige problemer med galaktoseintoleranse,
+total laktasemangel eller glukose-galaktose malabsorpsjon bør ikke ta dette legemidlet.
+
+Dette legemidlet inneholder mindre enn 1 mmol natrium (23 mg) i hver tablett, og er så godt som
+“natriumfritt”.
+
+4.5 Interaksjon med andre legemidler og andre former for interaksjon
+
+Kontraindikasjoner, samtidig bruk
+Legemidler med kjent utstrakt potensiale for suppresjon av benmargsfunksjonen må ikke brukes samtidig
+med klozapin (se pkt. 4.3).
+
+Depot-antipsykotika (som har myelosuppressivt potensial) må ikke tas samtidig med klozapin da de ikke
+kan fjernes raskt fra kroppen i situasjoner der dette kan være nødvendig, f.eks. ved nøytropeni (se pkt. 4.3).
+
+Alkohol bør ikke tas samtidig med klozapin på grunn av mulig forsterket sedasjon.
+
+Forsiktighetsregler inkludert dosejustering
+Klozapin kan forsterke de sentrale effektene av CNS-depressive legemidler som narkotika, antihistaminer
+og benzodiazepiner. Det anbefales at det utvises særlig forsiktighet når behandling med klozapin initieres
+hos pasienter som benytter et benzodiazepin eller et annet psykotropt legemiddel. Disse pasientene kan ha
+økt risiko for sirkulatorisk kollaps, som i sjeldne tilfeller kan være uttalt og føre til hjertestans og/eller
+respirasjonsstans. Det er ikke kjent om hjerte- eller respirasjonskollaps kan forhindres ved dosejustering.
+
+På grunn av mulighetene for additive effekter, skal det utvises forsiktighet ved samtidig inntak av
+legemidler med antikolinerg, hypotensiv eller respirasjonshemmende effekt.
+
+På grunn av klozapins anti-alfa-adrenerge egenskaper kan den blodtrykksøkende effekten av noradrenalin
+eller andre substanser med overveiende alfa-adrenerg aktivitet, redusere og reversere adrenalins effekt på
+blodtrykket.

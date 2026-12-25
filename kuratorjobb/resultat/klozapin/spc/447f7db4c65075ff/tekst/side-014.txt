@@ -1,0 +1,62 @@
+|
+kumulativ dose-respons-sammenheng for lymfom, med en aOR på 4,06 (95 % KI: 2,60 – 6,33) ved samme
+kumulative doseterskel. Det er ikke kjent i hvilken grad hematologisk overvåking av pasienter som
+behandles med klozapin, kan bidra til disse estimatene.
+
+Sykdommer i blod og lymfatiske organer
+Det er en risiko for utvikling av granulocytopeni og agranulocytose knyttet til behandling med klozapin.
+Disse tilstandene reverseres vanligvis ved seponering av behandlingen, men agranulocytose kan resultere i
+sepsis og kan være fatal. Siden umiddelbar seponering av behandlingen er nødvendig for å forhindre
+utvikling av livstruende agranulocytose, er det obligatorisk med kontinuerlig kontroll av ANC (se pkt. 4.4).
+Tabell 5 oppsummerer estimert hyppighet av agranulocytose for ulike behandlingsperioder med klozapin.
+
+Tabell 5. Estimert hyppighet av agranulocytose1
+
+    Behandlingsperiode                                          Hyppighet av agranulocytose
+                                                                pr. 100 000 observasjonsuker2
+    Uke 0-18                                                                 32,0
+    Uke 19-52                                                                2,3
+    Uke 53 og senere                                                         1,8
+
+1
+       Fra UK Clozaril Patient Monitoring Service livstidsregister mellom 1989 og 2001.
+2
+       Persontid er summen av de individuelle tidsenhetene de registrerte pasientene ble eksponert for
+       klozapin før agranulocytose inntreffer. F.eks. kan 100 000 personuker observeres hos 1000 pasienter
+       som har vært registrert i 100 uker (100 x 1000 = 100 000), eller hos 200 pasienter som har vært
+       registrert i 500 uker (200 x 500 = 100 000) før agranulocytose inntreffer.
+
+Den kumulative hyppigheten av agranulocytose i ”UK Clozaril Patient Monitoring Service” livstidsregister
+(0–11,6 år mellom 1989 og 2001) er 0,78 %. De fleste av tilfellene (ca. 70 %) inntreffer de første 18 ukene
+av behandlingen.
+
+Stoffskifte- og ernæringsbetingede sykdommer
+Nedsatt glukosetoleranse og/eller utvikling eller forverring av diabetes mellitus er sjeldent rapportert under
+behandling med klozapin. Tilfeller av alvorlig hyperglykemi, noen ganger med påfølgende
+ketoacidose/hyperosmolært koma har blitt rapportert svært sjelden for pasienter som bruker klozapin og
+som ikke har hatt hyperglykemi tidligere. Glukosenivåene ble normalisert hos de fleste pasientene etter at
+behandling med klozapin ble seponert, og i noen få tilfeller var det tilbakefall av hyperglykemi ved
+reinitiering av behandlingen. Selv om de fleste pasientene hadde risikofaktorer for ikke-insulinavhengig
+diabetes mellitus, er hyperglykemi også dokumentert uten kjente risikofaktorer (se pkt. 4.4).
+
+Nevrologiske sykdommer
+Svært vanlige bivirkninger som er observert inkluderer søvnighet, sedasjon og svimmelhet.
+
+Klozapin kan gi endringer i EEG, inkludert forekomster av ”spike and wave”-komplekser. Det er en
+doseavhengig reduksjon av krampeterskelen, og myokloniske rykninger eller generaliserte anfall kan
+induseres. Disse symptomene inntreffer mer sannsynlig ved raske doseøkninger og hos pasienter med pre-
+eksisterende epilepsi. I slike tilfeller bør dosen reduseres og, dersom nødvendig, antikonvulsiv behandling
+initieres. Karbamazepin må unngås på grunn av muligheten for å hemme benmargsfunksjonen, og med
+andre antikonvulsive legemidler bør muligheten for en farmakokinetisk interaksjon vurderes. I sjeldne
+tilfeller kan pasienter som behandles med klozapin oppleve delirium.
+
+Tardive dyskinesier har i svært sjeldne tilfeller blitt rapportert hos pasienter som tar klozapin og som har
+blitt behandlet med andre antipsykotiske legemidler. Pasienter som utviklet tardive dyskinesier under
+behandling med andre antipsykotika har blitt bedre med klozapin.
+
+Hjertesykdommer
+Takykardi og postural hypotensjon, med eller uten synkope, kan inntreffe, særlig de første ukene av
+behandlingen. Prevalensen og alvorlighetsgraden av hypotensjon påvirkes av titreringshastigheten og
+størrelsen på doseøkninger. Det har ved behandling med klozapin blitt rapportert, særlig i forbindelse med
+for rask doseøkning, tilfeller av sirkulatorisk kollaps som en følge av uttalt hypotensjon. Mulige alvorlige
+konsekvenser av dette er hjertestans eller respirasjonsstans.

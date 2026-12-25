@@ -1,18 +1,96 @@
 {
   "versjon": 1,
-  "status": "kjorer",
+  "status": "advarsel",
   "jobb": {
     "gren": "kuratorjobb/antipsykotika-20261225",
     "foresporsel_commit": "1aa227ce0dd79eddbc838b6088bb950aacf2dd82",
     "foresporsel_sha256": "c092f2719e65855a5d5002c51963717efe68968fb53028bb79c9fa80b5d0a1a3",
     "kode_commit": "f3ebc8be69d425e852d328b765ff06fe5ce1b292",
     "kjoring": "https://github.com/peohol/nanomol/actions/runs/51718166964",
-    "startet_kl": "2026-12-25T03:37:15.568Z",
-    "ferdig_kl": null
+    "startet_kl": "2026-12-25T03:37:17.502Z",
+    "ferdig_kl": "2026-12-25T03:38:28.986Z"
   },
-  "foresporsel": null,
+  "foresporsel": {
+    "versjon": 1,
+    "stoffer": [
+      "klorprotiksen",
+      "klozapin",
+      "levomepromazin",
+      "olanzapin"
+    ],
+    "oppgaver": [
+      "funksjonstest",
+      "spc"
+    ]
+  },
   "referanse": null,
   "feil": [],
-  "bruker": [],
-  "stoffer": {}
+  "bruker": [
+    {
+      "id": "innlogging",
+      "status": "ok",
+      "melding": "Testbrukeren logget inn som appen gjør."
+    },
+    {
+      "id": "bruker",
+      "status": "ok",
+      "melding": "Testbrukeren er en vanlig innlogget bruker, ikke administrator.",
+      "rpc": "er_admin",
+      "ms": 708
+    }
+  ],
+  "stoffer": {
+    "klorprotiksen": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/klorprotiksen/funksjonstest.json"
+        },
+        "spc": {
+          "status": "ok",
+          "fil": "kuratorjobb/resultat/klorprotiksen/spc.json"
+        }
+      }
+    },
+    "klozapin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/klozapin/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/klozapin/spc.json"
+        }
+      }
+    },
+    "levomepromazin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/levomepromazin/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/levomepromazin/spc.json"
+        }
+      }
+    },
+    "olanzapin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/olanzapin/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/olanzapin/spc.json"
+        }
+      }
+    }
+  }
 }

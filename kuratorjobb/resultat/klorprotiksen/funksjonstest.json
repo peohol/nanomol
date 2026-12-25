@@ -1,0 +1,189 @@
+{
+  "stoff": "klorprotiksen",
+  "status": "advarsel",
+  "kontroller": [
+    {
+      "id": "les_stoff",
+      "rpc": "les_stoff",
+      "ms": 1095,
+      "status": "ok",
+      "melding": "Den publiserte siden ble lest.",
+      "antall": {
+        "elementer": 54,
+        "referanser": 22
+      }
+    },
+    {
+      "id": "sidemodell",
+      "status": "ok",
+      "melding": "Siden kan settes sammen slik appen viser den."
+    },
+    {
+      "id": "referanser",
+      "status": "ok",
+      "melding": "Alle referansene siden siterer, ble lest med den.",
+      "antall": {
+        "sitert": 21
+      }
+    },
+    {
+      "id": "utkast_skjult",
+      "rpc": "les_stoff",
+      "ms": 472,
+      "status": "ok",
+      "melding": "Utkastet er skjult for en vanlig bruker, som det skal."
+    },
+    {
+      "id": "stoffliste",
+      "rpc": "les_stoffliste",
+      "ms": 456,
+      "status": "ok",
+      "melding": "Siden står i lista over fagsider.",
+      "antall": {
+        "sider": 148
+      }
+    },
+    {
+      "id": "endringslogg",
+      "rpc": "les_endringslogg",
+      "ms": 2827,
+      "status": "ok",
+      "melding": "Endringsloggen for siden ble lest.",
+      "antall": {
+        "endringer": 16,
+        "personer": 1,
+        "agenter": 7
+      }
+    },
+    {
+      "id": "fest",
+      "rpc": "les_legemidler",
+      "ms": 813,
+      "status": "ok",
+      "melding": "Legemiddeldataene ble lest (FEST kontrollert 2026-12-24T04:15:55.724974+00:00).",
+      "antall": {
+        "virkestoff": 1,
+        "merkevarer": 3,
+        "pakninger": 3
+      }
+    },
+    {
+      "id": "preparatvisning",
+      "status": "ok",
+      "melding": "Preparatseksjonen kan bygges av svaret."
+    },
+    {
+      "id": "varseltrekant",
+      "status": "advarsel",
+      "melding": "FEST-kopien er lest før varseltrekanten kom med. Den kommer med neste henting.",
+      "antall": {
+        "merkevarer": 3,
+        "merkede_preparater": 0,
+        "uten_opplysning": 3
+      }
+    },
+    {
+      "id": "interaksjoner",
+      "rpc": "les_sideinteraksjoner",
+      "ms": 659,
+      "status": "ok",
+      "melding": "Interaksjonene ble lest.",
+      "antall": {
+        "interaksjoner": 60,
+        "ikke_vurdert": 1
+      }
+    },
+    {
+      "id": "interaksjonsvisning",
+      "status": "ok",
+      "melding": "Interaksjonsseksjonen kan bygges av svaret."
+    },
+    {
+      "id": "bivirkninger",
+      "rpc": "les_bivirkninger",
+      "ms": 256,
+      "status": "ok",
+      "melding": "Bivirkningene ble lest, og appen viser alle radene.",
+      "antall": {
+        "kilder": 1,
+        "rader": 62,
+        "rader_appen_viser": 62
+      }
+    },
+    {
+      "id": "bivirkningsvisning",
+      "status": "ok",
+      "melding": "Bivirkningsseksjonen kan bygges av svaret."
+    },
+    {
+      "id": "cypinfo",
+      "rpc": "les_cypinfo",
+      "ms": 218,
+      "status": "ok",
+      "melding": "CYPinfo ble lest (kontrollert 2026-12-23T03:48:15.264508+00:00).",
+      "antall": {
+        "legemidler": 1,
+        "anbefalinger": 0
+      }
+    },
+    {
+      "id": "cypinfovisning",
+      "status": "ok",
+      "melding": "CYPinfo i «Farmakogenetikk» kan bygges av svaret."
+    },
+    {
+      "id": "kjemi",
+      "rpc": "les_kjemi",
+      "ms": 271,
+      "status": "ok",
+      "melding": "De kjemiske grunndataene ble lest, og koblingene stemmer (kontrollert 2026-12-24T11:56:23.600811+00:00).",
+      "antall": {
+        "forbindelser": 1,
+        "hentet": 1,
+        "ikke_hentet": 0,
+        "uavklarte": 0,
+        "rader": 1,
+        "rader_appen_viser": 1
+      }
+    },
+    {
+      "id": "kjemivisning",
+      "status": "ok",
+      "melding": "Seksjonen «Kjemiske grunndata» kan bygges av svaret."
+    },
+    {
+      "id": "laboratorieanalyser",
+      "rpc": "les_laboratorieanalyser",
+      "ms": 445,
+      "status": "ok",
+      "melding": "Laboratorieanalysene ble lest, og koblingene stemmer (kontrollert 2026-12-24T04:44:48.208127+00:00).",
+      "antall": {
+        "forbindelser": 1,
+        "koblet": 1,
+        "usikre": 0,
+        "komponenter": 1,
+        "analyser": 7,
+        "laboratorier": 5
+      }
+    },
+    {
+      "id": "laboratorievisning",
+      "status": "ok",
+      "melding": "Seksjonen «Analyse ved norske laboratorier» kan bygges av svaret, i alle enhetene.",
+      "antall": {
+        "tabeller": 2,
+        "rader": 6,
+        "ikke_omregnet": 0,
+        "usikre": 0
+      }
+    },
+    {
+      "id": "faste_grenser",
+      "status": "ikke_aktuelt",
+      "melding": "Forskriften har ingen grense for stoffet eller metabolittene siden har.",
+      "antall": {
+        "grenser": 0
+      }
+    }
+  ]
+}

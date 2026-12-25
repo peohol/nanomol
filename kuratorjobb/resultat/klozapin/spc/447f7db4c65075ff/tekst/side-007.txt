@@ -1,0 +1,58 @@
+|
+Seponering av terapi av andre årsaker
+Pasienter som er behandlet med klozapin i mer enn to år uten oppstått nøytropeni, og som har avbrutt
+behandlingen av andre årsaker enn nøytropeni trenger ikke å gjenoppta det ukentlige overvåkingsregimet,
+men det som ble brukt før behandlingen ble avbrutt, uavhengig av lengden på oppholdet (dvs. årlige
+kontroller). Ved fullstendig seponering skal ikke disse pasientene overvåkes ukentlig i 4 uker.
+
+Pasienter som er behandlet med klozapin i mellom 18 uker og 2 år eller mer enn 2 år, og som har hatt mild
+nøytropeni som ikke førte til behandlingsavbrudd, eller pasienter som har avbrutt behandlingen i mer enn 3
+dager, men mindre enn 4 uker, skal følges opp med kontroll av WBC og ANC ukentlig i ytterligere 6 uker.
+Dersom ingen hematologiske uregelmessigheter observeres, kan blodkontroll hver 4. uke gjenopptas.
+Dersom behandlingen med klozapin har vært avbrutt i 4 uker eller lengre, må dosen re-titreres, og det er
+nødvendig med ukentlig blodkontroll i de neste 18 ukene (se pkt. 4.2). Ved fullstendig seponering skal
+disse pasientene overvåkes ukentlig i 4 uker.
+
+Tabell 3 nedenfor oppsummerer ANC-overvåking etter avbrutt behandling med Clozapin Hexal.
+
+Tabell 3. ANC-overvåking ved oppstart av klozapin etter behandlingsavbrudd av andre årsaker (ikke
+hematologisk)
+
+    Behandlingvarighet   Episoder med             Varighet på avbrudd      Anbefalt ANC-
+    før avbrudd          nøytropeni før                                    overvåking
+                         avbrudd
+    ≥ To år              Nei                      Irrelevant               Regime brukt før
+                                                                           avbruddet (dvs.
+                                                                           årlige kontroller)
+    ≥ To år              Ja                       3 dager til < 4 uker     Ukentlig i 6 uker.
+    18 uker – to år      Ja/Nei                   3 dager til < 4 uker     Hvis det ikke
+                                                                           oppstår noen
+                                                                           hematologiske
+                                                                           uregelmessigheter,
+                                                                           overvåking i
+                                                                           intervaller som ikke
+                                                                           overstiger 4 uker.
+    ≥ To år              Ja                       ≥ 4 uker                 Ukentlig de neste
+    18 uker – to år      Ja/Nei                   ≥ 4 uker                 18 ukene av
+                                                                           behandlingen,
+                                                                           deretter månedlig
+                                                                           og dosen re-titreres.
+
+Andre forholdsregler
+
+Alvorlige kutane bivirkninger (SCARs)
+Legemiddelindusert utslett med eosinofili og systemiske symptomer (DRESS), som kan være livstruende
+eller dødelig, er rapportert i forbindelse med klozapin (se pkt. 4.8). Pasientene bør informeres om tegn og
+symptomer på DRESS og overvåkes nøye. Hvis det forekommer tegn og symptomer som tyder på denne
+reaksjonen, skal klozapin seponeres umiddelbart og alternativ behandling vurderes (etter behov). Dersom
+pasienten har utviklet DRESS ved bruk av klozapin, må behandling med klozapin ikke startes opp igjen
+hos pasienten på noe tidspunkt.
+
+Eosinofili
+Ved tilfeller av eosinofili anbefales seponering av klozapin dersom eosinofiltallet øker til over 3000/mm3
+(3,0 x 109/l); behandlingen kan kun gjenopptas etter at eosinofiltallet har sunket til under 1000/mm3 (1,0 x
+109/l).
+
+Trombocytopeni
+Ved tilfeller av trombocytopeni anbefales seponering av klozapin dersom platetallet faller til under 50
+000/mm3 (50 x 109/l).

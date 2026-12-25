@@ -1,0 +1,59 @@
+Legemiddelindusert utslett med eosinofili og systemiske symptomer (DRESS), som kan være
+livstruende eller dødelig, er rapportert i forbindelse med klozapin (se pkt. 4.8).
+Pasientene bør informeres om tegn og symptomer på DRESS og overvåkes nøye. Hvis det
+forekommer tegn og symptomer som tyder på denne reaksjonen, skal klozapin seponeres umiddelbart
+og alternativ behandling vurderes (etter behov). Dersom pasienten har utviklet DRESS ved bruk av
+klozapin, må behandling med klozapin ikke startes opp igjen hos pasienten på noe tidspunkt.
+
+Agranulocytose
+Leponex kan forårsake agranulocytose. Forekomsten av agranulocytose og dødeligheten hos de som
+utvikler agranulocytose har avtatt betydelig siden opprettingen av overvåking av absolutt nøytrofiltall
+(ANC). Følgende forsiktighetsregler er derfor obligatoriske og skal følges i henhold til offisielle
+anbefalinger.
+
+På grunn av risikoen assosiert med Leponex skal bruken begrenses til pasienter der terapi er indisert
+som beskrevet i pkt. 4.1 og:
+
+•      som har initialt normalt absolutt nøytrofiltall (ANC) ≥ 1500/mm3 (≥ 1,5 x 109/l) i den generelle
+       populasjonen og ≥ 1000/mm3 (≥ 1,0 x 109/l) hos pasienter med bekreftet benign etnisk
+       nøytropeni (BEN), og
+•      der ANC kan kontrolleres ukentlig de første 18 ukene og deretter månedlig de neste 34 ukene.
+       Etter 12 måneder bør ANC overvåkes hver 12. uke, hvis det ikke har oppstått tilfeller av
+       nøytropeni i løpet av det første året. Etter 24 måneder bør ANC-telling gjøres én gang i året,
+       forutsatt at det ikke har oppstått tilfeller av nøytropeni de to foregående årene. Hvis mild
+       nøytropeni har oppstått under behandling og deretter har stabilisert seg og/eller opphørt, så bør
+       ANC-overvåking utføres månedlig gjennom resten av behandlingen.
+
+Før behandling med klozapin initieres skal pasienten ta en blodprøve (se ”agranulocytose”), og det
+skal tas opp anamnese og gjøres en somatisk undersøkelse. Pasienter med tidligere hjertesykdom eller
+med unormale kardiale funn ved somatisk undersøkelse må henvises til spesialist for videre
+undersøkelser som kan inkludere EKG. Pasienten skal bare behandles dersom forventet nytte tydelig
+veier opp for risikoen (se pkt. 4.3). Behandlende lege bør vurdere EKG før behandling.
+
+    Forskrivende lege skal overholde de påkrevde forholdsregler fullt ut.
+
+    Før behandling initieres må legen, så godt som mulig, forsikre seg om at pasienten ikke tidligere
+    har hatt en hematologisk reaksjon på klozapin som har krevd seponering. Det skal ikke forskrives
+    for lengre periode enn intervallet mellom to blodkontroller.
+
+    Umiddelbar seponering av Leponex er obligatorisk dersom ANC er mindre enn 1000/mm3
+    (1,0 x 109/l) på et hvilket som helst tidspunkt under behandlingen med Leponex. Pasienter som har
+    fått seponert Leponex på grunn av lav ANC skal ikke re-eksponeres for Leponex.
+
+    Ved hver konsultasjon skal pasienten som mottar Leponex påminnes om at forskrivende lege må
+    kontaktes umiddelbart dersom pasienten oppdager tegn på infeksjon, uansett type. Det må rettes
+    særlig oppmerksomhet mot forkjølelseslignende symptomer som feber eller sår hals, og mot andre
+    tegn på infeksjon som kan indikere nøytropeni. Pasienter og deres omsorgspersoner må gjøres
+    oppmerksomme på at i tilfelle noen av disse symptomene oppstår, må telling av blodceller foretas
+    umiddelbart. Forskrivere anbefales å opprette et arkiv over alle pasienters blodmålinger og ta
+    nødvendige forholdsregler for å forhindre at disse pasientene ved uhell re-eksponeres i fremtiden.
+
+    Pasienter med tidligere forekomst av primære benmargsforstyrrelser bør kun behandles dersom
+    terapeutiske fordeler oppveier risikoen. Denne pasientgruppen bør undersøkes nøye av en
+    hematolog før behandlingen med Leponex starter.
+
+    Pasienter med lavt WBC som følge av godartet etnisk nøytropeni (BEN) må vurderes spesielt, og
+    behandlingsstart med Leponex kan i slike tilfeller kun skje i samråd med hematolog (se avsnittet
+    "Pasienter med benign etnisk nøytropeni (BEN)").
+
+                                                    5

@@ -1,0 +1,58 @@
+Overvåking av absolutt nøytrofiltall (ANC)
+Differensialtelling må foretas innen 10 dager før behandlingsstart med Leponex for å sikre at
+behandlingen bare gis til pasienter med ANC ( 1500/mm3 (1,5 x 109/l)). Etter påbegynt behandling
+med Leponex skal ANC utføres og kontrolleres ukentlig de første 18 uker og deretter månedlig de
+neste 34 ukene. Etter 12 måneder bør ANC overvåkes hver 12. uke, hvis det ikke har oppstått tilfeller
+av nøytropeni i løpet av det første året. Etter 24 måneder bør ANC-telling gjøres én gang i året,
+forutsatt at det ikke har oppstått tilfeller av nøytropeni de to foregående årene. Hvis mild nøytropeni
+har oppstått under behandling og deretter har stabilisert seg og/eller opphørt, så bør ANC-overvåking
+utføres månedlig gjennom resten av behandlingen.
+
+Blodkontroller skal gjøres gjennom hele behandlingen, som beskrevet tidligere, og fortsette i 4 uker
+etter at behandlingen med Leponex er helt avsluttet, eller til hematologiske normalverdier er
+gjenopprettet (se”Lavt /ANC” under). Pasienten skal ved hver konsultasjon gjøres oppmerksom på at
+behandlende lege må kontaktes umiddelbart dersom tegn på infeksjon, feber, sår hals eller andre
+influensalignende symptomer oppstår. Kontroll av Differensialtelling må umiddelbart utføres dersom
+det oppstår symptomer på eller tegn til infeksjon.
+
+Lavt /ANC
+Dersom ANC faller til mellom 1500/mm3 (1,5 x 109/l) og 1000/mm3 (1,0 x 109/l) er det nødvendig
+med minst to blodkontroller i uken inntil pasientens ANC er stabil, området 1000 til 1500/mm3 (1,0-
+1,5 x 109/l) eller høyere. Etter stabilisering og/eller normalisering, så bør ANC-overvåking utføres
+månedlig gjennom resten av behandlingen.
+
+Leponex skal seponeres umiddelbart dersom ANC synker til under 1000/mm3 (1,0 x 109/l) under
+behandlingen. Differensialtelling bør i slike tilfeller utføres daglig og pasienten bør overvåkes nøye
+med tanke på influensalignende symptomer eller andre symptomer som kan tyde på infeksjon. Det
+anbefales at de hematologiske verdiene bekreftes ved at det utføres blodtellinger på to påfølgende
+dager; Leponex skal imidlertid seponeres etter den første tellingen. Etter seponering må hematologiske
+evalueringer foretas helt til normalverdier er gjenopprettet.
+
+Tabell 1 Tiltak med Leponex avhengig av ANC-verdier for den generelle populasjonen
+
+    Antall blodceller                                Tiltak
+      ANC/mm3(/l)
+  1500 ( 1,5 x 109)       Fortsett behandlingen med Leponex.
+  1000 - 1500               Fortsett behandlingen med Leponex, utfør blodkontroll
+  (1,0 x 109 - 1,5 x 109)   to ganger ukentlig til celletallene er stabile eller øker
+                            og deretter månedlig etter stabilisering eller
+                            normalisering.
+  < 1000 (< 1,0 x 109)      Seponer behandlingen med Leponex umiddelbart, utfør
+                            blodkontroll daglig inntil de hematologiske
+                            forandringene er normalisert, overvåk med hensyn på
+                            infeksjon. Pasienten skal ikke re-eksponeres.
+
+Dersom ANC faller til under 1000/mm3 (1,0 x 109/l), til tross for seponering av Leponex, må
+håndteringen av tilstanden skje under veiledning av en erfaren hematolog.
+
+Pasienter med benign etnisk nøytropeni (BEN)
+Den justerte terskelverdien for å starte eller fortsette klozapinbehandling hos pasienter med bekreftet
+BEN er ANC ≥ 1000/mm3 (1,0 × 109/l). Hvis ANC er mellom 500 og 999/mm3 må overvåking utføres
+to ganger i uken. Klozapin skal seponeres hvis ANC faller under 500/mm3 (0,5x109/l).
+
+Tabell 2. Tiltak med Leponex avhengig av ANC-verdier for pasienter med BEN
+
+ANC/mm3 (/l)                               Tiltak
+≥ 1000 (≥1,0x109)                          Fortsett behandlingen med Leponex
+
+                                                     6

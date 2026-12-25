@@ -1,0 +1,58 @@
+|
+    Benzodiazepiner                      Samtidig bruk kan øke        Selv om forekomsten er sjelden
+                                         risikoen for sirkulatorisk   anbefales det å utvise
+                                         kollaps, som kan føre til    forsiktighet ved samtidig bruk
+                                         hjertestans og/eller         av disse legemidlene. Rapporter
+                                         respirasjonsstans.           tyder på at respirasjonsdepresjon
+                                                                      og kollaps mer sannsynlig
+                                                                      inntreffer ved starten av en slik
+                                                                      kombinasjon eller når klozapin
+                                                                      legges til et etablert
+                                                                      benzodiazepin-regime.
+    Antikolinergika                      Klozapin potenserer          Følg opp pasientene med hensyn
+                                         effekten av disse            til antikolinerge uønskede
+                                         legemidlene på grunn av      effekter som f.eks. obstipasjon,
+                                         additiv antikolinerg         særlig ved behandling av økt
+                                         aktivitet.                   spyttsekresjon.
+    Antihypertensiva                     Klozapin kan forsterke de    Det anbefales at forsiktighet
+                                         blodtrykkssenkende           utvises hvis klozapin brukes
+                                         effektene av disse           samtidig med antihypertensive
+                                         legemidlene på grunn av      virkestoffer. Pasientene må
+                                         sympatomimetisk              gjøres oppmerksomme på
+                                         antagonistisk effekt.        risikoen for hypotensjon, særlig
+                                                                      i begynnelsen av
+                                                                      dosetitreringen.
+    Alkohol, MAO-hemmere, CNS-           Forsterkede sentrale         Det anbefales at forsiktighet
+    hemmere, inkludert narkotika og      effekter. Additiv CNS-       utvises hvis klozapin brukes
+    benzodiazepiner                      depresjon og interferens     samtidig med andre CNS-aktive
+                                         med kognitiv og motorisk     substanser. Pasientene må gjøres
+                                         funksjon, når brukt i        oppmerksomme på mulige
+                                         kombinasjon med disse        additive sedative effekter og de
+                                         legemidlene.                 bør frarådes å bruke maskiner
+                                                                      eller kjøre bil.
+    Aktive substanser med høy grad       Klozapin kan gi økt          Pasienter bør undersøkes med
+    av proteinbinding (f.eks. warfarin   plasmakonsentrasjon av       hensyn på forekomsten av
+    og digoksin)                         disse legemidlene på grunn   uønskede effekter av disse
+                                         av fortrengning fra          legemidlene, og dosen av den
+                                         plasmaproteiner.             proteinbundne aktive substansen
+                                                                      må om nødvendig justeres.
+    Fenytoin                             Tillegg av fenytoin til en   Dersom fenytoin må brukes,
+                                         klozapin-behandling kan      skal pasienten følges nøye opp
+                                         forårsake redusert           med tanke på forverring eller
+                                         plasmakonsentrasjon av       tilbakefall av psykotiske
+                                         klozapin.                    symptomer.
+    Litium                               Samtidig bruk kan øke        Se etter tegn og symptomer på
+                                         risikoen for utvikling av    NMS.
+                                         nevroleptisk malignt
+                                         syndrom (NMS).
+    CYP1A2-induserende legemidler        Samtidig bruk kan redusere   Mulig redusert effekt av
+    (f.eks. omeprazol)                   klozapinnivået.              klozapin bør tas i betraktning.
+    CYP1A2-hemmende legemidler,          Samtidig bruk kan øke        Mulig økte bivirkninger. Det må
+    f.eks. fluvoksamin, kaffein,         klozapinnivået.              også utvises forsiktighet ved
+    ciprofloksacin, perazin eller                                     seponering av samtidig
+    hormonelle prevensjonsmidler                                      administrerte CYP1A2- eller
+    (CYP1A2, CYP3A4, CYP2C19)                                         CYP3A4-hemmende legemidler
+                                                                      siden klozapinnivået vil bli
+                                                                      redusert.
+                                                                      Effekten av CYP2C19-hemming
+                                                                      kan være minimal.

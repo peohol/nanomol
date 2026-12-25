@@ -1,0 +1,61 @@
+|
+resulterer i at psykotiske symptomer på nytt oppstår, kan klozapin-dosen økes med 12,5 mg/uke opp til
+maksimalt 100 mg/døgn, tatt i én eller to doser (se over).
+
+Seponering av behandling
+Det anbefales en gradvis reduksjon av doseringen i trinn på 12,5 mg over en periode på minst en uke (helst
+to).
+
+Behandlingen må seponeres umiddelbart ved tilfeller av nøytropeni eller agranulocytose (se pkt. 4.4). I
+slike tilfeller er nøye psykiatrisk overvåking av pasienten viktig da symptomer raskt kan vende tilbake.
+
+Spesielle populasjoner
+
+Nedsatt leverfunksjon
+Pasienter med nedsatt leverfunksjon bør gis klozapin med forsiktighet, og leverfunksjonsprøver bør tas
+regelmessig (se pkt. 4.4).
+
+Pediatrisk populasjon
+Det er ikke utført pediatriske studier. Sikkerhet og effekt av klozapin hos barn og ungdom under 16 år er
+foreløpig ikke fastslått. Det bør ikke brukes i denne populasjonen før flere data er tilgjengelige.
+
+Pasienter ≥ 60 år
+Ved igangsetting av behandling anbefales spesielt lav dose (12,5 mg én gang første dag), med påfølgende
+doseøkning på 25 mg/dag.
+
+Administrasjonsmåte
+Klozapin blir administrert oralt.
+
+4.3 Kontraindikasjoner
+
+•     Overfølsomhet overfor virkestoffet eller overfor noen av hjelpestoffene listet opp i pkt. 6.1.
+•     Tilfeller der regelmessig blodkontroll ikke er gjennomførbart.
+•     Tidligere forekomst av toksisk eller idiosynkratisk granulocytopeni/agranulocytose (med unntak av
+      granulocytopeni/agranulocytose ved tidligere kjemoterapi).
+•     Tidligere forekomst av klozapin-indusert agranulocytose.
+•     Behandling med klozapin må ikke startes samtidig med legemidler som har et vesentlig potensiale til
+      å forårsake agranulocytose. Samtidig bruk av depot-antipsykotika frarådes.
+•     Svekket benmargsfunksjon.
+•     Ukontrollert epilepsi.
+•     Alkoholiske og andre toksisk utløste psykoser, legemiddelforgiftninger, komatøse tilstander.
+•     Sirkulatorisk kollaps og/eller CNS-depresjon (sentralnervøs hemming) uansett årsak.
+•     Alvorlig nyre- eller hjertesykdom (f.eks. myokarditt).
+•     Aktiv leversykdom assosiert med kvalme, anoreksi eller gulsott; progressiv leversykdom, leversvikt.
+•     Paralytisk ileus.
+
+4.4 Advarsler og forsiktighetsregler
+
+Agranulocytose
+Klozapin kan forårsake agranulocytose. Forekomsten av agranulocytose og dødeligheten hos de som
+utvikler agranulocytose har avtatt betydelig siden opprettingen av overvåking av absolutt antall nøytrofile
+granulocytter (ANC). Følgende forsiktighetsregler er derfor obligatoriske og skal følges i henhold til
+offisielle anbefalinger.
+
+På grunn av risikoen assosiert med klozapin skal bruken begrenses til pasienter der terapi er indisert som
+beskrevet i pkt. 4.1 og:
+•     som har initialt normalt absolutt nøytrofiltall (ANC) ≥ 1500/mm3 (≥ 1,5 x 109/l) i den generelle
+      populasjonen og ≥ 1000/mm3 (≥ 1,0 x 109/l) hos pasienter med bekreftet benign etnisk nøytropeni
+      (BEN), og
+•     der ANC kan kontrolleres ukentlig de første 18 ukene og deretter månedlig de neste 34 ukene. Etter
+      12 måneder bør ANC overvåkes hver 12. uke, hvis det ikke har oppstått tilfeller av nøytropeni i
+      løpet av det første året. Etter 24 måneder bør ANC-måling gjøres én gang i året, forutsatt at det ikke

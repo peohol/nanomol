@@ -1,0 +1,1248 @@
+     Leponex
+      kan forårsake agranulocytose. Bruken skal begrenses til følgende pasienter:
+     • med schizofreni som er ikke-responderende eller intolerante for antipsykotisk medisinering,
+         eller med Parkinsons sykdom med psykose når andre behandlingsregimer ikke har lyktes
+         (se pkt. 4.1),
+     • som initialt har normalt absolutt nøytrofiltall (ANC) ≥ 1500/mm3 (≥ 1,5 x 109/l) i den
+         generelle populasjonen og ≥ 1000/mm3 (≥ 1,0 x 109/l) hos pasienter med bekreftet benign
+         etnisk nøytropeni (BEN), og
+     • som kan få kontrollert absolutt nøytrofiltall etter følgende plan: ukentlig de første 18 ukene
+         av behandlingen, deretter månedlig de neste 34 ukene (dvs. fram til det første året av
+         behandlingen er fullført). Etter 12 måneder bør ANC-overvåkingen reduseres til én gang
+         hver 12. uke, hvis det ikke har oppstått tilfeller av nøytropeni i løpet av det første året.
+         Etter 24 måneder bør ANC-telling gjøres én gang i året, forutsatt at det ikke har oppstått
+         tilfeller av nøytropeni de to foregående årene. Hvis mild nøytropeni har oppstått under
+         behandling og deretter har stabilisert seg og/eller opphørt, så bør ANC-overvåking utføres
+         månedlig gjennom resten av behandlingen. ANC-telling må utføres umiddelbart hvis det er
+         tegn og symptomer på infeksjon (dvs. feber, sår hals, sår i munn/hals). Ytterligere ANC-
+         tellinger bør vurderes hos eldre pasienter og etter tillegg av valproinsyre til klozapin,
+         spesielt i oppstartsfasen. (se pkt. 4.4 og 4.5).
+
+     Forskrivende leger må nøye overholde de påkrevde sikkerhetstiltak. Ved hver konsultasjon skal
+     en pasient som tar Leponex påminnes om at behandlende lege må kontaktes umiddelbart
+     dersom det oppstår tegn på infeksjon. Det må rettes spesiell oppmerksomhet mot
+     influensalignende symptomer som feber eller sår hals, og mot andre tegn på infeksjon, da dette
+     kan indikere nøytropeni (se pkt. 4.4).
+
+     Leponex må utleveres under nøye medisinsk overvåking i henhold til offisielle anbefalinger (se
+     pkt. 4.4).
+
+     Myokarditt
+     Klozapin er forbundet med en økt risiko for myokarditt, som i sjeldne tilfeller har vært fatale.
+     Den økte risikoen for myokarditt er størst de første 2 månedene av behandlingen. Sjeldne fatale
+     tilfeller av kardiomyopati har også vært rapportert (se pkt. 4.4).
+
+     Myokarditt eller kardiomyopati må mistenkes hos pasienter som opplever vedvarende
+     takykardi i hvile, særlig de første 2 måneder av behandlingen, og/eller palpitasjoner, arytmier,
+     brystsmerter og andre tegn og symptomer på hjertesvikt (f.eks. uforklarlig tretthet, dyspné,
+     takypné) eller symptomer som ligner på hjerteinfarkt (se pkt. 4.4).
+
+     Dersom myokarditt eller kardiomyopati mistenkes, må behandlingen med Leponex raskt
+     seponeres og pasienten må umiddelbart henvises til kardiolog (se pkt. 4.4).
+
+     Pasienter som utvikler klozapinindusert myokarditt eller kardiomyopati må ikke re-eksponeres
+     for klozapin (se pkt. 4.3 og 4.4).
+
+
+1.      LEGEMIDLETS NAVN
+
+Leponex 25 mg tabletter
+Leponex 100 mg tabletter
+
+
+2.      KVALITATIV OG KVANTITATIV SAMMENSETNING
+
+1 tablett inneholder: 25 mg eller 100 mg klozapin.
+
+
+                                                     1
+Hjelpestoffer med kjent effekt:
+25 mg tabletter inneholder laktosemonohydrat 48,0 mg per tablett.
+100 mg tabletter inneholder laktosemonohydrat 192,0 mg per tablett.
+
+For fullstendig liste over hjelpestoffer, se pkt. 6.1.
+
+
+3.    LEGEMIDDELFORM
+
+Tabletter
+
+Tabletter 25 mg:
+Gule, runde, flate tabletter med skåret kant. Den ene siden har dyp, vinklet delestrek og er merket
+”L/O”. Den andre siden er merket ”CLOZ”.
+
+Tabletter 100 mg:
+Gule, runde, flate tabletter med skåret kant. Den ene siden har dyp, vinklet delestrek og er merket
+”Z/A”. Den andre siden er merket ”CLOZ”.
+
+Tabletten kan deles i to like doser.
+
+
+4.    KLINISKE OPPLYSNINGER
+
+4.1   Indikasjoner
+
+Behandlingsresistent schizofreni
+Leponex er indisert ved behandlingsresistent schizofreni og for schizofrene pasienter som ved bruk av
+andre antipsykotika, inkludert et atypisk antipsykotikum, har fått alvorlige nevrologiske bivirkninger
+som ikke lar seg behandle.
+
+Behandlingsresistens defineres som mangel på tilfredsstillende klinisk forbedring til tross for bruk av
+adekvate doser av minst to antipsykotika, inkludert et atypisk antipsykotikum, forskrevet i tilstrekkelig
+lang tid.
+
+Psykose som oppstår ved Parkinsons sykdom
+Leponex er også indisert ved psykotiske lidelser som oppstår ved Parkinsons sykdom, i tilfeller der
+standard behandling har sviktet.
+
+4.2   Dosering og administrasjonsmåte
+
+Dosering
+Doseringen må tilpasses individuelt. For hver enkelt pasient skal laveste effektive dose benyttes.
+Forsiktig titrering og en fordelt doseringsplan er nødvendig for å minimere risikoen for hypotensjon,
+epileptiske anfall og sedasjon.
+
+Initiering av Leponex-behandling må begrenses til pasienter med ANC ≥ 1500/mm3 (1,5 x 109/l)
+innenfor standardiserte normalgrenser.
+
+Dosejustering er indisert hos pasienter som også tar legemidler som har farmakodynamiske og
+farmakokinetiske interaksjoner med Leponex, som benzodiazepiner eller selektive serotonin
+reopptakshemmere (se pkt. 4.5).
+
+Overgang fra annen antipsykotisk behandling til Leponex
+Det anbefales generelt at Leponex ikke skal benyttes i kombinasjon med andre antipsykotika. Når
+Leponex-behandling skal initieres hos en pasient som behandles med orale antipsykotika, anbefales
+det at andre antipsykotika trappes ned og seponeres først.
+
+                                                         2
+Følgende doseringer anbefales:
+
+Behandlingsresistente schizofrene pasienter
+
+Oppstart av behandling
+12,5 mg gitt en eller to ganger første dag, etterfulgt av 25 mg gitt en eller to ganger den andre dagen.
+Dersom dette tolereres godt, kan daglig dose økes langsomt med 25 til 50 mg slik at et dosenivå på
+opp til 300 mg pr. døgn oppnås i løpet av 2 til 3 uker. Deretter, ved behov, kan døgndosen økes med
+50 til 100 mg med intervaller på ½, eller helst 1 uke, mellom hver doseøkning.
+
+Terapeutiske dosenivåer
+Hos de fleste pasienter kan antipsykotisk effekt forventes ved doser på 200 til 450 mg/døgn fordelt på
+flere enkeltdoser. Døgndosen kan fordeles ujevnt, med høyeste dose gitt ved sengetid.
+
+Maksimal dose
+Noen få pasienter kan trenge høyere doser for å oppnå full terapeutisk nytte. I slike tilfeller kan
+veloverveide doseøkninger (som ikke må overstige 100 mg), opp til 900 mg/døgn tillates. En må
+imidlertid huske på muligheten for økte bivirkninger, (særlig krampeanfall), ved doser over
+450 mg/døgn.
+
+Vedlikeholdsdose
+Etter å ha oppnådd maksimal terapeutisk effekt, kan effektiv behandling for mange pasienter ofte
+fortsette med en lavere vedlikeholdsdose. Forsiktig nedtitrering er derfor anbefalt. Total
+behandlingstid bør være minst 6 måneder. Døgndoser på inntil 200 mg kan tas som en enkelt dose om
+kvelden.
+
+Seponering av behandlingen
+Ved planlagt seponering av behandlingen med Leponex anbefales det at dosen reduseres gradvis i
+løpet av en periode på 1-2 uker. Dersom brå seponering skulle være nødvendig, må pasienten
+observeres nøye med hensyn til forekomst av seponeringsreaksjoner (se pkt. 4.4).
+
+Gjenoppstart av behandling
+Hos pasienter hvor det er gått mer enn 2 dager siden siste dose med Leponex skal behandling startes
+på nytt med 12,5 mg gitt en eller to ganger første dag. Dersom denne dosen tolereres godt er det mulig
+å titrere dosen opp til terapeutisk nivå noe raskere enn anbefalt ved førstegangs behandling. Hos
+pasienter som tidligere har opplevd respiratorisk stans eller hjertestans i forbindelse med initial
+dosering (se pkt. 4.4), men som med godt resultat kunne titreres til en terapeutisk dose, må imidlertid
+ny behandling titreres med ekstrem forsiktighet.
+
+Psykotiske lidelser som oppstår ved Parkinsons sykdom og hvor standard behandling har sviktet
+
+Oppstart av behandling
+Startdosen tas om kvelden og må ikke overskride 12,5 mg/døgn. Påfølgende doseøkninger må være på
+12,5 mg, maksimalt 2 doseøkninger ukentlig opp til 50 mg, en døgndose som ikke kan oppnås før mot
+slutten av den andre uken. Hele døgndosen skal fortrinnsvis gis som en enkelt kveldsdose.
+
+Terapeutiske dosenivåer
+Gjennomsnittlig effektiv dose er mellom 25 og 37,5 mg/døgn. I tilfeller der behandling i minst 1 uke
+med en dose på 50 mg/døgn ikke gir tilfredsstillende terapeutisk respons, kan dosen med forsiktighet
+økes med 12,5 mg/uke.
+
+Maksimal dose
+Dosering på 50 mg/døgn skal bare overskrides i unntakstilfeller og maksimal dose må aldri overskride
+100 mg/døgn.
+
+
+
+                                                    3
+Doseøkninger skal begrenses eller utsettes dersom ortostatisk hypotensjon, uttalt sedasjon eller
+forvirring oppstår. Blodtrykket skal overvåkes de første ukene av behandlingen.
+
+Vedlikeholdsdose
+Dersom det har vært komplett remisjon av psykotiske symptomer i minst 2 uker, kan anti-
+parkinsonmedisineringen økes dersom dette er indisert på grunnlag av motorisk status. Dersom dette
+resulterer i at psykotiske symptomer på nytt oppstår kan Leponex-dosen økes med 12,5 mg/uke opp til
+maksimalt 100 mg/døgn, tatt i en eller to doser (se over).
+
+Seponering av behandling
+Det anbefales en gradvis reduksjon av doseringen i trinn på 12,5 mg over en periode på minst en uke
+(helst to).
+
+Behandlingen må seponeres umiddelbart ved tilfeller av nøytropeni eller agranulocytose(se pkt. 4.4). I
+slike tilfeller er nøye psykiatrisk oppfølging av pasienten viktig da symptomer raskt kan vende tilbake.
+
+Spesielle populasjoner
+
+Nedsatt leverfunksjon
+Pasienter med nedsatt leverfunksjon bør få Leponex med forsiktighet sammen med jevnlig overvåking
+av leverfunksjonstester (se pkt. 4.4).
+
+Pediatrisk populasjon
+Ingen pediatriske studier har blitt utført. Sikkerhet og effekt av Leponex hos barn og ungdom under
+16 år har foreløpig ikke blitt fastslått. Preparatet skal derfor ikke benyttes av denne gruppen før
+ytterligere data er tilgjengelige.
+
+Pasienter som er 60 år og eldre
+Det anbefales å initiere behandlingen med en spesielt lav dose (12,5 mg gitt en gang første døgn), og å
+begrense videre doseøkninger til 25 mg/døgn.
+
+Administrasjonsmåte
+Leponex administreres oralt.
+
+4.3             Kontraindikasjoner
+
+•     Overfølsomhet overfor virkestoffet eller overfor noen av hjelpestoffene listet opp i pkt. 6.1.
+•     Tilfeller der regelmessig blodkontroll ikke er gjennomførbart.
+•     Tidligere forekomst av toksisk eller idiosynkratisk granulocytopeni/ agranulocytose (med
+      unntak av granulocytopeni/ agranulocytose ved tidligere kjemoterapi).
+•     Tidligere forekomst av Leponex-indusert agranulocytose.
+•     Behandling med Leponex må ikke startes samtidig med substanser som har et vesentlig
+      potensiale til å forårsake agranulocytose; samtidig bruk med depot-antipsykotika frarådes.
+•     Svekket benmargsfunksjon.
+•     Ukontrollert epilepsi.
+•     Alkoholiske og andre toksisk utløste psykoser, legemiddelforgiftninger, komatøse tilstander.
+•     Sirkulatorisk kollaps og/eller CNS depresjon uansett årsak.
+•     Alvorlig nyre- eller hjertesykdom (f.eks. myokarditt).
+•     Aktiv leversykdom assosiert med kvalme, anoreksi eller gulsott; progressiv leversykdom,
+      leversvikt.
+•     Paralytisk ileus.
+
+4.4   Advarsler og forsiktighetsregler
+
+Alvorlige kutane bivirkninger (SCARs)
+
+
+
+                                                   4
+Legemiddelindusert utslett med eosinofili og systemiske symptomer (DRESS), som kan være
+livstruende eller dødelig, er rapportert i forbindelse med klozapin (se pkt. 4.8).
+Pasientene bør informeres om tegn og symptomer på DRESS og overvåkes nøye. Hvis det
+forekommer tegn og symptomer som tyder på denne reaksjonen, skal klozapin seponeres umiddelbart
+og alternativ behandling vurderes (etter behov). Dersom pasienten har utviklet DRESS ved bruk av
+klozapin, må behandling med klozapin ikke startes opp igjen hos pasienten på noe tidspunkt.
+
+Agranulocytose
+Leponex kan forårsake agranulocytose. Forekomsten av agranulocytose og dødeligheten hos de som
+utvikler agranulocytose har avtatt betydelig siden opprettingen av overvåking av absolutt nøytrofiltall
+(ANC). Følgende forsiktighetsregler er derfor obligatoriske og skal følges i henhold til offisielle
+anbefalinger.
+
+På grunn av risikoen assosiert med Leponex skal bruken begrenses til pasienter der terapi er indisert
+som beskrevet i pkt. 4.1 og:
+
+•      som har initialt normalt absolutt nøytrofiltall (ANC) ≥ 1500/mm3 (≥ 1,5 x 109/l) i den generelle
+       populasjonen og ≥ 1000/mm3 (≥ 1,0 x 109/l) hos pasienter med bekreftet benign etnisk
+       nøytropeni (BEN), og
+•      der ANC kan kontrolleres ukentlig de første 18 ukene og deretter månedlig de neste 34 ukene.
+       Etter 12 måneder bør ANC overvåkes hver 12. uke, hvis det ikke har oppstått tilfeller av
+       nøytropeni i løpet av det første året. Etter 24 måneder bør ANC-telling gjøres én gang i året,
+       forutsatt at det ikke har oppstått tilfeller av nøytropeni de to foregående årene. Hvis mild
+       nøytropeni har oppstått under behandling og deretter har stabilisert seg og/eller opphørt, så bør
+       ANC-overvåking utføres månedlig gjennom resten av behandlingen.
+
+Før behandling med klozapin initieres skal pasienten ta en blodprøve (se ”agranulocytose”), og det
+skal tas opp anamnese og gjøres en somatisk undersøkelse. Pasienter med tidligere hjertesykdom eller
+med unormale kardiale funn ved somatisk undersøkelse må henvises til spesialist for videre
+undersøkelser som kan inkludere EKG. Pasienten skal bare behandles dersom forventet nytte tydelig
+veier opp for risikoen (se pkt. 4.3). Behandlende lege bør vurdere EKG før behandling.
+
+    Forskrivende lege skal overholde de påkrevde forholdsregler fullt ut.
+
+    Før behandling initieres må legen, så godt som mulig, forsikre seg om at pasienten ikke tidligere
+    har hatt en hematologisk reaksjon på klozapin som har krevd seponering. Det skal ikke forskrives
+    for lengre periode enn intervallet mellom to blodkontroller.
+
+    Umiddelbar seponering av Leponex er obligatorisk dersom ANC er mindre enn 1000/mm3
+    (1,0 x 109/l) på et hvilket som helst tidspunkt under behandlingen med Leponex. Pasienter som har
+    fått seponert Leponex på grunn av lav ANC skal ikke re-eksponeres for Leponex.
+
+    Ved hver konsultasjon skal pasienten som mottar Leponex påminnes om at forskrivende lege må
+    kontaktes umiddelbart dersom pasienten oppdager tegn på infeksjon, uansett type. Det må rettes
+    særlig oppmerksomhet mot forkjølelseslignende symptomer som feber eller sår hals, og mot andre
+    tegn på infeksjon som kan indikere nøytropeni. Pasienter og deres omsorgspersoner må gjøres
+    oppmerksomme på at i tilfelle noen av disse symptomene oppstår, må telling av blodceller foretas
+    umiddelbart. Forskrivere anbefales å opprette et arkiv over alle pasienters blodmålinger og ta
+    nødvendige forholdsregler for å forhindre at disse pasientene ved uhell re-eksponeres i fremtiden.
+
+    Pasienter med tidligere forekomst av primære benmargsforstyrrelser bør kun behandles dersom
+    terapeutiske fordeler oppveier risikoen. Denne pasientgruppen bør undersøkes nøye av en
+    hematolog før behandlingen med Leponex starter.
+
+    Pasienter med lavt WBC som følge av godartet etnisk nøytropeni (BEN) må vurderes spesielt, og
+    behandlingsstart med Leponex kan i slike tilfeller kun skje i samråd med hematolog (se avsnittet
+    "Pasienter med benign etnisk nøytropeni (BEN)").
+
+                                                    5
+Overvåking av absolutt nøytrofiltall (ANC)
+Differensialtelling må foretas innen 10 dager før behandlingsstart med Leponex for å sikre at
+behandlingen bare gis til pasienter med ANC ( 1500/mm3 (1,5 x 109/l)). Etter påbegynt behandling
+med Leponex skal ANC utføres og kontrolleres ukentlig de første 18 uker og deretter månedlig de
+neste 34 ukene. Etter 12 måneder bør ANC overvåkes hver 12. uke, hvis det ikke har oppstått tilfeller
+av nøytropeni i løpet av det første året. Etter 24 måneder bør ANC-telling gjøres én gang i året,
+forutsatt at det ikke har oppstått tilfeller av nøytropeni de to foregående årene. Hvis mild nøytropeni
+har oppstått under behandling og deretter har stabilisert seg og/eller opphørt, så bør ANC-overvåking
+utføres månedlig gjennom resten av behandlingen.
+
+Blodkontroller skal gjøres gjennom hele behandlingen, som beskrevet tidligere, og fortsette i 4 uker
+etter at behandlingen med Leponex er helt avsluttet, eller til hematologiske normalverdier er
+gjenopprettet (se”Lavt /ANC” under). Pasienten skal ved hver konsultasjon gjøres oppmerksom på at
+behandlende lege må kontaktes umiddelbart dersom tegn på infeksjon, feber, sår hals eller andre
+influensalignende symptomer oppstår. Kontroll av Differensialtelling må umiddelbart utføres dersom
+det oppstår symptomer på eller tegn til infeksjon.
+
+Lavt /ANC
+Dersom ANC faller til mellom 1500/mm3 (1,5 x 109/l) og 1000/mm3 (1,0 x 109/l) er det nødvendig
+med minst to blodkontroller i uken inntil pasientens ANC er stabil, området 1000 til 1500/mm3 (1,0-
+1,5 x 109/l) eller høyere. Etter stabilisering og/eller normalisering, så bør ANC-overvåking utføres
+månedlig gjennom resten av behandlingen.
+
+Leponex skal seponeres umiddelbart dersom ANC synker til under 1000/mm3 (1,0 x 109/l) under
+behandlingen. Differensialtelling bør i slike tilfeller utføres daglig og pasienten bør overvåkes nøye
+med tanke på influensalignende symptomer eller andre symptomer som kan tyde på infeksjon. Det
+anbefales at de hematologiske verdiene bekreftes ved at det utføres blodtellinger på to påfølgende
+dager; Leponex skal imidlertid seponeres etter den første tellingen. Etter seponering må hematologiske
+evalueringer foretas helt til normalverdier er gjenopprettet.
+
+Tabell 1 Tiltak med Leponex avhengig av ANC-verdier for den generelle populasjonen
+
+    Antall blodceller                                Tiltak
+      ANC/mm3(/l)
+  1500 ( 1,5 x 109)       Fortsett behandlingen med Leponex.
+  1000 - 1500               Fortsett behandlingen med Leponex, utfør blodkontroll
+  (1,0 x 109 - 1,5 x 109)   to ganger ukentlig til celletallene er stabile eller øker
+                            og deretter månedlig etter stabilisering eller
+                            normalisering.
+  < 1000 (< 1,0 x 109)      Seponer behandlingen med Leponex umiddelbart, utfør
+                            blodkontroll daglig inntil de hematologiske
+                            forandringene er normalisert, overvåk med hensyn på
+                            infeksjon. Pasienten skal ikke re-eksponeres.
+
+Dersom ANC faller til under 1000/mm3 (1,0 x 109/l), til tross for seponering av Leponex, må
+håndteringen av tilstanden skje under veiledning av en erfaren hematolog.
+
+Pasienter med benign etnisk nøytropeni (BEN)
+Den justerte terskelverdien for å starte eller fortsette klozapinbehandling hos pasienter med bekreftet
+BEN er ANC ≥ 1000/mm3 (1,0 × 109/l). Hvis ANC er mellom 500 og 999/mm3 må overvåking utføres
+to ganger i uken. Klozapin skal seponeres hvis ANC faller under 500/mm3 (0,5x109/l).
+
+Tabell 2. Tiltak med Leponex avhengig av ANC-verdier for pasienter med BEN
+
+ANC/mm3 (/l)                               Tiltak
+≥ 1000 (≥1,0x109)                          Fortsett behandlingen med Leponex
+
+                                                     6
+500-999 (0,5x109-                         Fortsett behandlingen med Leponex,
+0,9x109)                                  utfør blodkontroll to ganger i uken til
+                                          celletallene er stabile eller øker og
+                                          deretter månedlig etter stabilisering
+                                          og/eller normalisering.
+<500 (<0,5x109)                           Seponer behandlingen med Leponex
+                                          umiddelbart, utfør blodkontroll daglig
+                                          inntil de hematologiske forandringene
+                                          er normalisert, overvåk med hensyn på
+                                          infeksjon. Pasienten skal ikke re-
+                                          eksponeres
+
+Seponering av terapi av hematologiske årsaker
+Pasienter som har seponert behandlingen med Leponex som følge av ANC avvik (se over) skal ikke
+re-eksponeres for Leponex.
+
+Forskrivere anbefales å opprette et arkiv over alle pasienters tellinger og ta nødvendige forholdsregler
+for å forhindre at disse pasientene ved uhell re-eksponeres. Pasienter må overvåkes ukentlig i 4 uker
+ved fullstendig seponering.
+
+Seponering av terapi av andre årsaker
+Pasienter som er behandlet med Leponex i mer enn to år uten oppstått nøytropeni, og som har avbrutt
+behandlingen av andre årsaker enn nøytropeni trenger ikke å gjenoppta det ukentlige
+overvåkingsregimet, men det som ble brukt før den avbrutte behandlingen, uavhengig av lengden på
+oppholdet (dvs. årlige kontroller). Ved fullstendig seponering skal ikke disse pasientene overvåkes
+ukentlig i 4 uker. Pasienter som har stått på Leponex i mellom 18 uker og 2 år eller mer enn 2 år, og
+som har hatt mild nøytropeni som ikke førte til behandlingsavbrudd, eller pasienter som har avbrutt
+behandlingen i mer enn 3 dager, men mindre enn 4 uker, skal følges opp med måling av ANC
+ukentlig i ytterligere 6 uker. Dersom ingen hematologiske uregelmessigheter observeres, kan
+blodkontroll hver 4. uke gjenopptas. Dersom behandlingen med Leponex har vært avbrutt i 4 uker
+eller lengre, må dosen re-titreres, og det er nødvendig med ukentlig blodkontroll i de neste 18 ukene
+(se pkt. 4.2 Dosering og administrasjonsmåte). Ved fullstendig seponering skal disse pasientene
+overvåkes ukentlig i 4 uker.
+
+Tabell 3 nedenfor oppsummerer ANC-overvåking etter avbrutt behandling med Leponex.
+
+Tabell 3. ANC-overvåking ved oppstart av klozapin etter behandlingsavbrudd av andre årsaker (ikke
+hematologisk)
+
+  Behandlingvarighet før        Nøytropeni-         Varighet på avbrudd        Anbefalt ANC-
+  avbrudd                       episoder før                                   overvåking
+                                avbrudd
+
+  ≥ To år                       Nei                 Irrelevant                 Regime brukt før
+                                                                               avbruddet (dvs. årlige
+                                                                               kontroller)
+
+  ≥ To år                       Ja                  3 dager til <4 uker        Ukentlig i 6 uker. Hvis det
+  > 18 uker – To år             Ja/Nei              3 dager til <4 uker        ikke oppstår noen
+                                                                               hematologiske
+                                                                               abnormaliteter, overvåking
+                                                                               i intervaller
+                                                                               på under 4 uker.
+
+
+  ≥ To år                       Ja                  ≥4 uker
+
+
+                                                    7
+  > 18 uker– To år              Ja/Nei               ≥4 uker                    Ukentlig de neste 18 ukene
+                                                                                av behandlingen, deretter
+                                                                                månedlig og dosen re-
+                                                                                titreres.
+
+
+Andre forholdsregler
+
+Dette legemidlet inneholder laktosemonohydrat
+Pasienter med sjeldne, arvelige problemer med galaktoseintoleranse, en spesiell form for hereditær
+laktasemangel (Total lactase deficiency) eller glukose-galaktose malabsorpsjon bør ikke bruke dette
+legemidlet.
+
+Eosinofili
+Ved tilfeller av eosinofili anbefales seponering av Leponex dersom eosinofiltallet øker til over
+3000/mm3 (3,0 x 109/l); behandlingen kan kun gjenopptas etter at eosinofiltallet har sunket til under
+1000/mm3 (1,0 x 109/l).
+
+Trombocytopeni
+Ved tilfeller av trombocytopeni anbefales seponering av Leponex dersom platetallet faller til under
+50 000/mm3 (50 x 109/l).
+
+Kardiovaskulære sykdommer
+Ortostatisk hypotensjon, med eller uten synkope, kan oppstå under behandling med Leponex. I sjeldne
+tilfeller kan alvorlig kollaps oppstå, som kan være fulgt av hjertestans og/eller respirasjonsstans. Slike
+tilfeller oppstår mer sannsynlig ved samtidig bruk av et benzodiazepin eller andre psykotrope midler
+(se pkt. 4.5), samt i løpet av initial titrering i sammenheng med rask doseøkning; i svært sjeldne
+tilfeller også observert etter den første dosen. Pasienter som starter behandling med Leponex krever
+derfor nøye medisinsk overvåkning. For pasienter med Parkinsons sykdom må blodtrykket måles i
+både stående og liggende stilling de første ukene av behandlingen.
+
+Analyser av sikkerhetsdatabaser antyder at bruk av Leponex er assosiert med en økt risiko for
+myokarditt, særlig under, men ikke begrenset til, de første 2 måneder av behandlingen. Noen tilfeller
+av myokarditt har vært fatale. Perikarditt/perikardial effusjon og kardiomyopati har også vært
+rapportert i sammenheng med bruk av Leponex; også disse rapportene inneholder fatale tilfeller.
+Myokarditt eller kardiomyopati må mistenkes hos pasienter som opplever vedvarende takykardi ved
+hvile, særlig under de første 2 måneder av behandlingen, og/eller palpitasjoner, arytmier, brystsmerter
+og andre tegn og symptomer på hjertesvikt (f.eks. uforklarlig tretthet, dyspné, takypné), eller
+symptomer som ligner på hjerteinfarkt. Andre symptomer, inkludert influensalignende symptomer,
+kan oppstå i tillegg til symptomene nevnt over. Dersom myokarditt eller kardiomyopati mistenkes må
+behandlingen med Leponex raskt seponeres og pasienten må umiddelbart henvises til kardiolog.
+
+Pasienter som blir diagnostisert med kardiomyopati under behandling med Leponex, har potensiale for
+å utvikle mitralinsuffisiens. Mitralinsuffisiens er rapportert i tilfeller av kardiomyopati relatert til
+Leponex-behandling. Disse tilfellene av mitralinsuffisiens rapporterte om enten mild eller moderat
+mitral regurgitasjon ved todimensjonal ekkokardiografi (2DEcho) (se pkt. 4.8).
+
+Pasienter med klozapinindusert myokarditt eller kardiomyopati skal ikke re-eksponeres for Leponex.
+
+Hjerteinfarkt
+Etter markedsføring har det vært rapporter på hjerteinfarkt, inkludert fatale tilfeller.
+Årsakssammenhengen var i de fleste av disse tilfellene vanskelig å vurdere på grunn av alvorlig
+preeksisterende hjertesykdom og sannsynlige alternative årsaker.
+
+Forlengelse av QT-intervall
+Som for andre antipsykotika, skal det utvises forsiktighet ved bruk hos pasienter med kjent
+kardiovaskulær sykdom eller QT-forlengelse i familiehistorien.
+
+                                                    8
+Som for andre antispykotika, skal det utvises forsiktighet når klozapin forskrives sammen med
+legemidler som øker QTc-intervallet.
+
+Cerebrovaskulære bivirkninger
+I randomiserte, placebokontrollerte kliniske studier hos demente har det blitt sett tilnærmet 3-ganger
+økt risiko for cerebrovaskulære bivirkninger med noen atypiske antipsykotika. Mekanismen for denne
+økte risikoen er ikke kjent. En økt risiko kan ikke ekskluderes for andre antipsykotika eller andre
+pasientpopulasjoner. Klozapin skal brukes med forsiktighet hos pasienter med risikofaktorer for slag.
+
+Risiko for tromboembolisme
+Da Leponex kan være assosiert med tromboemboli må immobilisering av pasienter unngås. Tilfeller
+av venøs tromboembolisme (VTE) har vært rapportert ved bruk av antipsykotiske legemidler. Siden
+pasienter som behandles med antipsykotika ofte har ervervede risikofaktorer for VTE, bør alle mulige
+risikofaktorer for VTE identifiseres før og under behandling med Leponex, og forebyggende tiltak
+igangsettes.
+
+Epileptiske anfall
+Pasienter med tidligere forekomst av epilepsi skal overvåkes nøye under behandling med Leponex, da
+doserelaterte kramper har vært rapportert. I slike tilfeller skal dosen reduseres (se pkt. 4.2), og dersom
+det er nødvendig skal antikonvulsiv behandling initieres.
+
+Antikolinerge effekter
+Leponex har antikolinerg aktivitet som kan gi bivirkninger overalt i kroppen. Forsiktighet må utvises
+ved tilfeller av forstørret prostata og trangvinkel glaukom. Trolig på grunn av de antikolinerge
+egenskapene har Leponex vært forbundet med ulik grad av svekket tarmperistaltikk som spenner fra
+obstipasjon til tarmobstruksjon, fekal opphopning, paralytisk ileus, blindtarmbetennelse, megakolon
+og tarminfarkt/-iskemi (se pkt. 4.8). Ved sjeldne anledninger har disse tilfellene vært fatale. Det må
+utvises spesiell forsiktighet hos pasienter som samtidig bruker medikamenter som kan forårsake
+forstoppelse (særlig medikamenter med antikolinerge egenskaper, som noen antipsykotika,
+antidepressiva og antiparkinson-medikamenter), eller har hatt sykdom i kolon eller operative inngrep i
+nedre abdomen, da dette kan forverre situasjonen. Det er viktig at forstoppelse oppdages og behandles.
+
+Feber
+Ved behandling med Leponex kan pasienten oppleve forbigående temperaturstigning til over 38C,
+oftest observert i løpet av de 3 første ukene av behandlingen. Denne feberen er vanligvis benign. Den
+kan i noen tilfeller være assosiert med en økning eller reduksjon i ANC. Pasienter med feber må
+observeres nøye for å utelukke muligheten for underliggende infeksjon eller utvikling av
+agranulocytose. Ved høy feber må muligheten for malignt nevroleptikasyndrom vurderes. Dersom
+diagnosen malignt nevroleptikasyndrom bekreftes skal Leponex seponeres umiddelbart og
+hensiktsmessig medisinsk behandling skal gis.
+
+Fall
+Leponex kan forårsake anfall, somnolens, ortostatisk hypotensjon, samt motorisk og sensorisk
+ustabilitet. Dette kan føre til fall med påfølgende frakturer eller andre skader. Fullstendige
+fallrisikovurderinger bør utføres hos pasienter med sykdommer, tilstander eller legemidler som kan
+forverre disse effektene ved oppstart av antipsykotisk behandling. Disse vurderingene bør utføres
+regelmessig hos pasienter som behandles med antipsykotika over lengre tid.
+
+Metabolske forandringer
+Atypiske antipsykotiske legemidler, inkludert Leponex, har vært forbundet med metabolske
+forandringer som kan øke kardiovaskulær/cerebrovaskulær risiko. Disse metabolske forandringene kan
+inkludere hyperglykemi, dyslipidemi og vektøkning. Selv om atypiske antipsykotiske legemidler kan
+gi noen metabolske forandringer, har hvert legemiddel i denne klassen sin egen spesifikke profil.
+
+Hyperglykemi
+
+
+                                                    9
+I sjeldne tilfeller er det rapportert om redusert glukosetoleranse og/eller utvikling eller forverring av
+diabetes mellitus ved behandling med klozapin. Mekanismen for denne mulige sammenhengen er
+foreløpig ikke kjent. Tilfeller av alvorlig hyperglykemi med ketoacidose eller hyperosmolært koma
+har svært sjelden blitt rapportert hos pasienter som ikke har hatt hyperglykemi tidligere, noen av
+tilfellene har vært fatale. Når oppfølgingsdata har vært tilgjengelige har seponering av behandling med
+klozapin stort sett resultert i normalisering av glukosetoleransen, og re-eksponering for klozapin har
+gitt tilbakefall. Pasienter med en etablert diagnose for diabetes mellitus som har begynt med atypiske
+antipsykotika skal følges jevnlig opp for forverring av glukosekontroll. Pasienter med risikofaktorer
+for diabetes mellitus (f.eks. fedme, familiehistorie med diabetes) som starter behandling med atypiske
+antipsykotika bør gjennomgå fastende blodglukosetesting i begynnelsen av behandlingen og
+periodevis under behandling. Pasienter som utvikler symptomer på hyperglykemi under behandling
+med atypiske antipsykotika bør gjennomgå fastende blodglukosetesting. I noen tilfeller har
+hyperglykemien opphørt når det atypiske antipsykotikumet blir seponert. Noen pasienter har imidlertid
+behov for å fortsette med antidiabetisk behandling til tross for at det mistenkte legemidlet har blitt
+seponert. Seponering av klozapin bør overveies hos pasienter der medisinsk behandling av
+hyperglykemien ikke lykkes.
+
+Dyslipidemi
+Uønskede endringer i lipider har blitt observert hos pasienter behandlet med atypiske antipsykotika,
+inkludert Leponex. Klinisk overvåking, inkludert baseline og periodisk oppfølging av lipidevaluering
+hos pasienter som bruker klozapin er anbefalt.
+
+Vektøkning
+Vektøkning har blitt observert ved bruk atypiske antipsykotika, inkludert Leponex. Klinisk overvåking
+av vekten er anbefalt.
+
+”Rebound” seponeringseffekter
+Akutte seponeringsreaksjoner er rapportert etter brå seponering av klozapin og derfor anbefales
+gradvis seponering. Dersom brå seponering skulle være nødvendig (f.eks. pga. leukopeni), må
+pasienten observeres nøye med hensyn til tilbakevendende psykotiske symptomer og symptomer
+relatert til kolinerg ”rebound”-effekt som uttalt svetting, hodepine, kvalme, oppkast og diaré.
+
+Spesielle populasjoner
+
+Nedsatt leverfunksjon
+Pasienter med stabile preeksisterende leversykdommer kan behandles med Leponex, men
+regelmessige leverfunksjonsprøver er da nødvendig. Hvis det oppstår symptomer på mulig nedsatt
+leverfunksjon som kvalme, oppkast og/eller anoreksi under behandling med Leponex, bør det
+umiddelbart utføres leverfunksjonstester. Hvis økningen i verdier er klinisk relevant (mer enn 3 ganger
+øvre normale grense) eller hvis det oppstår symptomer på gulsott, skal behandlingen med Leponex
+seponeres. Behandlingen kan kun gjenopptas (se pkt. 4.2 ”Gjenoppstart av behandling”) når
+leverfunksjonstestene er normaliserte. I slike tilfeller skal leverfunskjonen kontrolleres nøye etter re-
+introduksjon av Leponex.
+
+Pasienter som er 60 år og eldre
+Hos pasienter som er 60 år og eldre anbefales en lav initialdose (se pkt. 4.2).
+
+Ortostatisk hypotensjon kan forekomme under behandling med Leponex, og det har vært rapportert
+om tilfeller av takykardi, som kan være vedvarende. Pasienter som er 60 år og eldre, særlig de med
+kardiovaskulær lidelse, kan være mer påvirkelige.
+
+Pasienter som er 60 år og eldre kan også være særlig påvirkelige for de antikolinerge effektene av
+Leponex, som urinretensjon og obstipasjon.
+
+Økt dødelighet hos eldre med demens
+Data fra to store observasjonsstudier viste at eldre med demens som behandles med antipsykotika har
+en liten økt risiko for død sammenlignet med de som ikke behandles. Det er ikke tilstrekkelige data til
+
+                                                    10
+å bestemt kunne anslå nøyaktig hvor stor denne risikoen er og årsaken til den økte risikoen er ikke
+kjent.
+
+Leponex er ikke godkjent til behandling av demensrelaterte adferdsforstyrrelser.
+
+4.5   Interaksjon med andre legemidler og andre former for interaksjon
+
+Kontraindikasjoner ved samtidig bruk
+Substanser med kjent utstrakt potensiale for suppresjon av benmargsfunksjonen må ikke brukes
+samtidig med Leponex (se pkt. 4.3).
+
+Antipsykotika med depotegenskaper, (som har myelosuppressivt potensiale), skal ikke tas samtidig
+med Leponex da de ikke kan fjernes raskt fra kroppen i situasjoner der dette kan være nødvendig,
+f.eks. ved nøytropeni (se pkt. 4.3).
+
+Alkohol bør ikke tas samtidig med Leponex på grunn av mulig forsterket sedasjon.
+
+Forsiktighetsregler inkludert dosejustering
+Leponex kan forsterke de sentrale effektene av CNS-depressive legemidler som narkotika,
+antihistaminer og benzodiazepiner. Det anbefales at det utvises særlig forsiktighet når behandling med
+Leponex initieres hos pasienter som benytter et benzodiazepin eller en annen psykotrop substans.
+Disse pasientene kan ha økt risiko for sirkulatorisk kollaps, som i sjeldne tilfeller kan være uttalt og
+føre til hjertestans og/eller respirasjonsstans. Det er ikke kjent om hjerte- eller respirasjonskollaps kan
+forhindres ved dosejustering.
+
+På grunn av mulighetene for additive effekter, skal det utvises forsiktighet ved samtidig inntak av
+substanser med antikolinerg, hypotensiv eller respirasjonshemmende effekt.
+
+På grunn av Leponex sine anti-alfa-adrenerge egenskaper kan den blodtrykksøkende effekten av
+noradrenalin eller andre overveiende alfa-adrenerge substanser reduseres og reversere adrenalins
+effekt på blodtrykket.
+
+Samtidig bruk av substanser som hemmer aktiviteten av noen av cytokrom P450 isoenzymene, kan
+øke nivået av klozapin, og det kan være nødvendig å redusere klozapindosen for å forhindre uønskede
+effekter. Dette er viktigst for CYP 1A2 hemmere som koffein (se under), perazin og den selektive
+serotoninreopptakshemmeren, fluvoksamin. Noen av de andre seretoninreopptakshemmerne som
+fluoksetin, paroxetin og, i mindre grad, sertralin, er CYP 2D6 hemmere, og følgelig er det mindre
+sannsynlig at en viktig farmakokinetisk interaksjon med klozapin oppstår. På samme måte er
+farmakokinetisk interaksjon med CYP 3A4 hemmere som azol-antimyotika, cimetidin, erytromysin og
+protease-hemmere lite sannsynlig, men noen interaksjoner er blitt rapportert. Hormonelle
+prevensjonsmidler (inkludert kombinasjoner av østrogen og progesteron eller progesteron alene) er
+CYP 1A2-, CYP 3A4- og CYP 2C19-hemmere. Oppstart eller seponering av hormonelle
+prevensjonsmidler kan derfor kreve dosejustering av klozapin etter individuelt klinisk behov. Da
+plasmakonsentrasjonen av klozapin øker ved inntak av koffein, og kan synke med 50 % etter en
+koffeinfri periode på 5 dager, kan det være nødvendig med dosejustering av klozapin når vanene for
+koffeininntak endres. I tilfelle plutselig opphør av røyking kan plasmakonsentrasjonen av klozapin øke
+og dermed føre til en økning i bivirkninger.
+
+Det er rapportert tilfeller av interaksjon mellom citalopram og klozapin, som kan øke risikoen for
+bivirkninger assosiert med klozapin. Mekanismen bak denne interaksjonen er ikke fullstendig klarlagt.
+
+Samtidig administrering av substanser som er kjent for å indusere cytokrom P450 enzymer kan
+redusere plasmanivået av klozapin og gi redusert effekt. Substanser som er kjent for å indusere
+aktiviteten av cytokrom P450 enzymer og hvor det er rapportert om interaksjoner med klozapin
+omfatter bl.a. karbamazepin (skal ikke brukes samtidig med klozapin, på grunn av myelosuppresivt
+potensiale), fenytoin og rifampicin. Kjente indusere av CYP 1A2, slik som omeprazol, kan medføre
+
+
+                                                    11
+redusert plasmanivå av klozapin. Muligheten for redusert effekt av klozapin bør tas i betraktning ved
+kombinasjon med slike substanser.
+
+Andre
+Samtidig bruk av litium eller andre CNS-aktive substanser kan øke risikoen for utvikling av malignt
+nevroleptikasyndrom.
+
+Det er rapportert om sjeldne, men alvorlige tilfeller av epileptiske anfall, inkludert anfall hos ikke-
+epileptikere, samt isolerte tilfeller av delirium når Leponex ble gitt sammen med valproinsyre. Disse
+effektene skyldes trolig en farmakodynamisk interaksjon, men mekanismen er ikke kjent.
+
+Samtidig behandling med klozapin og valproinsyre kan øke risikoen for nøytropeni og
+klozapinindusert myokarditt. Hvis samtidig bruk av klozapin og valproinsyre er nødvendig, så er nøye
+overvåking påkrevd.
+Det bør utvises forsiktighet hos pasienter som bruker andre substanser som enten hemmer eller
+induserer cytokrom P450 isoenzymene. Med tricykliske antidepressiva, fentiaziner og klasse 1C anti-
+arytmika, som alle bindes til cytokrom P450 2D6 er det hittil ikke observert klinisk relevante
+interaksjoner.
+
+Som for andre antipsykotika, skal det utvises forsiktighet når klozapin forskrives sammen med
+legemidler som øker QTc-intervallet, eller forårsaker elektrolyttforstyrrelser.
+
+En oversikt over de trolig viktigste legemiddelinteraksjonene med Leponex er vist i Tabell 2. Listen er
+ikke fullstendig.
+
+Tabell 4: De vanligste legemiddelinteraksjonene med Leponex
+
+  Legemiddel                            Interaksjoner                  Kommentarer
+  Benmargsuppressorer (f.eks.           Øker risikoen for, og /eller   Leponex skal ikke brukes
+  karbamazepin, kloramfenikol),         graden av                      samtidig med andre substanser
+  sulfonamider (f.eks.                  benmargssuppresjon.            som kan hemme benmargs-
+  kotrimoksazol),pyrazolon,                                            funksjonen (se pkt. 4.3).
+  analgetika (f.eks. fenylbutazon),
+  penicillamin, cytotoksiske
+  legemidler og langtidsvirkende
+  depotinjeksjoner av antipsykotika.
+  Benzodiazepiner                       Samtidig bruk kan øke          Selv om forekomsten er sjelden
+                                        risikoen for sirkulatorisk     anbefales det å utvise
+                                        kollaps, som kan føre til      forsiktighet ved samtidig bruk
+                                        hjertestans og/eller           av disse substansene. Rapporter
+                                        respirasjonsstans.             tyder på at respirasjonsdepresjon
+                                                                       og kollaps mer sannsynlig
+                                                                       inntreffer ved starten av en slik
+                                                                       kombinasjon eller når Leponex
+                                                                       legges til et etablert
+                                                                       benzodiazepin-regime.
+  Antikolinergika                       Leponex potenserer             Følg opp pasientene med hensyn
+                                        effekten av disse              til antikolinerge bivirkninger
+                                        substansene på grunn av        som f.eks. obstipasjon, særlig
+                                        additiv antikolinerg           ved behandling av økt
+                                        aktivitet.                     spyttsekresjon.
+  Antihypertensiva                      Leponex kan forsterke de       Det anbefales at forsiktighet
+                                        blodtrykkssenkende             utvises hvis Leponex brukes
+                                        effektene av disse             samtidig med antihypertensiva.
+                                        substansene på grunn av        Pasientene må gjøres
+                                                                       oppmerksomme på risikoen for
+
+                                                   12
+                                        sympatomimetisk                hypotensjon, særlig i
+                                        antagonistisk effekt.          begynnelsen av dosetitreringen.
+  Alkohol, MAO-hemmere, CNS-            Forsterkede sentrale           Det anbefales at forsiktighet
+  hemmere, inkludert narkotika og       effekter. Additiv CNS-         utvises hvis Leponex brukes
+  benzodiazepiner                       depresjon og interferens       samtidig med andre CNS-aktive
+                                        med kognitiv og motorisk       stoffer. Pasientene må gjøres
+                                        funksjon, når brukt i          oppmerksomme på mulige
+                                        kombinasjon med disse          additive sedative effekter og de
+                                        substansene.                   bør frarådes å bruke maskiner
+                                                                       eller kjøre bil.
+  Substanser med høy grad av            Leponex kan gi økt             Pasienter bør undersøkes med
+  proteinbinding (f.eks. warfarin og    plasmakonsentrasjon av         hensyn på forekomsten av
+  digoksin)                             disse substansene på grunn     bivirkninger av disse
+                                        av fortrengning fra            substansene, og dosen av den
+                                        plasmaproteiner.               proteinbundne substansen må
+                                                                       om nødvendig justeres.
+  Fenytoin                       Tillegg av fenytoin til et            Dersom fenytoin må brukes,
+                                 Leponex – regime kan                  skal pasienten følges nøye opp
+                                 forårsake redusert                    med tanke på forverring eller
+                                 plasmakonsentrasjon av                tilbakefall av psykotiske
+                                 klozapin.                             symptomer.
+  Litium                         Samtidig bruk kan øke                 Se etter tegn og symptomer på
+                                 risikoen for utvikling av             NMS.
+                                 neuroleptisk malignt
+                                 syndrom (NMS).
+  CYP 1A2-indusere (for eksempel Samtidig bruk kan gi                  Mulig redusert effekt av
+  omeprazol)                     nedsatt klozopin-nivå.                klozapin bør vurderes.
+  CYP 1A2-hemmere, for eksempel Samtidig bruk kan gi økt               Mulighet for økning i
+  fluvoxamin, koffein,           klozapin-nivå.                        bivirkninger. Forsiktighet er
+  ciprofloxacin, perazin eller                                         også nødvendig ved seponering
+  hormonelle prevensjonsmidler                                         av samtidig behandling med
+  (CYP 1A2, CYP 3A4, CYP                                               CYP 1A2- eller CYP 3A4-
+  2C19)                                                                hemmere, siden klozapin-nivået
+                                                                       kan nedsettes.
+
+                                                                       Effekten av hemming av CYP
+                                                                       2C19 kan være minimal.
+
+4.6    Fertilitet, graviditet og amming
+
+Graviditet
+Det er kun begrensede kliniske data for klozapin hos gravide kvinner. Dyrestudier indikerer ikke
+direkte eller indirekte skadelige effekter med hensyn på graviditet, embryonal/føtal utvikling, fødsel
+eller postnatal utvikling (se pkt. 5.3). Forsiktighet må utvises ved forskrivning til gravide kvinner.
+
+Nyfødte som har vært eksponert for antipsykotika (inkludert Leponex) under graviditeten i løpet av
+tredje trimester risikerer bivirkninger etter fødsel inkludert ekstrapyramidale og/eller
+abstinenssymptomer av varierende varighet og alvorlighetsgrad. Rastløshet, hypertoni, hypotoni,
+tremor, somnolens, pustebesvær eller spiseforstyrrelser har blitt rapportert. Nyfødte skal derfor
+overvåkes nøye.
+
+Amming
+Dyrestudier antyder at klozapin skilles ut i morsmelk og har effekt på barnet. Kvinner som tar
+Leponex bør derfor ikke amme.
+
+Fertilitet
+
+
+                                                   13
+Det er en begrenset mengde tilgjengelig data på effekten av klozapin på human fertilitet og det kan
+derfor ikke trekkes noen konklusjon. Hos hann- og hunnrotter påvirket ikke klozapin fertiliteten når
+det ble gitt opptil 40 mg/kg, som hos mennesker tilsvarer en dose på 6,4 mg/kg eller omtrent en
+tredjedel av maksimal anbefalt dose for voksne.
+
+Kvinner i fertil alder
+Som et resultat av et bytte fra andre antipsykotika til Leponex kan normal menstruasjonssyklus
+gjenopprettes. Kvinner i fertil alder må derfor benytte sikker prevensjon under behandlingen.
+
+4.7    Påvirkning av evnen til å kjøre bil og bruke maskiner
+
+Siden Leponex kan forårsake sedasjon og mulig redusert krampeterskel, bør kjøring og betjening av
+maskiner unngås, spesielt de første ukene av behandlingen.
+
+4.8    Bivirkninger
+
+Sammendrag av bivirkningsprofilen
+Stort sett er bivirkningsprofilen til klozapin forutsigbar ut fra de farmakologiske egenskapene. Et
+viktig unntak er muligheten for agranulocytose (se pkt. 4.4). På grunn av denne risikoen er bruken
+begrenset til behandlingsresistent schizofreni og psykoser som oppstår under Parkinsons sykdom i
+tilfeller der standard behandling har sviktet. Selv om blodkontroll er en vesentlig del av oppfølgingen
+av pasienter som behandles med klozapin, bør legen være oppmerksom på andre sjeldne, men
+alvorlige bivirkninger som bare kan diagnostiseres på et tidlig tidspunkt ved nøye overvåking og
+utspørring av pasienten, for å forhindre morbiditet og mortalitet.
+
+De mest alvorlige bivirkningene av klozapin er agranulocytose, epileptiske anfall, kardiovaskulære
+effekter og feber (se pkt. 4.4). De mest vanlige bivirkningene er søvnighet/sedasjon, svimmelhet,
+takykardi, obstipasjon og økt spyttsekresjon.
+
+Data fra kliniske studier viste at en varierende andel klozapinbehandlede pasienter (fra 7,1 til 15,6 %)
+seponerte behandlingen på grunn av en bivirkning, kun inkludert de som sannsynligvis er knyttet til
+klozapin. De mest vanlige hendelsene som ble vurdert å føre til seponering var leukopeni, somnolens,
+svimmelhet (ekskludert vertigo) og psykotiske lidelser.
+
+Sykdommer i blod og lymfatiske organer
+Det er en risiko for utvikling av granulocytopeni og agranulocytose knyttet til behandling med
+Leponex. Disse tilstandene reverseres vanligvis ved seponering av behandling, men agranulocytose
+kan resultere i sepsis og kan være fatal. Siden en umiddelbar seponering av behandling er nødvendig
+for å forhindre utvikling av livstruende agranulocytose, er det obligatorisk med kontinuerlig kontroll
+av ANC (se pkt. 4.4). Tabell 5 oppsummerer estimert insidens av agranulocytose for ulike
+behandlingsperioder med Leponex.
+
+Tabell 5: Estimert insidens av agranulocytose1
+
+    Behandlingsperiode                                  Insidens av agranulocytose
+                                                        pr. 100 000 observasjonsuker2
+    uke 0-18                                            32,0
+    uke 19-52                                           2,3
+    uke 53 og senere                                    1,8
+1
+       Fra UK Clozaril Patient Monitoring Service livstids register mellom 1989 og 2001.
+2
+       Persontid er summen av de individuelle tidsenhetene de registrerte pasientene ble eksponert for
+       Leponex før agranulocytose inntreffer. F.eks. kan 100 000 personuker observeres hos
+       1000 pasienter som har vært registrert i 100 uker (100 x 1000 = 100 000), eller hos
+       200 pasienter som har vært registrert i 500 uker (200 x 500 = 100 000) før agranulocytose
+       inntreffer.
+
+
+                                                   14
+Den kumulative insidensen av agranulocytose i ”UK Clozaril Patient Monitoring Service” livstids
+register (0 - 11,6 år mellom 1989 og 2001) er 0,78 %. De fleste av tilfellene (ca. 70 %) inntreffer de
+første 18 ukene av behandlingen.
+
+Stoffskifte- og ernæringsbetingede sykdommer
+Nedsatt glukosetoleranse og/eller utvikling eller forverring av diabetes mellitus er sjeldent rapportert
+under behandling med klozapin. Tilfeller av alvorlig hyperglykemi, noen ganger med påfølgende
+ketoacidose/hyperosmolært koma har blitt rapportert svært sjelden for pasienter som bruker Leponex
+og som ikke har hatt hyperglykemi tidligere. Glukosenivåene ble normalisert hos de fleste pasientene
+etter at behandling med Leponex ble seponert, og i noen få tilfeller var det tilbakefall av hyperglykemi
+ved reinitiering av behandlingen. Selv om de fleste pasientene hadde risikofaktorer for ikke-
+insulinavhengig diabetes mellitus er hyperglykemi også dokumentert uten kjente risikofaktorer (se pkt.
+4.4).
+
+Nevrologiske sykdommer
+Vanlige bivirkninger observert inkluderer søvnighet, sedasjon og svimmelhet.
+
+Leponex kan gi endringer i EEG, inkludert forekomster av ”spike and wave”-komplekser. Det er en
+doseavhengig reduksjon av krampeterskelen, og myokloniske rykninger eller generaliserte anfall kan
+induseres. Disse symptomene inntreffer mer sannsynlig ved raske doseøkninger og hos pasienter med
+pre-eksisterende epilepsi. I slike tilfeller bør dosen reduseres og, dersom nødvendig, antikonvulsiv
+behandling initieres. Karbamazepin bør unngås på grunn av muligheten for å hemme
+benmargsfunksjonen, og med andre antikonvulsiva bør muligheten av farmakokinetisk interaksjon
+vurderes. I sjeldne tilfeller kan pasienter som behandles med Leponex oppleve delirium.
+
+Tardive dyskinesier har i svært sjeldne tilfeller blitt rapportert hos pasienter som tar Leponex og som
+har blitt behandlet med andre antipsykotiske agenser. Pasienter som utviklet tardive dyskinesier under
+behandling med andre antipsykotika har blitt bedre med Leponex.
+
+Hjertesykdommer
+Takykardi og postural hypotensjon, med eller uten synkope, kan inntreffe, særlig de første ukene av
+behandlingen. Prevalensen og alvorlighetsgraden av hypotensjon påvirkes av titreringshastigheten og
+størrelsen på doseøkninger. Det har ved behandling med Leponex blitt rapportert tilfeller av
+sirkulatorisk kollaps som en følge av uttalt hypotensjon, særlig i forbindelse med for rask doseøkning.
+Mulige alvorlige konsekvenser av dette er hjertestans eller respirasjonsstans.
+
+Et mindretall av pasienter som er behandlet med Leponex får endringer i EKG lik de som er sett for
+andre antipsykotika, inkludert senkning av S-T segmentet og utflating eller inversjon av T-bølger, noe
+som normaliseres etter seponering av Leponex. Den kliniske signifikans av disse endringene er uklar.
+Slike forandringer har imidlertid blitt observert hos pasienter med myokarditt, og dette må tas i
+betraktning.
+
+Isolerte tilfeller av hjertearytmier, perikarditt/perikardial effusjon og myokarditt er blitt rapportert,
+noen av tilfellene har vært fatale. Flertallet av tilfellene av myokarditt oppsto innenfor de første
+2 månedene av behandlingen med Leponex. Kardiomyopati oppsto generelt senere i behandlingen.
+
+Eosinofili har blitt rapportert sammen med noen tilfeller av myokarditt (ca. 14 %), og
+perikarditt/perikardial effusjon. Det er imidlertid ikke kjent om eosinofili er en pålitelig prediktor for
+karditt.
+
+Tegn og symptomer på myokarditt eller kardiomyopati inkluderer vedvarende takykardi ved hvile,
+palpitasjoner, arytmier, brystsmerter og andre tegn eller symptomer på hjertesvikt (f.eks. uforklarlig
+tretthet, dyspné, takypne), eller symptomer som ligner på hjerteinfarkt. Andre symptomer som kan
+være tilstede, i tillegg til de nevnt over, inkluderer influensalignende symptomer.
+
+
+
+
+                                                     15
+Plutselig, uforklarlig død er kjent å forekomme blant psykiatriske pasienter på konvensjonell
+antipsykotisk behandling, men også blant ubehandlede psykiatriske pasienter. Slike dødsfall har svært
+sjelden vært rapportert hos pasienter på Leponex.
+
+Karsykdommer
+Sjeldne tilfeller av tromboemboli har vært rapportert.
+
+Respirasjonssystemet
+Respirasjonshemming eller respirasjonsstans har forekommet svært sjelden, med eller uten
+sirkulatorisk kollaps (se pkt. 4.4 og 4.5).
+
+Gastrointestinale sykdommer
+Forstoppelse og økt spyttsekresjon er veldig ofte observert. Kvalme og oppkast er ofte observert. Ileus
+kan forekomme i svært sjeldne tilfeller (se pkt. 4.4). I sjeldne tilfeller kan behandling med Leponex
+knyttes til dysfagi. Aspirasjon av mat kan forekomme hos pasienter med dysfagi eller som en
+konsekvens av akutt overdosering.
+
+Sykdommer i lever og galleveier
+Forbigående, asymptomatisk økning av leverenzymer, og i sjeldne tilfeller hepatitt og kolestatisk
+gulsott, kan forekomme. Svært sjelden har fulminant hepatisk nekrose vært rapportert. Dersom gulsott
+utvikles, skal Leponex seponeres (se pkt. 4.4). Akutt pankreatitt er rapportert i sjeldne tilfeller.
+
+Sykdommer i nyre og urinveier
+Isolerte tilfeller av akutt interstitiell nefritt er rapportert i sammenheng med Leponex.
+
+Lidelser i kjønnsorganer og brystsykdommer
+Priapisme er rapportert i svært sjeldne tilfeller.
+
+Generelle lidelser
+Tilfeller av malignt nevroleptikasyndrom er rapportert hos pasienter som enten er behandlet med kun
+Leponex eller i kombinasjon med litium eller andre CNS-aktive agens.
+
+Akutte seponeringsreaksjoner er rapportert (se pkt. 4.4).
+
+Bivirkninger listet opp i tabellformat:
+
+Tabellen under (Tabell 6) oppsummerer bivirkningene akkumulert fra spontanrapporter og kliniske
+studier.
+
+Tabell 6: Frekvens av bivirkninger oppstått under behandling – estimat ut fra spontanrapporter og
+rapporter fra kliniske studier
+
+Bivirkninger deles inn etter frekvens, følgende frekvensinndeling er benyttet: Svært vanlige (1/10),
+vanlige (1/100 til <1/10), mindre vanlige (1/1000 til <1/100), sjeldne (1/10 000 til <1/1000), svært
+sjeldne (≤1/10 000), ikke kjent (kan ikke anslås utifra tilgjengelige data).
+     Infeksiøse og parasittære sykdommer
+          Ikke kjent           Sepsis*
+   Godartede, ondartede og uspesifiserte svulster (inkludert cyster og polypper)
+          Ikke kjent           Hematologisk malignitet
+
+  Sykdommer i blod og lymfatiske organer
+        Vanlige            Leukopeni/redusert antall leukocytter/nøytropeni, eosinofili,
+                           leukocytose
+        Mindre vanlige     Agranulocytose
+        Sjeldne            Anemi
+        Svært sjeldne      Trombocytopeni, trombocytemi
+  Forstyrrelser i immunsystemet
+
+                                                     16
+      Ikke kjent           Angioødem*, leukocytoklastisk vaskulitt*, legemiddelutslett med
+                           eosinofili og systemiske symptomer (DRESS) *
+Endokrine sykdommer
+      Ikke kjent          Pseudofeokromocytom*
+Stoffskifte- og ernæringsbetingede sykdommer
+      Vanlige             Vektøkning
+      Sjeldne             Diabetes mellitus, nedsatt glukosetoleranse, overvekt*
+      Svært sjeldne       Hyperosmolært koma, ketoacidose, uttalt hyperglykemi,
+                          hyperkolesterolemi, hypertriglyceridemi
+Psykiatriske lidelser
+      Vanlige             Dysartri
+      Mindre vanlige      Stamming
+      Sjeldne             Agitasjon, rastløshet
+Nevrologiske sykdommer
+      Svært vanlige       Søvnighet/sedasjon, svimmelhet
+      Vanlige             Epileptiske anfall/kramper/myokloniske rykninger, ekstrapyramidale
+                          symptomer, akatisi, tremor, rigiditet, hodepine
+      Mindre vanlige      Malignt nevroleptikasyndrom
+      Sjeldne             Forvirring, delirium
+      Svært sjeldne       Tardive dyskinesier, obsessiv-kompulsive symptomer
+      Ikke kjent          Kolinergt syndrom (etter brå seponering)*, EEG-forandringer*,
+                          pleurototonus*, «restless legs» -syndrom*
+Øyesykdommer
+      Vanlige             Tåkesyn
+Hjertesykdommer
+      Svært vanlig        Takykardi
+      Vanlige             EKG-forandringer
+      Sjeldne             Sirkulatorisk kollaps, arytmier, myokarditt, perikarditt/perikardial
+                          effusjon
+      Svært sjeldne       Kardiomyopati, hjertestans
+      Ikke kjent          Hjerteinfarkt*,**, myokarditt*,**, brystsmerter/angina pectoris*,
+                          atrieflimmer*, palpitasjoner*, mitralinsuffisiens forbundet med
+                          klozapinrelatert kardiomyopati*
+Karsykdommer
+      Vanlige             Synkope, postural hypotensjon, hypertensjon
+      Sjeldne             Tromboembolisme
+      Ikke kjent          Hypotensjon*, Venøs tromboembolisme
+Sykdommer i respirasjonsorganer, thorax og mediastinum
+      Sjeldne             Aspirasjon av mat, pneumoni og infeksjon i nedre luftveier som kan
+                          være fatal, søvnapnésyndrom*
+      Svært sjeldne       Respirasjonshemming/respirasjonsstans
+      Ikke kjent          Pleuraeffusjon*, nesetetthet*
+Gastrointestinale sykdommer
+      Svært vanlige       Obstipasjon, økt spyttsekresjon
+      Vanlige             Kvalme, oppkast, anoreksi, munntørrhet
+      Sjeldne             Dysfagi
+      Svært sjeldne       Intestinal obstruksjon/paralytisk ileus/fekal opphopning, forstørrelse
+                          av parotis
+      Ikke kjent          Megakolon *,**, tarminfarkt/-iskemi*,**, tarmnekrose*,**,
+                          tarmsår*,** og tarmperforasjon*,**, diaré*, abdominalt
+                          ubehag/halsbrann/dyspepsi*, kolitt*, blindtarmbetennelse***
+
+
+
+
+                                               17
+  Sykdommer i lever og galleveier
+        Vanlige             Forhøyede leverenzymer
+        Sjeldne             Pankreatitt, hepatitt, kolestatisk gulsott
+        Svært sjeldne       Fulminant hepatisk nekrose
+        Ikke kjent          Hepatisk steatose*, hepatisk nekrose*, hepatotoksisitet*, hepatisk
+                            fibrose*, hepatisk cirrhose*, lidelser i leveren som inkluderer de
+                            hendelsene som fører til livstruende konsekvenser som f.eks. skade
+                            på lever (hepatisk, kolestatisk og blandet), leversvikt som kan være
+                            fatal og levertransplantasjon*.
+  Hud- og underhudssykdommer
+        Svært sjeldne       Hudreaksjoner
+        Ikke kjent          Pigmentforstyrrelser*
+  Sykdommer i muskler, bindevev og skjelett
+        Ikke kjent          Rabdomyolyse*, muskelsvakhet*, muskelspasmer*, muskelsmerte*,
+                            systemisk lupus erythematosus*
+  Sykdommer i nyre og urinveier
+        Vanlige             Urinretensjon, urininkontinens
+        Svært sjeldne       Tubulointerstitiell nefritt
+        Ikke kjent          Nyresvikt*, nattlig enurese*
+  Graviditet, puerperale og perinatale lidelser
+        Ikke kjent          Abstinenssyndrom hos nyfødte (se pkt. 4.6)
+  Lidelser i kjønnsorganer og brystsykdommer
+        Svært sjeldne       Priapisme
+        Ikke kjent          Retrograd ejakulasjon*
+  Generelle lidelser og reaksjoner på administrasjonsstedet
+        Vanlige             Benign hypertermi, forstyrrelser i svette/temperaturreguleringen,
+                            feber, fatigue
+        Svært sjeldne       Plutselig uforklarlig død
+        Ikke kjent          Polyserositt*
+  Undersøkelser
+        Sjeldne             Økt CPK
+
+  Skader, forgiftninger og komplikasjoner ved medisinske prosedyrer
+
+  Skader, forgiftninger og komplikasjoner ved medisinske prosedyrer
+        Mindre vanlige        Fall (assosiert med klozapin-induserte anfall, somnolens, ortostatisk
+                              hypotensjon, motorisk og sensorisk ustabilitet)*
+*Bivirkninger etter markedsføring via spontane rapporter og litteraturtilfeller
+**Disse bivirkningene var noen ganger fatale.
+*** Inkludert perforert blindtarm
+
+Beskrivelse av utvalgte bivirkninger
+
+Hematologisk malignitet
+
+Epidemiologiske studier har vist en kumulativ dose- og tidsavhengig sammenheng mellom klozapin
+og hematologisk malignitet. I en stor kohortstudie var den absolutte risikoen for å utvikle en
+hematologisk malignitet 61 tilfeller per 100 000 personår blant pasienter behandlet med klozapin, mot
+41 tilfeller per 100 000 personår blant de som fikk andre antipsykotiske legemidler, tilsvarende 0,7 %
+blant klozapinbrukere mot 0,5 % i den andre gruppen, over en gjennomsnittlig oppfølgingstid på 12,3
+år. En høy kumulativ eksponering for klozapin var assosiert med en justert oddsratio (aOR) på 3,35
+(95 % KI: 2,22 – 5,05), og behandlingsvarighet ≥ 5 år med en aOR på 2,94 (95 % KI: 2,07 – 4,17).
+Det ble også observert en kumulativ doserespons-sammenheng for lymfom, med en aOR på 4,06 (95
+% KI: 2,60 – 6,33) ved samme kumulative doseterskel. Det er ikke kjent i hvilken grad hematologisk
+overvåking av pasienter som behandles med klozapin, kan bidra til disse estimatene.
+
+
+
+                                                   18
+Svært sjeldne tilfeller av ventrikulær takykardi og QT forlengelse som kan være assosiert med
+Torsades De Pointes har blitt observert, selv om det ikke er påvist sammenheng med bruk av Leponex.
+
+Melding av mistenkte bivirkninger
+Melding av mistenkte bivirkninger etter godkjenning av legemidlet er viktig. Det gjør det mulig å
+overvåke forholdet mellom nytte og risiko for legemidlet kontinuerlig. Helsepersonell oppfordres til å
+melde enhver mistenkt bivirkning. Dette gjøres via meldeskjema som finnes på nettsiden til
+Direktoratet for medisinske produkter: www.dmp.no/meldeskjema.
+
+4.9   Overdosering
+
+I tilfeller av tilsiktet eller utilsiktet akutt overdose av Leponex, der informasjon om utfallet er
+tilgjengelig, er mortaliteten pr. i dag ca. 12 %. De fleste av dødsfallene var knyttet til hjertestans eller
+pneumoni forårsaket av aspirasjon, og ble observert etter inntak av doser på over 2000 mg. Det har
+vært noen rapporter på pasienter som har overlevd inntak av mer enn 10 000 mg. Hos noen få voksne
+individer, de fleste av disse hadde ikke vært eksponert for Leponex tidligere, førte imidlertid doser helt
+ned til 400 mg til livstruende komatøse tilstander, og i et tilfelle, til død. Hos små barn har inntak av
+50 til 200 mg klozapin ført til kraftig sedasjon eller koma, men dødsfall er ikke rapportert.
+
+Tegn og symptomer
+Tretthet, døsighet, arefleksi, koma, forvirring, hallusinasjoner, agitasjon, delirium, ekstrapyramidale
+symptomer, hyperrefleksi, kramper, økt spyttsekresjon, mydriasis, tåkesyn, termolabilitet,
+hypotensjon, kollaps, takykardi, hjertearrytmier, aspirasjonspneumoni, dyspné, respirasjonshemming
+eller -svikt.
+
+Behandling
+Det finnes ingen spesifikk antidot for Leponex.
+
+Ventrikkeltømming og/eller administrering av aktivt kull innen 6 timer etter inntak av legemidlet.
+Peritoneal dialyse og hemodialyse er sannsynligvis uten effekt. Symptomatisk behandling med
+kontinuerlig overvåking av hjerte, respirasjon, monitorering av elektrolytter og syre-basebalansen.
+Ved behandling av hypotensjon bør adrenalin unngås pga. mulig paradoksal adrenalin effekt.
+
+Nøye medisinsk overvåkning er nødvendig i minst 5 dager på grunn av muligheten for senreaksjoner.
+
+
+5.    FARMAKOLOGISKE EGENSKAPER
+
+5.1   Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Antipsykotika; Diazepiner, oksazepiner og tiazepiner,
+ATC-kode: N05AH02.
+
+Virkningsmekanisme
+Leponex er vist å være et antipsykotisk middel som er forskjellig fra klassiske antipsykotika.
+
+I farmakologiske forsøk induserer ikke legemidlet katalepsi eller inhiberer apomorfin- eller
+amfetamin-indusert stereotyp oppførsel. Den har kun lav dopaminreseptor-blokkerende aktivitet for
+D1-, D2-, D3- og D5-reseptorer, men viser høy potens på D4-reseptoren.
+
+Farmakodynamiske effekter
+Leponex har en potent anti-alfa-adrenerg, antikolinerg, antihistaminerg effekt og en
+stimuleringshemmende effekt (”arousal reaction-inhibiting effect”). Den har også vist å ha
+antiserotonerge egenskaper.
+
+Klinisk effekt og sikkerhet
+
+
+                                                    19
+Klinisk gir Leponex en rask og uttalt sedasjon og viser antipsykotisk effekt hos schizofrene pasienter
+som har vært behandlingsresistente overfor annen behandling. I slike tilfeller har Leponex vist effekt
+ved lindring av både positive og negative schizofreni symptomer hovedsakelig i korttidsstudier. I en
+åpen klinisk studie med 319 behandlingsresistente pasienter som ble behandlet i 12 måneder, ble en
+klinisk relevant forbedring observert hos 37 % av pasientene i løpet at den første behandlingsuken, og
+hos ytterligere 44 % mot slutten av de 12 månedene. Bedringen ble definert som ca. 20 % reduksjon
+fra utgangsnivå i ”Brief Psychiatric Rating Scale Score”. I tillegg er det beskrevet en forbedring av
+noen aspekter av kognitiv dysfunksjon.
+
+Sammenlignet med klassiske antipsykotika fremkaller Leponex færre alvorlige ekstrapyramidale
+bivirkninger som akutt dystoni, parkinsonlignende bivirkninger og akatisi. Til forskjell fra klassiske
+antipsykotika ses lav eller ingen økning i prolaktinsekresjonen ved bruk av Leponex. Dette er grunnen
+til at bivirkninger som gynekomasti, amenoré, galaktoré og impotens unngås.
+
+En potensiell alvorlig bivirkning forårsaket av behandling med Leponex er granulocytopeni og
+agranulocytose som opptrer med en estimert insidens på henholdsvis 3 % og 0,7 %. På grunn av denne
+risikoen skal bruk av Leponex begrenses til behandlingsresistente pasienter eller hos pasienter med
+psykoser ved Parkinsons sykdom i tilfeller der annen standard behandling har sviktet (se pkt. 4.1), og
+hvor regelmessige hematologiske kontroller kan gjennomføres (se pkt. 4.4 og 4.8).
+
+5.2   Farmakokinetiske egenskaper
+
+Absorpsjon
+Absorpsjonen av oralt administrert Leponex er 90-95 %, hverken hastigheten eller graden påvirkes av
+samtidig matinntak.
+
+Leponex har en moderat ”first-pass”-metabolisme, slik at den absolutte biotilgjengeligheten er
+50-60 %.
+
+Distribusjon
+Ved ”steady-state”, når administrert 2 ganger daglig, oppnås maks. plasmakonsentrasjon i
+gjennomsnitt etter 2,1 timer (variasjon: 0,4-4,2 timer), og distribusjonsvolumet er 1,6 l/kg. Leponex
+bindes ca. 95 % til plasmaproteiner.
+
+Biotransformasjon
+Leponex metaboliseres nesten fullstendig før utskillelse av CYP 1A2 og CYP 3A4, og til en viss grad
+av CYP 2C19 og CYP 2D6. Av hovedmetabolittene er kun demetylmetabolitten funnet å være
+farmakologisk aktiv. Dens farmakologiske effekter ligner klozapin, men har betydelig svakere og mer
+kortvarig effekt.
+
+Eliminasjon
+Eliminasjonen er bifasisk, med en gjennomsnittlig terminal halveringstid på 12 timer (variasjon: 6-26
+timer). Etter enkeltdoser på 75 mg var gjennomsnittlig terminal halveringstid 7,9 timer, den økte til
+14,2 timer når steady state ble oppnådd etter daglig dosering på 75 mg i minst 7 døgn.
+Kun spormengder uforandret klozapin gjenfinnes i urin og fæces, ca. 50 % av administrert dose
+utskilles som metabolitter i urinen og ca. 30 % i fæces.
+
+Linearitet/ikke-linearitet
+Doseøkninger fra 37,5 mg til 75 mg og 150 mg to ganger daglig ga ved steady state lineære
+doseproporsjonale økninger i arealet under plasmakonsentrasjon/ tidskurven, (AUC), samt i maks. og
+min. plasmakonsentrasjoner.
+
+5.3   Prekliniske sikkerhetsdata
+
+Ikke-kliniske data viser ingen spesiell fare for mennesker basert på konvensjonelle studier på
+preklinisk farmakologi, toksisitet ved gjentatt dosering, gentoksisitet og karsinogent potensiale (for
+reproduksjonstoksikologi, se pkt. 4.6).
+
+                                                   20
+6.       FARMASØYTISKE OPPLYSNINGER
+
+6.1      Fortegnelse over hjelpestoffer
+
+Magnesiumstearat
+Silika, kolloidal vannfri
+Povidon K30
+Talkum
+Maisstivelse
+Laktosemonohydrat
+
+6.2      Uforlikeligheter
+
+Ikke relevant
+
+6.3      Holdbarhet
+
+3 år
+
+6.4      Oppbevaringsbetingelser
+
+Dette legemidlet krever ingen spesielle oppbevaringsbetingelser.
+
+6.5      Emballasje (type og innhold)
+
+PVC/PVDC/Aluminium eller PVC/PE/PVDC/Aluminium blister.
+Pakningsstørrelse: 7, 14, 20, 28, 30, 40, 50, 60, 84, 98, 100 tabletter.
+Sykehuspakninger: 500 (10 x 50) og 5000 (100 x 50) tabletter.
+
+PVC/PVDC/Aluminium eller PVC/PE/PVDC/Aluminium perforert endoseblisterpakning:
+Pakningsstørrelse: 7x1, 14x1, 20x1, 28x1, 30x1, 40x1, 50x1, 60x1, 84x1, 98x1, 100x1 tabletter
+Sykehuspakninger: 500 (10x50x1) and 5000 (100x50x1) tabletter
+
+Hvite polyetylen (PE) flasker med polypropylen (PP), indre forseglet og barnesikret lukkeanordning.
+Pakningsstørrelse: 100 tabletter.
+Sykehuspakning: 500 tabletter.
+
+Ikke alle pakningsstørrelser vil nødvendigvis bli markedsført.
+
+6.6      Instruksjoner vedrørende bruk og håndtering
+
+Ingen spesielle forholdsregler.
+
+
+7.       INNEHAVER AV MARKEDSFØRINGSTILLATELSEN
+
+Viatris Healthcare Ltd,
+Damastown Industrial Park, Mulhuddart,
+Dublin 15, DUBLIN,
+Irland
+
+
+8.       MARKEDSFØRINGSTILLATELSESNUMMER (NUMRE)
+
+                                                     21
+25 mg:       MT nr. 7578
+100 mg:      MT nr. 7579
+
+
+9.    DATO FOR FØRSTE MARKEDSFØRINGSTILLATELSE / SISTE FORNYELSE
+
+25 mg og 100 mg:
+Dato for første markedsføringstillatelse:   9. november 1990
+Dato for siste fornyelse:                   8. juli 2013
+
+
+10.   OPPDATERINGSDATO
+
+24.02.2026
+
+
+
+
+                                                22
+

@@ -1,0 +1,58 @@
+redusert plasmanivå av klozapin. Muligheten for redusert effekt av klozapin bør tas i betraktning ved
+kombinasjon med slike substanser.
+
+Andre
+Samtidig bruk av litium eller andre CNS-aktive substanser kan øke risikoen for utvikling av malignt
+nevroleptikasyndrom.
+
+Det er rapportert om sjeldne, men alvorlige tilfeller av epileptiske anfall, inkludert anfall hos ikke-
+epileptikere, samt isolerte tilfeller av delirium når Leponex ble gitt sammen med valproinsyre. Disse
+effektene skyldes trolig en farmakodynamisk interaksjon, men mekanismen er ikke kjent.
+
+Samtidig behandling med klozapin og valproinsyre kan øke risikoen for nøytropeni og
+klozapinindusert myokarditt. Hvis samtidig bruk av klozapin og valproinsyre er nødvendig, så er nøye
+overvåking påkrevd.
+Det bør utvises forsiktighet hos pasienter som bruker andre substanser som enten hemmer eller
+induserer cytokrom P450 isoenzymene. Med tricykliske antidepressiva, fentiaziner og klasse 1C anti-
+arytmika, som alle bindes til cytokrom P450 2D6 er det hittil ikke observert klinisk relevante
+interaksjoner.
+
+Som for andre antipsykotika, skal det utvises forsiktighet når klozapin forskrives sammen med
+legemidler som øker QTc-intervallet, eller forårsaker elektrolyttforstyrrelser.
+
+En oversikt over de trolig viktigste legemiddelinteraksjonene med Leponex er vist i Tabell 2. Listen er
+ikke fullstendig.
+
+Tabell 4: De vanligste legemiddelinteraksjonene med Leponex
+
+  Legemiddel                            Interaksjoner                  Kommentarer
+  Benmargsuppressorer (f.eks.           Øker risikoen for, og /eller   Leponex skal ikke brukes
+  karbamazepin, kloramfenikol),         graden av                      samtidig med andre substanser
+  sulfonamider (f.eks.                  benmargssuppresjon.            som kan hemme benmargs-
+  kotrimoksazol),pyrazolon,                                            funksjonen (se pkt. 4.3).
+  analgetika (f.eks. fenylbutazon),
+  penicillamin, cytotoksiske
+  legemidler og langtidsvirkende
+  depotinjeksjoner av antipsykotika.
+  Benzodiazepiner                       Samtidig bruk kan øke          Selv om forekomsten er sjelden
+                                        risikoen for sirkulatorisk     anbefales det å utvise
+                                        kollaps, som kan føre til      forsiktighet ved samtidig bruk
+                                        hjertestans og/eller           av disse substansene. Rapporter
+                                        respirasjonsstans.             tyder på at respirasjonsdepresjon
+                                                                       og kollaps mer sannsynlig
+                                                                       inntreffer ved starten av en slik
+                                                                       kombinasjon eller når Leponex
+                                                                       legges til et etablert
+                                                                       benzodiazepin-regime.
+  Antikolinergika                       Leponex potenserer             Følg opp pasientene med hensyn
+                                        effekten av disse              til antikolinerge bivirkninger
+                                        substansene på grunn av        som f.eks. obstipasjon, særlig
+                                        additiv antikolinerg           ved behandling av økt
+                                        aktivitet.                     spyttsekresjon.
+  Antihypertensiva                      Leponex kan forsterke de       Det anbefales at forsiktighet
+                                        blodtrykkssenkende             utvises hvis Leponex brukes
+                                        effektene av disse             samtidig med antihypertensiva.
+                                        substansene på grunn av        Pasientene må gjøres
+                                                                       oppmerksomme på risikoen for
+
+                                                   12

@@ -1,0 +1,58 @@
+|
+I farmakologiske forsøk induserer ikke forbindelsen katalepsi eller inhiberer apomorfin- eller amfetamin-
+indusert stereotyp oppførsel. Den har kun lav dopaminreseptor-blokkerende aktivitet for D1-, D2-, D3- og
+D5-reseptorer, men viser høy potens på D4-reseptoren.
+
+Farmakodynamiske effekter
+Klozapin har potent anti-alfa-adrenerg, antikolinerg, antihistaminerg effekt og en stimuleringshemmende
+effekt (”arousal reaction-inhibiting effect”). Den har også vist å ha antiserotoninerge egenskaper.
+
+Klinisk effekt og sikkerhet
+Klinisk gir klozapin en rask og uttalt sedasjon og viser antipsykotisk effekt hos schizofrene pasienter som
+har vært behandlingsresistente overfor andre legemidler. I slike tilfeller har klozapin vist effekt ved
+lindring av både positive og negative schizofreni-symptomer, hovedsakelig i korttidsstudier. I en åpen
+klinisk studie med 319 behandlingsresistente pasienter som ble behandlet i 12 måneder, ble en klinisk
+relevant forbedring observert hos 37 % av pasientene i løpet at den første behandlingsuken, og hos
+ytterligere 44 % mot slutten av de 12 månedene. Bedringen ble definert som ca. 20 % reduksjon fra
+utgangsnivå i ”Brief Psychiatric Rating Scale Score”. I tillegg er det beskrevet en forbedring av noen
+aspekter av kognitiv dysfunksjon.
+
+Sammenlignet med klassiske antipsykotika fremkaller klozapin færre alvorlige ekstrapyramidale
+bivirkninger som akutt dystoni, parkinsonlignende bivirkninger og akatisi. Til forskjell fra klassiske
+antipsykotika ses lav eller ingen økning i prolaktinsekresjonen ved bruk av klozapin. Dette er grunnen til at
+bivirkninger som gynekomasti, amenoré, galaktoré og impotens unngås.
+
+En potensiell alvorlig bivirkning forårsaket av behandling med klozapin er granulocytopeni og
+agranulocytose, som opptrer med en estimert hyppighet på henholdsvis 3 % og 0,7 %. På grunn av denne
+risikoen skal bruk av klozapin begrenses til behandlingsresistente pasienter eller hos pasienter med
+psykoser ved Parkinsons sykdom i tilfeller der annen standard behandling har sviktet (se pkt. 4.1), og hvor
+regelmessige hematologiske kontroller kan gjennomføres (se pkt. 4.4 og 4.8.).
+5.2 Farmakokinetiske egenskaper
+
+Absorpsjon
+Absorpsjonen av oralt administrert klozapin er 90–95 %, verken hastigheten eller graden påvirkes av
+matinntak.
+
+Klozapin har en moderat ”first-pass”-metabolisme, slik at den absolutte biotilgjengeligheten er 50-60 %.
+
+Distribusjon
+Ved ”steady-state” og administrering 2 ganger daglig, oppnås maks. plasmakonsentrasjon i gjennomsnitt
+etter 2,1 timer (variasjon: 0,4–4,2 timer), og distribusjonsvolumet er 1,6 l/kg. Klozapin bindes ca. 95 % til
+plasmaproteiner.
+
+Biotransformasjon/metabolisme
+Klozapin metaboliseres nesten fullstendig av CYP1A2 og CYP3A4, og i en viss grad av CYP2C19 og
+CYP2D6, før utskillelse. Av hovedmetabolittene er kun demetylmetabolitten funnet å være farmakologisk
+aktiv. Dens farmakologiske effekter ligner klozapin, men har betydelig svakere og mer kortvarig effekt.
+
+Eliminasjon
+Eliminasjonen er bifasisk, med en gjennomsnittlig terminal halveringstid på 12 timer (variasjon: 6–26
+timer). Etter enkeltdoser på 75 mg var gjennomsnittlig terminal halveringstid 7,9 timer. Den økte til 14,2
+timer når ”steady-state” ble oppnådd etter daglig dosering på 75 mg i minst 7 døgn. Kun spormengder med
+uforandret klozapin gjenfinnes i urin og feces, ca. 50 % av administrert dose utskilles som metabolitter i
+urinen og ca. 30 % i feces.
+
+Linearitet/ikke-linearitet
+Doseøkning fra 37,5 mg til 75 mg og 150 mg administrert to ganger daglig førte under «steady-state» til
+lineær doseproporsjonal økning av arealet under plasmakonsentrasjon/tid-kurven (AUC), og av maksimal
+og minimal plasmakonsentrasjon.

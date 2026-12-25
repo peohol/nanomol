@@ -1,0 +1,60 @@
+|
+       har oppstått tilfeller av nøytropeni de to foregående årene. Hvis mild nøytropeni har oppstått under
+       behandling og deretter har stabilisert seg og/eller opphørt, så bør ANC-overvåking utføres månedlig
+       gjennom resten av behandlingen.
+
+Før behandling med klozapin initieres skal pasienten ta en blodprøve (se ”agranulocytose”), og det skal tas
+opp anamnese og gjøres en legeundersøkelse. Pasienter med tidligere hjertesykdom eller med unormale
+kardiale funn ved legeundersøkelse må henvises til spesialist for videre undersøkelser som kan inkludere
+EKG. Pasienten skal bare behandles dersom forventet nytte tydelig veier opp for risikoen (se pkt. 4.3).
+Behandlende lege bør vurdere EKG før behandling.
+
+    Forskrivende lege må overholde de påkrevde forholdsregler fullt ut.
+
+    Før behandling initieres må legen, så godt som mulig, forsikre seg om at pasienten ikke tidligere
+    har hatt en hematologisk reaksjon på klozapin som har krevd seponering. Det skal ikke forskrives
+    for lengre perioder enn intervallet mellom to blodtellinger.
+
+    Umiddelbar seponering av Clozapin Hexal er obligatorisk dersom ANC er mindre enn 1000/mm3
+    (1,0 x 109/l) på et hvilket som helst tidspunkt under behandlingen med klozapin. Pasienter som har
+    fått seponert klozapin på grunn av lav ANC skal ikke re-eksponeres for klozapin.
+
+    Ved hver konsultasjon må en pasient som mottar klozapin påminnes om at forskrivende lege må
+    kontaktes umiddelbart dersom pasienten oppdager tegn på infeksjon, uansett type. Det må rettes
+    særlig oppmerksomhet mot forkjølelseslignende symptomer som feber eller sår hals, og mot andre
+    tegn på infeksjon som kan indikere nøytropeni. Pasienter og deres omsorgspersoner må gjøres
+    oppmerksomme på at i tilfelle noen av disse symptomene oppstår, må telling av blodceller foretas
+    umiddelbart. Forskrivere oppfordres til å opprette et arkiv over alle pasienters blodmålinger og ta
+    nødvendige forholdsregler for å forhindre at disse pasientene ved uhell re-eksponeres i fremtiden.
+
+    Pasienter med tidligere forekomst av primære benmargsforstyrrelser bør kun behandles dersom
+    terapeutiske fordeler oppveier risikoen.
+    Denne pasientgruppen bør undersøkes nøye av en hematolog før behandlingen med klozapin
+    starter.
+
+    Pasienter med benign etnisk nøytropeni (BEN) må vurderes spesielt, og behandlingsstart med
+    klozapin skal i slike tilfeller skje kun i samråd med hematolog (se avsnittet "Pasienter med benign
+    etnisk nøytropeni (BEN)").
+
+Overvåking av absolutt nøytrofiltall (ANC)
+Differensialblodtelling må foretas innen 10 dager før behandlingsstart med Clozapin Hexal for å sikre at
+klozapin bare gis til pasienter med ANC  1500/mm3 (≥ 1,5 x 109/l). Etter påbegynt behandling med
+Clozapin Hexal må ANC kontrolleres og overvåkes ukentlig de første 18 ukene og deretter månedlig de
+neste 34 ukene. Etter 12 måneder bør ANC overvåkes hver 12. uke, hvis det ikke har oppstått tilfeller av
+nøytropeni i løpet av det første året. Etter 24 måneder bør ANC-måling gjøres én gang i året, forutsatt at
+det ikke har oppstått tilfeller av nøytropeni de to foregående årene. Hvis mild nøytropeni har oppstått under
+behandling og deretter har stabilisert seg og/eller opphørt, så bør ANC-overvåking utføres månedlig
+gjennom resten av behandlingen.
+
+Blodkontroller skal gjøres gjennom hele behandlingen, som beskrevet tidligere, og fortsette i 4 uker etter at
+behandlingen med klozapin er helt avsluttet, eller til hematologiske normalverdier er gjenopprettet (se
+”Lavt ANC” under). Pasienten må ved hver konsultasjon gjøres oppmerksom på at behandlende lege må
+kontaktes umiddelbart dersom tegn på infeksjon, feber, sår hals eller andre influensalignende symptomer
+oppstår.
+
+Kontroll av differensialtelling må umiddelbart utføres dersom det oppstår symptomer på eller tegn til
+infeksjon.
+
+Lavt ANC
+Dersom ANC faller til mellom 1500/mm3 (1,5 x 109/l) og 1000/mm3 (1,0 x 109/l) under behandlingen med
+klozapin, er det nødvendig med minst to hematologiske evalueringer i uken inntil pasientens ANC er stabil

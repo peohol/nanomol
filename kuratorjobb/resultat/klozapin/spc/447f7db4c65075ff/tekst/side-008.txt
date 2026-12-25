@@ -1,0 +1,61 @@
+|
+Kardiovaskulære sykdommer
+Ortostatisk hypotensjon, med eller uten synkope, kan oppstå under behandling med klozapin. I sjeldne
+tilfeller kan alvorlig kollaps oppstå, som kan være fulgt av hjertestans og/eller respirasjonsstans. Slike
+tilfeller oppstår mer sannsynlig ved samtidig bruk av et benzodiazepin eller andre aktive psykotrope
+virkestoffer (se pkt. 4.5), samt i løpet av initial titrering i sammenheng med rask doseøkning; i svært
+sjeldne tilfeller også observert etter den første dosen. Pasienter som starter behandling med klozapin krever
+derfor nøye medisinsk tilsyn. For pasienter med Parkinsons sykdom må blodtrykket overvåkes i både
+stående og liggende stilling de første ukene av behandlingen.
+
+Analyser av sikkerhetsdatabaser antyder at bruk av klozapin er assosiert med en økt risiko for myokarditt,
+særlig under, men ikke begrenset til, de første 2 måneder av behandlingen. Noen tilfeller av myokarditt har
+vært fatale. Perikarditt/perikardial effusjon og kardiomyopati har også vært rapportert i sammenheng
+med bruk av klozapin; også disse rapportene inneholder fatale tilfeller. Myokarditt eller kardiomyopati må
+mistenkes hos pasienter som opplever vedvarende takykardi ved hvile, særlig under de første 2 måneder av
+behandlingen, og/eller palpitasjoner, arytmier, brystsmerter og andre tegn og symptomer på hjertesvikt
+(f.eks. uforklarlig tretthet, dyspné, takypné), eller symptomer som ligner på hjerteinfarkt. Andre
+symptomer, inkludert influensalignende symptomer, kan oppstå i tillegg til symptomene nevnt over.
+Dersom myokarditt eller kardiomyopati mistenkes må behandlingen med klozapin raskt seponeres og
+pasienten må umiddelbart henvises til kardiolog.
+
+Pasienter som blir diagnostisert med kardiomyopati mens de behandles med Clozapin Hexal, har risiko for
+å utvikle mitralinsuffisiens. Mitralinsuffisiens er rapportert i forbindelse med kardiomyopati relatert til
+klozapinbehandling. Ved disse tilfellene av mitralinsuffisiens ble det påvist lett eller moderat
+mitralregurgitasjon ved todimensjonal ekkokardiografi (2DEcho) (se pkt. 4.8).
+
+Pasienter med klozapinindusert myokarditt eller kardiomyopati skal ikke re-eksponeres for klozapin.
+
+Hjerteinfarkt
+Etter markedsføring har det rapportert hjerteinfarkt, inkludert fatale tilfeller. I de fleste tilfeller var en
+vurdering av årsakssammenheng vanskelig på grunn av eksisterende alvorlig hjertesykdom og andre
+plausible årsaker.
+
+Forlenget QT-intervall
+Som med andre antipsykotika anbefales forsiktighet hos pasienter med kardiovaskulær sykdom eller
+familiehistorie med QT-forlengelse.
+
+Som med andre antipsykotika bør det utvises forsiktighet når klozapin forskrives med legemidler man vet
+øker QTc-intervallet.
+
+Cerebrovaskulære bivirkninger
+Randomiserte, placebokontrollerte, kliniske studier med demenspasienter har for enkelte atypiske
+antipsykotika vist omtrent 3 ganger økt risiko for cerebrovaskulære bivirkninger. Mekanismen bak denne
+økte risikoen er ikke kjent. En økt risiko kan ikke utelukkes for andre antipsykotika eller andre
+pasientpopulasjoner. Klozapin bør brukes med forsiktighet hos pasienter med risikofaktorer for slag.
+
+Risiko for tromboembolisme
+Siden klozapin kan være forbundet med tromboembolisme, bør immobilisering av pasienter unngås.
+Tilfeller av venøs tromboembolisme (VTE) er rapportert under behandling med antipsykotiske legemidler.
+Siden pasienter som behandles med antipsykotika ofte har ervervede risikofaktorer for VTE, bør alle
+mulige risikofaktorer for VTE identifiseres før og under behandling med klozapin, og preventive tiltak må
+gjennomføres.
+
+Anfall
+Pasienter med tidligere forekomst av epilepsi skal overvåkes nøye under behandling med klozapin, da
+doserelaterte kramper har vært rapportert. I slike tilfeller skal dosen reduseres (se pkt. 4.2), og dersom det
+er nødvendig skal antikonvulsiv behandling initieres.
+
+Antikolinerge effekter
+Klozapin har antikolinerg aktivitet, som kan gi bivirkninger overalt i kroppen. Forsiktighet må utvises ved
+tilfeller av forstørret prostata og trangvinklet glaukom. Trolig på grunn av de antikolinerge

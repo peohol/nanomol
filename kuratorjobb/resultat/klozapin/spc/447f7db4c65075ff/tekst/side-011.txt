@@ -1,0 +1,60 @@
+|
+Samtidig bruk av legemidler som inhiberer aktiviteten av noen av cytokrom P450-isoenzymene kan øke
+nivået av klozapin, og det kan være nødvendig å redusere klozapindosen for å forhindre uønskede effekter.
+Dette er viktigst for CYP 1A2-hemmere som koffein (se under), perazin og den selektive serotonin-
+reopptakshemmeren fluvoksamin. Noen av de andre serotonin-reopptakshemmerne som fluoksetin og
+sertralin er CYP 2D6-hemmere, og følgelig er det mindre sannsynlig at en viktig farmakokinetisk
+interaksjon med klozapin oppstår. På samme måte er farmakokinetisk interaksjon med CYP 3A4-hemmere
+som azol-antimyotika, cimetidin, erytromysin og protease-hemmere lite sannsynlig, men noen
+interaksjoner er blitt rapportert. Hormonelle prevensjonsmidler (inkludert kombinasjoner av østrogen og
+progesteron eller progesteron alene) er hemmere av CYP 1A2, CYP 3A4 og CYP 2C19. Ved oppstart eller
+seponering av hormonelle prevensjonsmidler kan det derfor være nødvendig å justere dosen av klozapin
+etter individuelt medisinsk behov.
+Da plasmakonsentrasjonen av klozapin øker ved inntak av koffein, og kan synke med 50 % etter en
+koffeinfri periode på 5 dager, kan det være nødvendig med dosejustering av klozapin når vanene for
+koffeininntak endres. I tilfelle plutselig opphør av røyking kan plasmakonsentrasjonen av klozapin øke og
+dermed føre til en økning i bivirkninger.
+
+Det har blitt rapportert tilfeller av interaksjon mellom citalopram og klozapin, som kan øke risikoen for
+bivirkninger. Hvordan denne interaksjonen arter seg er ikke fullstendig klarlagt.
+
+Samtidig administrering av legemidler som er kjent for å indusere cytokrom P450-enzymer kan redusere
+plasmanivået av klozapin og gi redusert effekt. Legemidler som er kjent for å indusere aktiviteten av
+cytokrom P450-enzymer og hvor det er rapportert om interaksjoner med klozapin omfatter for eksempel
+karbamazepin (skal ikke brukes samtidig med klozapin på grunn av myelosuppressivt potensiale), fenytoin
+og rifampicin.
+Kjente CYP1A2-indusere som omeprazol, kan føre til redusert klozapin-nivå. Muligheten for redusert
+effekt av klozapin må vurderes når det brukes en kombinasjon av disse legemidlene.
+
+Andre
+Samtidig bruk av litium eller andre CNS-aktive substanser kan øke risikoen for utvikling av neuroleptisk
+malignt syndrom (NMS).
+
+Det er rapportert om sjeldne, men alvorlige tilfeller av epileptiske kramper, inkludert anfall hos ikke-
+epileptikere, samt isolerte tilfeller av delirium når Klozapin ble gitt sammen med valproinsyre. Disse
+effektene skyldes trolig en farmakodynamisk interaksjon, men mekanismen er ikke kjent.
+
+Samtidig behandling med klozapin og valproinsyre kan øke risikoen for nøytropeni og klozapinindusert
+myokarditt. Hvis samtidig bruk av klozapin og valproinsyre er nødvendig, så er nøye overvåking påkrevd.
+
+Det bør utvises forsiktighet hos pasienter som bruker andre legemidler som enten inhiberer eller induserer
+cytokrom P450-isoenzymene. Med trisykliske antidepressiva, fentiaziner og klasse 1C anti-arytmika, som
+alle bindes til cytokrom P450 2D6, er det hittil ikke observert klinisk relevante interaksjoner.
+
+Som for andre antipsykotika skal det utvises forsiktighet når klozapin forskrives sammen med legemidler
+man vet øker QTc-intervallet eller som forårsaker elektrolyttforstyrrelser.
+
+En oversikt over de trolig viktigste interaksjonene mellom andre legemidler og klozapin er vist i tabell 4.
+Listen er ikke uttømmende.
+
+Tabell 4. De vanligste legemiddelinteraksjonene med klozapin
+
+              Legemiddel                       Interaksjoner                     Kommentarer
+    Benmargsuppressorer (f.eks.          Øker risikoen for, og/eller    Klozapin må ikke brukes
+    karbamazepin, kloramfenikol),        graden av                      samtidig med andre aktive
+    sulfonamider (f.eks.                 benmargssuppresjon             substanser som kan hemme
+    kotrimoksazol), pyrazolon-                                          benmargsfunksjonen (se pkt.
+    analgetika (f.eks. fenylbutazon),                                   4.3).
+    penicillamin, cytotoksiske
+    virkestoffer og langtidsvirkende
+    depotinjeksjoner av antipsykotika.

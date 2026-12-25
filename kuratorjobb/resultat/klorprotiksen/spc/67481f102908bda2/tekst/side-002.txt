@@ -1,0 +1,57 @@
+4.3     Kontraindikasjoner
+
+Bevisstløshet. Redusert bevissthet forårsaket av medikament- eller rusmiddelintoksikasjon.
+Sirkulatorisk kollaps. Malignt nevroleptikasyndrom. Kjent overfølsomhet for virkestoffet, andre
+tioxantener eller noen av hjelpestoffene listet opp i pkt. 6.1.
+
+Som for andre antipsykotika kan klorprotiksen gi QT-forlengelse. Vedvarende forlenget QT intervall
+kan øke risikoen for alvorlige arytmier. Truxal er kontraindisert hos pasienter med hjerte-
+karsykdommer (f.eks.betydelig bradykardi (< 50 slag /minutt), nylig akutt hjerteinfarkt, ukompensert
+hjertesvikt, hjertehypertrofi, arytmier behandlet med klasse IA og III antiarytmika) og hos pasienter
+med ventrikulære arytmier eller Torsades de Pointes.
+
+Klorprotiksen er kontraindisert hos pasienter med kjent ukorrigert hypokalemi eller kjent ukorrigert
+hypomagnesemi.
+
+Klorprotiksen er kontraindisert hos pasienter med medfødt langt QT-syndrom, eller hos pasienter med
+kjent ervervet QT- forlengelse (QTc over 450 msek hos menn og 470 msek hos kvinner).
+
+Klorprotiksen er kontraindisert hos pasienter som bruker legemidler som gir en betydelig QT-
+forlengelse (se pkt. 4.5)
+
+4.4     Advarsler og forsiktighetsregler
+
+Muligheten for utvikling av malignt neuroleptikasyndrom (hypertermi, muskelrigiditet, endret
+bevissthet, pulsøkning og endring i blodtrykk) er til stede ved behandling med et hvert neuroleptikum.
+Risikoen er muligens større med mer potente midler. Pasienter med organisk hjerneskade, mental
+retardasjon, opiat- og alkoholmisbruk er overrepresentert blant fatale tilfeller (se pkt 4.3).
+
+Behandling: Antipsykotisk behandling bør straks seponeres, og nøye overvåkning hvor det kan gis
+intensiv symptomatisk behandling bør institueres. Dantrolen og bromokriptin kan ha effekt.
+Symptomene kan vedvare i mer enn en uke etter behandling med orale neuroleptika, og enda lenger
+ved bruk av depotformuleringer.
+
+I randomiserte placebokontrollerte kliniske studier er det sett 3 ganger økt risiko for cerebrovaskulære
+bivirkninger hos demente pasienter som brukte atypiske antipsykotika. Virkningsmekanismen er ikke
+kjent. En økt risiko kan ikke utelukkes for andre antipsykotika eller andre pasientgrupper.
+Klorprotiksen bør brukes med forsiktighet hos pasienter som har risikofaktorer for hjerneslag.
+
+Pga. risiko for alvorlige arytmier bør klorprotiksen brukes med forsiktighet hos pasienter med hjerte-
+karsykdom eller som har en familieanamnese med forlenget QT-intervall.
+
+EKG skal kontrolleres før behandling initieres. Klorprotiksen er kontraindisert hvis QTc intervallet er
+over 450 msek for menn og 470 msek for kvinner ved baseline (se pkt. 4.3). Behovet for EKG
+monitorering vurderes individuelt under behandlingen. Hvis QT er forlenget reduseres dosen, hvis
+QTc er >500 msek avbrytes behandlingen.
+
+Det anbefales å kontrollere elektrolyttstatus regelmessig.
+
+Samtidig bruk av andre antipsykotika bør unngås (se pkt. 4.5).
+
+Bør ikke kombineres med alkohol. Forsiktighet bør utvises ved behandling av pasienter med
+krampetilstander, alvorlig lever-, hjerte- og kretsløpslidelser, myasthenia gravis, prostatahypertrofi og
+ved ubehandlet trangvinklet glaukom, pga. pupilledilatasjon.
+
+Forsiktighet ved bruk hos pasienter med
+
+                                                                                                       2/9

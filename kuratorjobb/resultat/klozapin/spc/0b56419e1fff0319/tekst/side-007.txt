@@ -1,0 +1,59 @@
+500-999 (0,5x109-                         Fortsett behandlingen med Leponex,
+0,9x109)                                  utfør blodkontroll to ganger i uken til
+                                          celletallene er stabile eller øker og
+                                          deretter månedlig etter stabilisering
+                                          og/eller normalisering.
+<500 (<0,5x109)                           Seponer behandlingen med Leponex
+                                          umiddelbart, utfør blodkontroll daglig
+                                          inntil de hematologiske forandringene
+                                          er normalisert, overvåk med hensyn på
+                                          infeksjon. Pasienten skal ikke re-
+                                          eksponeres
+
+Seponering av terapi av hematologiske årsaker
+Pasienter som har seponert behandlingen med Leponex som følge av ANC avvik (se over) skal ikke
+re-eksponeres for Leponex.
+
+Forskrivere anbefales å opprette et arkiv over alle pasienters tellinger og ta nødvendige forholdsregler
+for å forhindre at disse pasientene ved uhell re-eksponeres. Pasienter må overvåkes ukentlig i 4 uker
+ved fullstendig seponering.
+
+Seponering av terapi av andre årsaker
+Pasienter som er behandlet med Leponex i mer enn to år uten oppstått nøytropeni, og som har avbrutt
+behandlingen av andre årsaker enn nøytropeni trenger ikke å gjenoppta det ukentlige
+overvåkingsregimet, men det som ble brukt før den avbrutte behandlingen, uavhengig av lengden på
+oppholdet (dvs. årlige kontroller). Ved fullstendig seponering skal ikke disse pasientene overvåkes
+ukentlig i 4 uker. Pasienter som har stått på Leponex i mellom 18 uker og 2 år eller mer enn 2 år, og
+som har hatt mild nøytropeni som ikke førte til behandlingsavbrudd, eller pasienter som har avbrutt
+behandlingen i mer enn 3 dager, men mindre enn 4 uker, skal følges opp med måling av ANC
+ukentlig i ytterligere 6 uker. Dersom ingen hematologiske uregelmessigheter observeres, kan
+blodkontroll hver 4. uke gjenopptas. Dersom behandlingen med Leponex har vært avbrutt i 4 uker
+eller lengre, må dosen re-titreres, og det er nødvendig med ukentlig blodkontroll i de neste 18 ukene
+(se pkt. 4.2 Dosering og administrasjonsmåte). Ved fullstendig seponering skal disse pasientene
+overvåkes ukentlig i 4 uker.
+
+Tabell 3 nedenfor oppsummerer ANC-overvåking etter avbrutt behandling med Leponex.
+
+Tabell 3. ANC-overvåking ved oppstart av klozapin etter behandlingsavbrudd av andre årsaker (ikke
+hematologisk)
+
+  Behandlingvarighet før        Nøytropeni-         Varighet på avbrudd        Anbefalt ANC-
+  avbrudd                       episoder før                                   overvåking
+                                avbrudd
+
+  ≥ To år                       Nei                 Irrelevant                 Regime brukt før
+                                                                               avbruddet (dvs. årlige
+                                                                               kontroller)
+
+  ≥ To år                       Ja                  3 dager til <4 uker        Ukentlig i 6 uker. Hvis det
+  > 18 uker – To år             Ja/Nei              3 dager til <4 uker        ikke oppstår noen
+                                                                               hematologiske
+                                                                               abnormaliteter, overvåking
+                                                                               i intervaller
+                                                                               på under 4 uker.
+
+
+  ≥ To år                       Ja                  ≥4 uker
+
+
+                                                    7
