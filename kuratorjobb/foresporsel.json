@@ -1,0 +1,5 @@
+{
+  "versjon": 1,
+  "stoffer": ["klorprotiksen", "klozapin", "levomepromazin", "olanzapin"],
+  "oppgaver": ["funksjonstest", "spc"]
+}
