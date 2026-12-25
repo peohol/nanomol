@@ -109,7 +109,7 @@ nytt).
 | `oversikt` | alle | `{stoff?, alle?}`: sammendragene, uten fagtekst, med når grenen fikk statusen sin (`status_kl`), og for en aktiv gren de åpne sperrende trådene (`apne_sperrer`) og de åpne trådene som venter på svar fra kuratoren (`venter_pa_kurator`) |
 | `apne` | kurator | `{stoff, formaal, art?: "kuratering" \| "de_novo"}` |
 | `les` | kurator (egen), kontrollør, admin | `{gren, revisjon?}` |
-| `status` | kurator (egen), kontrollør, admin | `{gren}`: status, revisjon, runde, aktiviteten, når kuratoren sist kalte inn, antallet åpne sperrende tråder og `endring` (den siste hendelsen utenom aktiviteten); ingen fagtekst |
+| `status` | kurator (egen), kontrollør, admin | `{gren}`: status, revisjon, runde, aktiviteten, når kuratoren sist kalte inn, antallet åpne sperrende tråder, `endring` (den siste hendelsen utenom aktiviteten) og `konflikt` (siden er publisert på nytt etter grunnversjonen); ingen fagtekst |
 | `skriv` | kurator | `{gren, forventet_revisjon, endringer, melding?}` |
 | `aktivitet` | kurator | `{gren, tekst, seksjon?, objekt?}` |
 | `dokument` | kurator | `{gren, art, innhold}` |
@@ -168,6 +168,15 @@ nøkkelen (`src/kuratering/endepunkt.ts`); nøkkelen kontrolleres i databasen:
 Kuratoren kaller med `npm run kurator -- kall <handling>` og kontrolløren med
 `npm run kontrollor -- kall <handling>`, hver med sin egen nøkkel
 (`scripts/kurateringsagent.ts`, `docs/kuratering-prosjekt.md`).
+
+`les` er det tyngste kallet for databasen. Verktøyet tar derfor vare på svaret
+i maskinens midlertidige mappe (`src/kuratorprotokoll/grenlager.ts`): et nytt
+`les` av den samme grenen det neste halve minuttet bruker det samme svaret, og
+senere spørres bare `status`, og grenen hentes på nytt når noe er endret. Alt
+agenten selv gjør i grenen, gjør svaret ugyldig med en gang. En agent som
+kaller endepunktet uten verktøyet, bør gjøre det samme: lese grenen én gang, se
+på flere deler av det samme svaret, og bruke `status` eller `oversikt` for å se
+om noe er nytt.
 
 ## Endringene
 
@@ -636,7 +645,8 @@ og bare for å tømme nettopp dette innholdet. Den nattlige lagringstidsjobben
 (`.github/workflows/gruppechat-lagringstid.yml`,
 `src/drift/kurateringshistorikk.ts`) kaller den til ingen venter, kontrollerer
 skrivebeskyttet at ingenting står igjen, og blir rød ellers. Den samme jobben
-måler hvor mye som er ledig inne i de to tabellene, og pakker en tabell
-(`vacuum full`) når det er over 25 MB, så databasen faktisk blir mindre. Det
-skjer etter den første ryddingen; siden bruker nye revisjoner plassen som blir
-ledig hver natt. Rapporten i kjøringen viser størrelsen før og etter.
+måler hvor mye som er ledig inne i tabellene, og pakker en tabell
+(`vacuum full`) når mye er ledig, så databasen faktisk blir mindre
+([db-maling.md](db-maling.md), «Ledig plass»). For de to tabellene her skjedde
+det etter den første ryddingen; siden bruker nye revisjoner plassen som blir
+ledig hver natt.

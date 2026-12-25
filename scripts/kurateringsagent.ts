@@ -14,15 +14,18 @@
  *
  * Miljøet: `OUSFAR_ADRESSE` (standard `KANONISK_ADRESSE`, nanomol.no; ousfar.vercel.app virker også). Nøkkelen står i fila
  * rollen har i prosjektets delte mappe (`ROLLER`). Svarene kan ha fagtekst fra
- * bak innloggingen: de skrives bare til terminalen, og hører aldri hjemme i
- * repoet.
+ * bak innloggingen: de skrives bare til terminalen og (`les`) til et lager i
+ * maskinens midlertidige mappe, og hører aldri hjemme i repoet.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir, userInfo } from 'node:os'
+import { join } from 'node:path'
 import { kontrollerDekning, tomMatrise, utsatteOmrader, type Dekningsmatrise } from '../src/kuratorprotokoll/dekning'
 import { tomSelvtest } from '../src/kuratorprotokoll/selvtest'
 import { konsentrasjonsrapport } from '../src/kuratorprotokoll/konsentrasjoner'
 import type { Grendetaljer } from '../src/kuratering/modell'
-import { Agentfeil, ROLLER, lagAgentklient, lesArgumenter, lesRolle } from '../src/kuratorprotokoll/agentklient'
+import { Agentfeil, ROLLER, STANDARDADRESSE, lagAgentklient, lesArgumenter, lesRolle } from '../src/kuratorprotokoll/agentklient'
+import { medGrenlager } from '../src/kuratorprotokoll/grenlager'
 import { migrasjonsversjon, nokkelmigrasjon, sikreNokler } from '../src/kuratorprotokoll/nokler'
 
 const MIGRASJONER = 'supabase/migrations'
@@ -31,10 +34,12 @@ const [rolleArg, kommando, ...rest] = process.argv.slice(2).filter((a) => a !== 
 const skriv = (v: unknown) => console.log(JSON.stringify(v, null, 2))
 
 function klient() {
-  const { navn, nokkelfil } = ROLLER[lesRolle(rolleArg)]
+  const { navn, agent, nokkelfil } = ROLLER[lesRolle(rolleArg)]
   if (!existsSync(nokkelfil)) throw new Error(`Fant ikke nøkkelen til ${navn} i ${nokkelfil}. Den lages med npm run kurator -- nye-nokler (docs/kuratering-prosjekt.md).`)
   const nokkel = readFileSync(nokkelfil, 'utf8').trim()
-  return lagAgentklient({ adresse: process.env.OUSFAR_ADRESSE || undefined, nokkel })
+  const adresse = process.env.OUSFAR_ADRESSE || STANDARDADRESSE
+  // En gren som er lest og uendret, hentes ikke på nytt (`src/kuratorprotokoll/grenlager.ts`).
+  return medGrenlager(lagAgentklient({ adresse, nokkel }), { mappe: join(tmpdir(), `nanomol-grener-${userInfo().uid}`), eier: `${agent}@${adresse}` })
 }
 
 /** Nøklene som mangler, og migrasjonen med kontrollsummene, med mindre den nyeste alt har dem. */

@@ -119,6 +119,8 @@ export interface Grenstatusdata {
   apne_sperrer: number
   /** Den siste hendelsen i grenen utenom aktiviteten; øker ved hver revisjon, kommentar, dokument og vurdering. */
   endring: number
+  /** Siden er publisert på nytt etter grunnversjonen (i en aktiv gren). */
+  konflikt?: boolean
 }
 
 /** Hva agenten gjør, slik «Følg agenten» viser det. */
