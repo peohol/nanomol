@@ -1,20 +1,46 @@
 {
-  "oppdatert_kl": "2026-12-25T04:28:12.176Z",
+  "oppdatert_kl": "2026-12-25T08:27:54.951Z",
   "malt_kl": "2026-12-25T00:41:10.460Z",
   "antall": {
-    "klar": 61,
+    "klar": 82,
     "reservert": 0,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 0,
     "sammenslatt": 0,
-    "publisert": 49,
-    "blokkert": 27,
+    "publisert": 54,
+    "blokkert": 1,
     "utenfor": 1
   },
   "maks_aktive": 3,
   "aktive": [],
-  "holdes_tilbake": "16 kurateringsgrener venter på kontroll; et nytt stoff gis ut når færre enn 5 gjør det.",
+  "holdes_tilbake": null,
   "neste": [
+    {
+      "stoff": "heroin",
+      "modus": "de_novo",
+      "poeng": 470,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "14 av 14 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "midazolam",
+      "modus": "de_novo",
+      "poeng": 470,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "14 av 14 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
+      ],
+      "tidligst_kl": null
+    },
     {
       "stoff": "tramadol",
       "modus": "oppfolging",
@@ -112,267 +138,10 @@
         "3 av 13 redaksjonelle seksjoner er tomme."
       ],
       "tidligst_kl": null
-    },
-    {
-      "stoff": "flufenazin",
-      "modus": "de_novo",
-      "poeng": 366.9,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "2 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 33 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
-    },
-    {
-      "stoff": "promazin",
-      "modus": "de_novo",
-      "poeng": 366.9,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "2 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 33 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
     }
   ],
   "til_gjennomgang": [],
   "blokkert": [
-    {
-      "stoff": "alprazolam",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "amitriptylin",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "diazepam",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "doksepin",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "flunitrazepam",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "fluoksetin",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "heroin",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "ketobemidon",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "klobazam",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "klomipramin",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "klonazepam",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "klorprotiksen",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "klozapin",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "kvetiapin",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "levomepromazin",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "mianserin",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "midazolam",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "mirtazapin",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "morfin",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, godkjent); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "nortriptylin",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "oksazepam",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
     {
       "stoff": "okskarbazepin",
       "blokkeringer": [
@@ -381,61 +150,6 @@
           "grunn": "Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.",
           "kl": "2026-10-17T14:52:49.441Z",
           "kilde": "agent"
-        }
-      ]
-    },
-    {
-      "stoff": "olanzapin",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "petidin",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "tapentadol",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "trimipramin",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "zopiklon",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, retting); den må avsluttes først.",
-          "kl": "2026-12-25T04:28:12.176Z",
-          "kilde": "system"
         }
       ]
     }
