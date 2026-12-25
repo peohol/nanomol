@@ -1,0 +1,53 @@
+      Mirtazapin bør ikke gis samtidig med MAO-hemmere, eller innen to uker etter avsluttet
+       behandling med MAO-hemmer. I motsatt tilfelle bør det gå omtrent to uker før pasienter
+       behandlet med mirtazapin skal behandles med MAO-hemmere (se pkt. 4.3).
+       I tillegg kan, som med SSRIer, samtidig administrering med andre serotonerge aktive substanser
+       (L-tryptofan, triptaner, tramadol, linezolid, metylenblått, SSRIer, venlafaksin, litium og
+       preparater med Johannesurt – Hypericum perforatum) føre til en forkomst av serotoninassosierte
+       effekter (serotonergt syndrom: se pkt. 4.4). Forsiktighet bør tilrådes og en tettere klinisk
+       overvåking er nødvendig når disse aktive substansene kombineres med mirtazapin.
+      Mirtazapin kan øke den sederende effekten av benzodiazepiner og andre sedativa (merk de
+       fleste antipsykotika, antihistamin H1 antagonister, opioider). Forsiktighet må utvises når disse
+       legemidlene forskrives sammen med mirtazapin.
+      Mirtazapin kan øke alkohols dempende effekt på CNS. Pasienter bør derfor rådes til å unngå
+       alkoholholdige drikkevarer mens de bruker mirtazapin.
+      Mirtazapin i en dose på 30 mg én gang daglig forårsaket en liten men statistisk signifikant
+       økning i INR hos personer som ble behandlet med warfarin. Ved høyere doser med mirtazapin
+       kan man ikke utelukke en mer uttalt effekt. Det anbefales derfor å overvåke INR i tilfeller der
+       behandling med warfarin gis samtidig med mirtazapin.
+      Risikoen for QT-forlengelse og/eller ventrikulær arytmi (f.eks. Torsades de Pointes) kan øke
+       ved samtidig bruk av legemidler som forlenger QTc-intervallet (f.eks. noen antipsykotika og
+       antibiotika).
+
+Farmakokinetiske interaksjoner
+    Karbamazepin og fenytoin, som virker induserende på CYP3A4, økte clearance av mirtazapin
+     til det dobbelte, noe som resulterte i en nedgang i gjennomsnittlig plasmakonsentrasjon med
+     henholdsvis 60 % og 45 %. Når karbamazepin eller en annen substans som induserer
+     levermetabolisme (slik som rifampicin) blir gitt samtidig med mirtazapin, kan det være
+     nødvendig å øke mirtazapindosen. Hvis behandling med et slikt legemiddel blir stanset, kan det
+     være nødvendig å redusere mirtazapindosen.
+    Samtidig administrering av den potente CYP3A4-hemmeren ketokonazol økte maksimale
+     plasmanivåer og AUC for mirtazapin med henholdsvis ca 40 % og 50 %.
+    Når cimetidin (svak hemmer av CYP1A2, CYP2D6 og CYP3A4) administreres samtidig med
+     mirtazapin kan gjennomsnittlig plasmakonsentrasjon av mirtazapin øke med mer enn 50 %.
+     Forsiktighet må utvises og dosen må kanskje reduseres når potente CYP3A4-hemmere, HIV-
+     proteasehemmere, antimykotika av typen azolderivater, erytromycin, cimetidin eller nefazodon
+     administreres samtidig med mirtazapin.
+    Interaksjonsstudier indikerer ingen relevant farmakokinetisk effekt ved samtidig administrering
+     av mirtazapin med paroksetin, amitryptilin, risperidon eller litium.
+
+Pediatrisk populasjon
+Interaksjonsstudier har kun blitt utført hos voksne.
+
+4.6.   Fertilitet, graviditet og amming
+
+Graviditet
+Begrensede data på bruk av mirtazapin hos gravide kvinner indikerer ikke en økt risiko for
+misdannelser. Dyrestudier har ikke vist noen teratogene effekter av klinisk relevans, imidlertid har
+utviklingsmessig toksisitet vært observert (se pkt. 5.3).
+
+Epidemiologiske data kan tyde på at bruk av SSRI-preparater under graviditet, spesielt sent i
+graviditeten, kan øke risikoen for vedvarende pulmonal hypertensjon hos nyfødte (PPHN). Selv om
+ingen studier har undersøkt sammenhengen mellom PPHN og mirtazapinbehandling, kan en mulig økt
+risiko ikke utelukkes ved behandling med mirtazapin med tanke på den beslektede
+virkningsmekanismen (økning av serotoninkonsentrasjonen).

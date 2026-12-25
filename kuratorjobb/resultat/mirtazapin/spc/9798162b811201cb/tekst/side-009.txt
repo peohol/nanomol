@@ -1,0 +1,55 @@
+5.    FARMAKOLOGISKE EGENSKAPER
+
+5.1   Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Psykoanaleptika, andre antidepressiva, ATC-kode N06A X11
+
+Virkningsmekanisme/farmakodynamiske effekter
+Mirtazapin er en sentralt virkende presynaptisk alfa2-antagonist, som øker sentral noradrenerg og
+serotonerg nevrotransmisjon. Den økte serotonerge nevrotransmisjonen er spesifikt mediert via 5-HT1-
+reseptorer ettersom 5-HT2- og 5-HT3-reseptorene blokkeres av mirtazapin. Begge enantiomerene av
+mirtazapin antas å bidra til den antidepressive effekten, S(+)-enantiomeren ved å blokkere alfa2- og 5-
+HT2-reseptorer og R(-)-enantiomeren ved å blokkere 5-HT3-reseptorer.
+
+Klinisk effekt og sikkerhet
+Den histamin H1-antagonistiske effekten til mirtazapin assosieres med legemidlets sederende
+egenskaper. Det har i praksis ingen antikolinerg aktivitet og, ved terapeutiske doser har det kun
+begrenset effekt på det kardiovaskulære systemet (f.eks. ortostatisk hypotensjon).
+
+I en randomisert placebo- og moksifloksacinkontrollert klinisk studie som omfattet 54 friske frivillige
+ble effekten av mirtazapin på QTc-intervall studert ved bruk av en vanlig dose på 45 mg og en
+supraterapeutisk dose på 75 mg. Lineær modellering av e-maks antydet at forlengelse av QTc-
+intervaller forble under terskelen for klinisk betydningsfull forlengelse (se pkt. 4.4).
+
+Pediatrisk populasjon
+To randomiserte, dobbeltblinde, placebokontrollerte studier hos barn mellom 7 og 18 år med alvorlig
+depressiv sykdom (n=259) hvor det ble gitt en fleksibel dose de første 4 ukene (15-45 mg mirtazapin)
+etterfulgt av en fast dose (15, 30 eller 45 mg mirtazapin) i ytterligere 4 uker kunne ikke vise
+signifikante forskjeller mellom mirtazapin og placebo på det primære eller noen av de sekundære
+endepunktene. Signifikant vektøkning (≥ 7%) ble observert hos 48,8 % av pasientene behandlet med
+mirtazapin sammenlignet med 5,7 % i placeboarmen. Urtikaria (11,8 % vs. 6,8 %) og
+hypertriglyseridemi (2,9 % vs. 0 %) ble også hyppig observert.
+
+5.2   Farmakokinetiske egenskaper
+
+Absorpsjon
+Etter oral administrering absorberes mirtazapin raskt og godt (biotilgjengelighet  50 %) og når
+maksimal plasmakonsentrasjon etter ca. 2 timer. Matinntak har ingen påvirkning på mirtazapins
+farmakokinetikk.
+
+Distribusjon
+Proteinbindingsgraden for mirtazapin til plasmaproteiner er ca. 85 %.
+
+Biotransformasjon
+Biotransformasjon skjer hovedsakelig via demetylering og oksidasjon, etterfulgt av konjugering. In
+vitro data fra humane levermikrosomer indikerer at cytokrom P450-enzymene CYP2D6 og CYP1A2
+er involvert i dannelsen av mirtazapins 8-hydroksymetabolitt, mens CYP3A4 anses å være ansvarlig
+for dannelsen av N-demetyl- og N-oksidmetabolittene. Demetylmetabolitten er farmakologisk aktiv og
+ser ut til å ha samme farmakokinetisk profil som modersubstansen.
+
+Eliminasjon
+Mirtazapin blir i stor grad metabolisert og skilt ut i urin og avføring i løpet av noen få dager.
+Gjennomsnittlig eliminasjonshalveringstid er 20-40 timer, lengre halveringstider, opptil 65 timer, har
+av og til vært observert. Kortere halveringstider er sett hos unge menn. Eliminasjonshalveringstiden er
+tilstrekkelig til å rettferdiggjøre dosering én gang daglig. Steady state nås etter 3-4 dager, etter dette er
+det ingen ytterligere akkumulering.

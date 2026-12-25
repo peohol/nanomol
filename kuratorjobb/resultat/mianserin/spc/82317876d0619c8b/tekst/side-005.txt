@@ -1,0 +1,55 @@
+de pointes er også rapportert. EKG-overvåking bør foretas. Det er ingen spesifikk antidot.
+Behandlingen består i tømming av mageinnholdet og nødvendig symptomatisk behandling.
+
+
+5.    FARMAKOLOGISKE EGENSKAPER
+
+5.1   Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Antidepressiva
+ATC-kode: N06A X03
+
+Mianserin, virkestoffet i Mianserin Viatris, tilhører gruppen av stoffer kalt piperazinazepiner som ikke
+er kjemisk beslektet med trisykliske antidepressiva (TCA). Dets struktur mangler den basale
+sidekjeden som antas å være ansvarlig for den antikolinerge aktiviteten til TCA. Mianserin øker den
+noradrenerge neurotransmisjonen ved alfa2-autoreseptorblokade og ved å hemme reopptak av
+noradrenalin. I tillegg er det funnet interaksjoner med serotoninreseptorer i sentralnervesystemet.
+Farmaka-EEG-studier på mennesker har bekreftet den antidepressive profilen til mianserin. Den
+antidepressive effekten av mianserin er demonstrert i placebokontrollerte studier og har vist seg å være
+lik andre aktuelle antidepressiva. Videre har det angstdempende og søvnforbedrende egenskaper som
+er verdifulle i behandling av pasienter med angst og søvnforstyrrelser som forbindes med depresjon.
+Mianserins histamin H1- og alfa1-antagonistiske aktivitet antas å være ansvarlig for dens sedative
+egenskaper.
+
+Mianserin tolereres bra, også av eldre og av pasienter med kardiovaskulær sykdom. Ved terapeutisk
+effektive doser har mianserin praktisk talt ingen antikolinerg aktivitet og i praksis ingen effekt på det
+kardiovaskulære systemet. Sammenlignet med TCA forårsaker mianserin mindre kardiotoksiske
+effekter ved overdosering. Mianserin motvirker ikke effekten av sympatomimetika og antihypertensiva
+som interagerer med adrenerge reseptorer (f.eks. betanidin) eller alfa 2-reseptorer (f.eks. klonidin,
+metyldopa).
+
+5.2   Farmakokinetiske egenskaper
+
+Etter peroral administrering absorberes virkestoffet mianserin raskt og godt og når maksimal
+plasmakonsentrasjon innen 3 timer. Biotilgjengeligheten er ca. 20 %, proteinbindingsgraden ca. 95 %.
+Halveringstiden (21-61 timer) er tilstrekkelig til å rettferdiggjøre dosering én gang daglig. Steady-state
+nås innen 6 dager. Mianserin metaboliseres i stor utstrekning og elimineres via urin og fæces innen 7-9
+dager. Biotransformasjon skjer hovedsakelig ved demetylering og oksidasjon fulgt av konjugering.
+
+5.3   Prekliniske sikkerhetsdata
+
+Prekliniske data indikerer ingen spesiell fare for mennesker basert på konvensjonelle studier av
+sikkerhetsfarmakologi, toksisitetstester ved gjentatt dosering, gentoksisitet, karsinogenitet eller
+reproduksjonstoksisitet.
+
+
+6.    FARMASØYTISKE OPPLYSNINGER
+
+6.1   Hjelpestoffer
+
+Tablettkjerne:
+Maisstivelse, pregelatinisert
+Silika, kolloidal vannfri
+Cellulose, mikrokrystallinsk
+Kalsiumhydrogenfosfatdihydrat
+Magnesiumstearat

@@ -1,0 +1,765 @@
+{
+  "stoff": "amitriptylin",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-24T04:15:55.724974+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 11,
+    "hentet": 7,
+    "dokumenter": 3,
+    "mangler": [
+      {
+        "merkevare_id": "ID_03F15B1E-64C6-4FC8-BEE5-A803D981C65D",
+        "varenavn": "Amitriptyline Hydrochloride rosemont",
+        "navn_form_styrke": "Amitriptyline Hydrochloride rosemont mikst oppl 50 mg/5 ml",
+        "produsent": "Rosemont Pharmaceuticals",
+        "atc": "N06AA09",
+        "legemiddelform": "Mikstur, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_37D01760-8689-44BF-92C1-0A76BC2D39C9",
+        "varenavn": "Amitriptylin-CT",
+        "navn_form_styrke": "Amitriptylin-CT tab 25 mg",
+        "produsent": "AbZ-Pharma",
+        "atc": "N06AA09",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_8FE0C4B2-864B-4EE8-9D5A-CCE3F197921C",
+        "varenavn": "Amitriptyline hydrochloride syrimed",
+        "navn_form_styrke": "Amitriptyline hydrochloride syrimed mikst oppl 10 mg/5 ml",
+        "produsent": "SyriMed",
+        "atc": "N06AA09",
+        "legemiddelform": "Mikstur, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_AD9F4BBC-F105-4FAE-9BB9-7D1B60A9EB56",
+        "varenavn": "Saroten Retard",
+        "navn_form_styrke": "Saroten Retard depotkaps, hard 50 mg",
+        "produsent": "Lundbeck",
+        "atc": "N06AA09",
+        "legemiddelform": "Depotkapsel, hard",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 7 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 7,
+        "ikke_dmp": 0,
+        "uten_omtale": 4
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "4 av 11 preparater i FEST mangler en hentet preparatomtale fra DMP: 4 uten preparatomtale i FEST (f.eks. sentralt godkjente, med omtalen hos EMA). SPC-behovet er ikke dekket; se «dekning.mangler».",
+      "antall": {
+        "preparater": 11,
+        "hentet": 7,
+        "mangler": 4,
+        "dokumenter": 3
+      }
+    }
+  ],
+  "adresser": [
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/16-11420.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/16-11420.pdf",
+      "hentet_kl": "2026-12-25T04:12:24.403Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "346601",
+        "content-md5": "E1i8aZpal9GxQI7RdamPrw==",
+        "last-modified": "Thu, 19 Mar 2026 20:48:50 GMT",
+        "etag": "0x8DE85F8ECAE8B85",
+        "date": "Fri, 25 Dec 2026 04:12:25 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_012C7C0D-77BC-4F3D-BEBE-663743B03C1F",
+          "varenavn": "Amitriptylin Abcur",
+          "navn_form_styrke": "Amitriptylin Abcur tab 50 mg",
+          "produsent": "Abcur AB",
+          "atc": "N06AA09",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/16-11420.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (346601 byte).",
+          "antall": {
+            "bytes": 346601
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "33e294ea01fe1bcb1275b9f4a3e4d3f8778faa50815adebca812fd88a7532a5c"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/17-11693.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/17-11693.pdf",
+      "hentet_kl": "2026-12-25T04:12:29.801Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "372173",
+        "content-md5": "u7dUsaLEfjr0OLLB4YhRGw==",
+        "last-modified": "Thu, 19 Mar 2026 20:48:51 GMT",
+        "etag": "0x8DE85F8ED81C211",
+        "date": "Fri, 25 Dec 2026 04:12:30 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_13523A15-FEEC-44B7-B08B-C0181F46BF98",
+          "varenavn": "Amitriptylin Orifarm",
+          "navn_form_styrke": "Amitriptylin Orifarm tab 25 mg",
+          "produsent": "Orifarm Generics A/S",
+          "atc": "N06AA09",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/17-11693.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (372173 byte).",
+          "antall": {
+            "bytes": 372173
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "f21eb51ea88fbb9e5749587513c13201ec702c283e8477065897e6f28df7a573"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/16-11419.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/16-11419.pdf",
+      "hentet_kl": "2026-12-25T04:12:34.972Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "346601",
+        "content-md5": "E1i8aZpal9GxQI7RdamPrw==",
+        "last-modified": "Thu, 19 Mar 2026 20:48:50 GMT",
+        "etag": "0x8DE85F8ECABA5AA",
+        "date": "Fri, 25 Dec 2026 04:12:35 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_159E6443-2B09-4071-B57F-731C53727EB5",
+          "varenavn": "Amitriptylin Abcur",
+          "navn_form_styrke": "Amitriptylin Abcur tab 25 mg",
+          "produsent": "Abcur AB",
+          "atc": "N06AA09",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/16-11419.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (346601 byte).",
+          "antall": {
+            "bytes": 346601
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "33e294ea01fe1bcb1275b9f4a3e4d3f8778faa50815adebca812fd88a7532a5c"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/17-11692.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/17-11692.pdf",
+      "hentet_kl": "2026-12-25T04:12:36.186Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "372173",
+        "content-md5": "u7dUsaLEfjr0OLLB4YhRGw==",
+        "last-modified": "Thu, 19 Mar 2026 20:48:51 GMT",
+        "etag": "0x8DE85F8ED7EB537",
+        "date": "Fri, 25 Dec 2026 04:12:36 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_22A42A6A-884E-4A30-875D-08ACAA69B46E",
+          "varenavn": "Amitriptylin Orifarm",
+          "navn_form_styrke": "Amitriptylin Orifarm tab 10 mg",
+          "produsent": "Orifarm Generics A/S",
+          "atc": "N06AA09",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/17-11692.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (372173 byte).",
+          "antall": {
+            "bytes": 372173
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "f21eb51ea88fbb9e5749587513c13201ec702c283e8477065897e6f28df7a573"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-04327.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-04327.pdf",
+      "hentet_kl": "2026-12-25T04:12:37.231Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "394427",
+        "content-md5": "V23rFvmYe9QgAjtAYxr3uA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:52 GMT",
+        "etag": "0x8DE53793DDAED54",
+        "date": "Fri, 25 Dec 2026 04:12:37 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_52B8BE66-BEE1-4CAA-8962-D7C52C45A5DD",
+          "varenavn": "Sarotex",
+          "navn_form_styrke": "Sarotex tab 10 mg",
+          "produsent": "H. Lundbeck A/S",
+          "atc": "N06AA09",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-04327.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (394427 byte).",
+          "antall": {
+            "bytes": 394427
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "2ad8048952eddc499e0107aecb43cd54c66c09bbb210551d28e7f04e857b44cc"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-04328.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-04328.pdf",
+      "hentet_kl": "2026-12-25T04:12:41.206Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "394427",
+        "content-md5": "V23rFvmYe9QgAjtAYxr3uA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:48 GMT",
+        "etag": "0x8DE53793B9040B1",
+        "date": "Fri, 25 Dec 2026 04:12:41 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_E8F2322E-4E0E-46BA-B61E-CBDD839F1398",
+          "varenavn": "Sarotex",
+          "navn_form_styrke": "Sarotex tab 25 mg",
+          "produsent": "H. Lundbeck A/S",
+          "atc": "N06AA09",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-04328.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (394427 byte).",
+          "antall": {
+            "bytes": 394427
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "2ad8048952eddc499e0107aecb43cd54c66c09bbb210551d28e7f04e857b44cc"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/16-11418.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/16-11418.pdf",
+      "hentet_kl": "2026-12-25T04:12:41.466Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "346601",
+        "content-md5": "E1i8aZpal9GxQI7RdamPrw==",
+        "last-modified": "Thu, 19 Mar 2026 20:48:50 GMT",
+        "etag": "0x8DE85F8ECA898E9",
+        "date": "Fri, 25 Dec 2026 04:12:41 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_FCE2D23D-93ED-4764-A958-D2DD3420433D",
+          "varenavn": "Amitriptylin Abcur",
+          "navn_form_styrke": "Amitriptylin Abcur tab 10 mg",
+          "produsent": "Abcur AB",
+          "atc": "N06AA09",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/16-11418.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (346601 byte).",
+          "antall": {
+            "bytes": 346601
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "33e294ea01fe1bcb1275b9f4a3e4d3f8778faa50815adebca812fd88a7532a5c"
+    }
+  ],
+  "dokumenter": [
+    {
+      "sha256": "33e294ea01fe1bcb1275b9f4a3e4d3f8778faa50815adebca812fd88a7532a5c",
+      "bytes": 346601,
+      "mappe": "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb",
+      "pdf": {
+        "sider": 15,
+        "pdfversjon": "1.7",
+        "kryptert": false,
+        "tittel": null,
+        "laget": "Mon Dec 22 14:40:33 2025 UTC",
+        "endret": "Mon Dec 22 14:40:33 2025 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/original.pdf",
+        "tekst": "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/tekst/side-001.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/tekst/side-002.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/tekst/side-003.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/tekst/side-004.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/tekst/side-005.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/tekst/side-006.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/tekst/side-007.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/tekst/side-008.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/tekst/side-009.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/tekst/side-010.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/tekst/side-011.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/tekst/side-012.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/tekst/side-013.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/tekst/side-014.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/tekst/side-015.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/sider/side-001.png",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/sider/side-002.png",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/sider/side-003.png",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/sider/side-004.png",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/sider/side-005.png",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/sider/side-006.png",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/sider/side-007.png",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/sider/side-008.png",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/sider/side-009.png",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/sider/side-010.png",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/sider/side-011.png",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/sider/side-012.png",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/sider/side-013.png",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/sider/side-014.png",
+          "kuratorjobb/resultat/amitriptylin/spc/33e294ea01fe1bcb/sider/side-015.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 8,
+        "til": 10
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (15 sider).",
+          "antall": {
+            "sider": 15
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 30205
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 8."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 15
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "f21eb51ea88fbb9e5749587513c13201ec702c283e8477065897e6f28df7a573",
+      "bytes": 372173,
+      "mappe": "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e",
+      "pdf": {
+        "sider": 14,
+        "pdfversjon": "1.7",
+        "kryptert": false,
+        "tittel": null,
+        "laget": "Mon Nov 24 13:05:50 2025 UTC",
+        "endret": "Mon Nov 24 13:05:50 2025 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/original.pdf",
+        "tekst": "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/tekst/side-001.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/tekst/side-002.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/tekst/side-003.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/tekst/side-004.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/tekst/side-005.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/tekst/side-006.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/tekst/side-007.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/tekst/side-008.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/tekst/side-009.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/tekst/side-010.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/tekst/side-011.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/tekst/side-012.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/tekst/side-013.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/tekst/side-014.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/sider/side-001.png",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/sider/side-002.png",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/sider/side-003.png",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/sider/side-004.png",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/sider/side-005.png",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/sider/side-006.png",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/sider/side-007.png",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/sider/side-008.png",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/sider/side-009.png",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/sider/side-010.png",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/sider/side-011.png",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/sider/side-012.png",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/sider/side-013.png",
+          "kuratorjobb/resultat/amitriptylin/spc/f21eb51ea88fbb9e/sider/side-014.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 7,
+        "til": 10
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (14 sider).",
+          "antall": {
+            "sider": 14
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 29927
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 7."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 14
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "2ad8048952eddc499e0107aecb43cd54c66c09bbb210551d28e7f04e857b44cc",
+      "bytes": 394427,
+      "mappe": "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49",
+      "pdf": {
+        "sider": 14,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": "QRD Human Product Information Template",
+        "laget": "Wed Jan 29 11:23:31 2025 UTC",
+        "endret": "Wed Jan 29 11:23:31 2025 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/original.pdf",
+        "tekst": "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/tekst/side-001.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/tekst/side-002.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/tekst/side-003.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/tekst/side-004.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/tekst/side-005.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/tekst/side-006.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/tekst/side-007.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/tekst/side-008.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/tekst/side-009.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/tekst/side-010.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/tekst/side-011.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/tekst/side-012.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/tekst/side-013.txt",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/tekst/side-014.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/sider/side-001.png",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/sider/side-002.png",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/sider/side-003.png",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/sider/side-004.png",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/sider/side-005.png",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/sider/side-006.png",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/sider/side-007.png",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/sider/side-008.png",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/sider/side-009.png",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/sider/side-010.png",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/sider/side-011.png",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/sider/side-012.png",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/sider/side-013.png",
+          "kuratorjobb/resultat/amitriptylin/spc/2ad8048952eddc49/sider/side-014.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 8,
+        "til": 10
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (14 sider).",
+          "antall": {
+            "sider": 14
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 30027
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 8."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 14
+          }
+        }
+      ]
+    }
+  ],
+  "utelatt": []
+}

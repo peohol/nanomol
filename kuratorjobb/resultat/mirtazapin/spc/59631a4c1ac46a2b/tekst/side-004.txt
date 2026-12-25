@@ -1,0 +1,57 @@
+-     hjertelidelser slik som ledningsforstyrrelser, angina pectoris eller nylig gjennomgått
+      hjerteinfarkt som krever vanlige forholdsregler og forsiktighet ved kombinasjonsterapi med
+      andre legemidler
+
+-     lavt blodtrykk
+
+-     diabetes mellitus: Antidepressiva kan endre glykemisk kontroll hos pasienter med diabetes. Det
+      kan være behov for justering av dosene med insulin og/eller oral hypoglykemisk dosering og
+      tett oppfølging anbefales.
+
+Som for andre antidepressiva bør følgende tas i betraktning:
+
+-     Psykotiske symptomer kan forverres når pasienter med schizofreni eller andre psykoser
+      behandles med antidepressiva. Paranoide tanker kan også bli forsterket.
+
+-     Når den depressive fasen av en bipolar sykdom behandles, kan pasienten gå over i manisk fase.
+      Pasienter med tidligere mani/hypomani skal overvåkes nøye. Mirtazapin skal seponeres hvis
+      pasienten går over i manisk fase.
+
+-     Selv om mirtazapin ikke skaper avhengighet, viser resultater etter markedsføring at brå
+      seponering etter langtidsbehandling av og til kan gi seponeringssymptomer. De fleste
+      seponeringssymptomene er milde og avgrensede. De mest vanlige seponeringssymptomene som
+      er rapportert er svimmelhet, agitasjon, angst, hodepine og kvalme. Selv om disse har blitt
+      rapportert som seponeringssymptomer, er det viktig å være klar over at disse symptomene kan
+      være knyttet til underliggende sykdom. Som tilrådet i pkt. 4.2, anbefales det å seponere
+      behandlingen med mirtazapin gradvis.
+
+-     Det bør utvises forsiktighet hos pasienter med vannlatingsforstyrrelser, som prostatahyperplasi,
+      og hos pasienter med akutt trangvinklet glaukom og økt intraokulært trykk (selv om det er liten
+      fare for problemer med mirtazapin på grunn av dets svært svake antikolinerge effekt).
+
+-     Akatisi/psykomotorisk rastløshet: Bruken av antidepressiva kan knyttes til utviklingen av
+      akatisi, som kjennetegnes av en subjektivt ubehagelig eller plagsom rastløshet med behov for å
+      bevege seg ofte ledsaget av manglende evne til å sitte eller stå stille. Det er mest sannsynlig at
+      dette oppstår i de første behandlingsukene. Hos pasienter som utvikler slike symptomer, kan
+      doseøkning være skadelig.
+
+-     Tilfeller av QT-forlengelse, ”torsades de pointes”, ventrikulær takykardi og plutselig død, har
+      blitt rapportert ved bruk av mirtazapin etter markedsføring. De fleste rapportene var assosiert
+      med overdose eller med andre risikofaktorer for QT-forlengelse hos pasienten, inkludert
+      samtidig bruk av QTc-forlengende legemidler (se pkt. 4.5 og 4.9). Forsiktighet bør utvises når
+      Mirtazapin Bluefish forskrives til pasienter med kjent kardiovaskulær sykdom eller en
+      familiehistorie med QT-forlengelse, og ved samtidig bruk av andre legemidler som man tror
+      forlenger QTc-intervallet.
+
+UHyponatremi
+Svært sjeldne tilfeller av hyponatremi, sannsynligvis som følge av uhensiktsmessig antidiuretisk
+hormonsekresjon (SIADH), er rapportert ved bruk av mirtazapin. Det bør utvises forsiktighet hos
+risikopasienter, som eldre pasienter eller pasienter som samtidig behandles med legemidler som
+forårsaker hyponatremi.
+
+USerotonergt syndrom
+Interaksjoner med serotonerge virkestoffer: Serotonergt syndrom kan oppstå når selektive
+serotoninreopptakshemmere (SSRI) brukes samtidig med andre serotonerge virkestoffer (se pkt. 4.5).
+Symptomer på serotonergt syndrom kan være feber, stivhet, myokloni, autonom ustabilitet, eventuelt
+med raske svingninger i vitale tegn, endringer i mental status som omfatter forvirring, irritabilitet,
+ekstrem uro som utvikles til delirium og koma. UDet skal utvises forsiktighet og tett klinisk

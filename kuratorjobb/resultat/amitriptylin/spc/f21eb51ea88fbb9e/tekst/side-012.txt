@@ -1,0 +1,58 @@
+Hos ammende mødre blir amitriptylin og nortriptylin utskilt i små mengder i morsmelken. Forholdet
+mellom melkekonsentrasjon og plasmakonsentrasjon hos kvinner er omtrent 1:1. Anslått daglig
+spedbarnseksponering (amitriptylin + nortriptylin) er i gjennomsnitt 2 % av de tilsvarende maternale
+vektrelaterte dosene av amitriptylin (i mg/kg) (se pkt. 4.6).
+
+Biotransformasjon
+In vitro foregår metabolismen av amitriptylin hovedsakelig med demetylering (CYP2C19, CYP3A4)
+og hydroksylering (CYP2D6), etterfulgt av konjugering med glukuronsyre. Andre involverte
+isoenzymer er CYP1A2 og CYP2C9. Metabolismen er gjenstand for genetisk polymorfisme. Den
+viktigste aktive metabolitten er det sekundære aminet, nortriptylin.
+
+Nortriptylin er en mer potent hemmer av noradrenalinopptak enn av serotoninopptak, mens
+amitriptylin hemmer opptaket av noradrenalin og serotonin like godt. Andre metabolitter, som cis- og
+trans-10-hydroksyamitriptylin og cis- og trans-10-hydroksynortriptylin har samme profil som
+nortriptylin, men er betydelig svakere. Demetylnortriptylin og amitriptylin-N-oksid er bare til stede i
+plasma i små mengder. Det sistnevnte er nesten inaktivt. Alle metabolittene er mindre antikolinerge
+enn amitriptylin og nortriptylin. I plasma dominerer mengden av totalt 10 hydroksynortriptylin, men
+de fleste av metabolittene er konjugerte.
+
+Eliminasjon
+Halveringstiden for eliminasjon av (t½ β) amitriptylin etter peroral administrering er omtrent 25 timer
+(24,65 ± 6,31 timer, intervall 16,49–40,36 timer). Gjennomsnittlig systemisk clearance (Cls) er 39,24 ±
+10,18 l/t, intervall 24,53–53,73 l/t.
+
+Utskillelsen foregår hovedsakelig i urinen. Renal eliminasjon av uendret amitriptylin er ubetydelig
+(omtrent 2 %).
+
+Steady state plasmanivået av amitriptylin og nortriptylin nås innen en uke for de fleste pasienter, og
+plasmanivået ved steady state omfatter omtrent like deler av amitriptylin og nortriptylin døgnet rundt
+etter behandling med tabletter 3 ganger om dagen.
+
+
+Eldre
+Lengre halveringstider og redusert oral (Clo) clearanceverdier på grunn av at en redusert metabolisme
+er påvist hos eldre pasienter.
+
+Nedsatt leverfunksjon
+Nedsatt leverfunksjon kan redusere utskillelse via lever, noe som resulterer i høyere plasmanivåer og
+forsiktighet bør utvises ved behandling av disse pasientene (se pkt. 4.2).
+
+Nedsatt nyrefunksjon
+Nedsatt nyrefunksjon har ingen innvirkning på kinetikken.
+
+Polymorfisme
+Metabolismen er gjenstand for genetisk polymorfisme (CYP2D6 og CYP2C19) (se pkt. 4.2).
+
+Farmakokinetiske/farmakodynamiske forhold
+Plasmakonsentrasjoner av amitriptylin og nortriptylin varierer mye mellom personer og ingen direkte
+korrelasjon med terapeutisk respons er etablert.
+Den terapeutiske plasmakonsentrasjonen ved depresjon er rundt 80 – 200 ng/ml (≈ 280 – 700 nmol/l)
+(for amitriptylin + nortriptyline). Nivåer over 300–400 ng/ml er assosiert med økt risiko for
+forstyrrelser i hjertets ledningsevne i form av forlenget QRS-kompleks eller AV-blokk.
+
+5.3   Prekliniske sikkerhetsdata
+
+
+
+                                                  12

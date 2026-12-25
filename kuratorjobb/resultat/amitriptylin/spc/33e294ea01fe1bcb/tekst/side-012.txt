@@ -1,0 +1,54 @@
+Effekt og sikkerhet av amitriptylin er vist for behandling av nattlig enurese hos barn i alderen 6 år og
+oppover (se pkt. 4.1).
+
+De anbefalte dosene er beskrevet i pkt. 4.2. For behandling av depresjon har det vært brukt doser på
+opptil 200 mg daglig og av og til opptil 300 mg daglig hos alvorlig deprimerte pasienter kun på
+sykehus.
+
+Den antidepressive og smertestillende effekten inntreffer vanligvis etter 2–4 uker. Den sedative
+effekten er ikke forsinket.
+
+5.2   Farmakokinetiske egenskaper
+
+Absorpsjon
+Amitriptylin Abcur 10 mg og 25 mg filmdrasjerte tabletter
+Peroral administrering av tabletter resulterer i maksimale serumnivåer etter ca. 4 timer (tmaks
+=3,89±1,87 timer, i området 1,93-7,98 timer). Etter peroral administrering av 50 mg, er
+gjennomsnittlig Cmaks =30,95±9,61 ng/ml, i området 10,85-45,70 ng/ml (111,57±34,64 nmol/liter, i
+området 39,06-164,52 nmol/liter). Gjennomsnittlig absolutt biotilgjengelighet ved peroralt bruk er 53
+% (Fabs =0,527±0,123, i området 0,219–0,756).
+
+Amitriptylin Abcur 50 mg filmdrasjerte tabletter
+Etter peroral administrering absorberes amitriptylin langsomt, men fullstendig. Fordi
+gastrointestinaltraktpassasjen ofte er forsinket, oppnås maksimale plasmakonsentrasjoner etter 1-5 (–8)
+timer. Systemisk biotilgjengelighet er ca. 50 % av den intravenøse injeksjonen.
+
+Distribusjon
+Tilsynelatende distribusjonsvolum (Vd)β beregnet etter intravenøs administrering er
+1221 liter ± 280 liter, i området 769-1702 liter (16±3 liter/kg).
+Plasmaproteinbindingsgraden er ca. 95 %.
+Amitriptylin og hovedmetabolitten nortriptylin passerer placentabarrieren.
+
+Hos ammende mødre blir amitriptylin og nortriptylin utskilt i små mengder i morsmelken. Forholdet
+melkekonsentrasjon/plasmakonsentrasjon hos kvinner er ca. 1:1. Beregnet daglig
+spedbarnseksponering (amitriptylin + nortriptylin) er i gjennomsnitt 2 % av de tilsvarende maternale
+vektrelaterte dosene av amitriptylin (i mg/kg) (se pkt. 4.6).
+
+Biotransformasjon
+In vitro foregår metabolismen av amitriptylin hovedsakelig via demetylering (CYP2C19, CYP3A4) og
+hydroksylering (CYP2D6), etterfulgt av konjugering med glukuronsyre. Andre involverte isozymer er
+CYP1A2 og CYP2C9. Metabolismen er knyttet til genetisk polymorfisme. Den viktigste aktive
+metabolitten er det sekundære aminet, nortriptylin.
+
+Nortriptylin er en mer potent hemmer av noradrenalinopptak enn av serotoninopptak, mens
+amitriptylin hemmer opptaket av noradrenalin og serotonin like godt. Andre metabolitter, som cis- og
+trans-10-hydroksyamitriptylin og cis- og trans-10-hydroksynortriptylin har samme profil som
+nortriptylin, men er betydelig svakere. Demetylnortriptylin og amitriptylin-N-oksid finnes kun i
+plasma i små mengder. Det sistnevnte er nesten inaktivt. Alle metabolittene er mindre antikolinerge
+enn amitriptylin og nortriptylin. I plasma dominerer mengden av totalt 10-hydroksynortriptylin, men
+de fleste av metabolittene er konjugerte.
+
+Eliminasjon
+Halveringstiden for eliminasjon av (t½ β) amitriptylin etter peroral administrering er ca. 25 timer
+(24,65±6,31 timer, i området 16,49-40,36 timer). Gjennomsnittlig systemisk clearance (Cls) er
+39,24±10,18 liter/time, i området 24,53-53,73 liter/time.

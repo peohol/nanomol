@@ -1,0 +1,53 @@
+Kombinasjoner som krever forholdsregler ved bruk
+CNS-depressiva: Amitriptylin kan øke de sedative effektene av alkohol, barbiturater og andre CNS-
+depressiva.
+
+Amitriptylin bør brukes med forsiktighet når det administreres sammen med buprenorfin, på grunn av
+økt risiko for serotonergt syndrom, en potensielt livstruende tilstand (se pkt. 4.4).
+
+Muligheten for at andre legemidler påvirker amitriptylin
+
+Trisykliske antidepressiva, inkludert amitriptylin, blir primært metabolisert av de hepatiske cytokrom
+P450-isozymene CYP2D6 og CYP2C19, som er polymorfe i populasjonen. Andre isozymer involvert i
+metabolismen av amitriptylin er CYP3A4, CYP1A2 og CYP2C9.
+
+CYP2D6-hemmere: CYP2D6-isozymet kan hemmes av en rekke legemidler, f.eks. nevroleptika,
+serotoninreopptakshemmere, betablokkere og antiarytmika. Eksempler på sterke CYP2D6-hemmere er
+bupropion, fluoksetin, paroksetin og kinidin. Disse legemidlene kan gi betydelige reduksjoner i TCA-
+metabolismen og markante økninger i plasmakonsentrasjonen. Vurder å overvåke TCA-plasmanivåene
+når en TCA skal gis samtidig med et annet legemiddel som er kjent for å være en sterk hemmer av
+CYP2D6. Dosejustering av amitriptylin kan bli nødvendig (se pkt. 4.2). Forsiktighet anbefales ved
+samtidig administrering av amitriptylin med duloksetin, en moderat CYP2D6-hemmer.
+
+Andre cytokrom P450-hemmere: Cimetidin, metylfenidat og kalsiumkanalblokkere (f.eks. diltiazem og
+verapamil) kan øke plasmanivået av trisykliske antidepressiva og medføre toksisitet. Det er sett at
+antimykotika som flukonazol (CYP2C9-hemmer) og terbinafin (CYP2D6-hemmer) har økt
+serumnivåene av amitriptylin og nortriptylin.
+
+CYP3A4- og CYP1A2-isozymer metaboliserer amitriptylin i mindre grad. Det er imidlertid vist at
+fluvoksamin (sterk CYP1A2-hemmer) øker plasmakonsentrasjonen av amitriptylin, og denne
+kombinasjonen bør unngås. Klinisk relevante interaksjoner kan forventes ved samtidig bruk av
+amitriptylin og sterke CYP3A4-hemmere som ketokonazol, itrakonazol og ritonavir.
+
+Trisykliske antidepressiva og nevroleptika hemmer hverandres metabolisme. Dette kan føre til en
+nedsatt krampeterskel og anfall. Dosejustering av disse legemidlene kan være nødvendig.
+
+Cytokrom P450-indusere: Perorale prevensjonsmidler, rifampicin, fenytoin, barbiturater,
+karbamazepin og prikkperikum (Hypericum perforatum) kan øke metabolismen av trisykliske
+antidepressiva og resultere i lavere plasmanivåer av trisykliske antidepressiva og redusert
+antidepressiv respons.
+
+I nærvær av etanol økte plasmakonsentrasjonen av fritt amitriptylin og konsentrasjonen av
+nortriptylin.
+
+Natriumvalproat og valpromid kan medføre forhøyet plasmakonsentrasjonen av amitriptylin.
+Klinisk overvåking er derfor anbefalt.
+
+4.6   Fertilitet, graviditet og amming
+
+Graviditet
+For amitriptylin er kun begrensede kliniske data tilgjengelig med hensyn til eksponering under
+graviditet.
+
+Dyrestudier har vist reproduksjonstoksisitet (se pkt. 5.3).
+Amitriptylin er ikke anbefalt under graviditet med mindre det er strengt nødvendig, og kun etter nøye

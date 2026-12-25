@@ -1,0 +1,55 @@
+ Lidelser i kjønnsorganer         Vanlige                          Erektil dysfunksjon.
+ og brystsykdommer                Mindre vanlige                   Galaktoré.
+                                  Sjeldne                          Gynekomasti.
+ Generelle lidelser og reaksjoner Vanlige                          Fatigue, tørste.
+ på administrasjonsstedet         Sjeldne                          Pyreksi.
+ Undersøkelser                    Svært vanlige                    Vektøkning.
+                                  Vanlige                          Unormalt EKG, EKG med QT-
+                                                                   forlengelse, EKG med forlenget
+                                                                   QRS-kompleks, hyponatremi.
+                                   Mindre vanlige                  Økt intraokulært trykk.
+                                   Sjeldne                         Vektreduksjon.
+                                                                   Unormale leverfunksjonstester,
+                                                                   økt alkalisk fosfatase i blodet,
+                                                                   økte transaminaser.
+
+*Kasus rapportert om selvmordstanker eller -atferd under behandling med, eller umiddelbart etter
+avsluttet behandling med, amitriptylin (se pkt. 4.4).
+
+Epidemiologiske studier, hovedsakelig gjennomført hos pasienter på 50 år og eldre, viser en økt risiko
+for beinbrudd hos pasienter som får SSRIer og TCAer. Mekanismen som fører til denne risikoen er
+ukjent.
+
+Melding av mistenkte bivirkninger
+Melding av mistenkte bivirkninger etter godkjenning av legemidlet er viktig. Det gjør det mulig å
+overvåke forholdet mellom nytte og risiko for legemidlet kontinuerlig. Helsepersonell oppfordres til å
+melde enhver mistenkt bivirkning. Dette gjøres via meldeskjema som finnes på nettsiden til
+Direktoratet for medisinske produkter: www.dmp.no/meldeskjema.
+
+4.9   Overdosering
+
+Symptomer
+
+Antikolinerge symptomer: Mydriasis, takykardi, urinretensjon, tørre slimhinner, nedsatt tarmmotilitet.
+Kramper. Feber. Plutselig forekomst av CNS-depresjon. Nedsatt bevissthet som utvikler seg til koma.
+Respirasjonsdepresjon.
+
+Hjertesymptomer: Arytmier (ventrikkeltakykardiarytmier, torsades de pointes, ventrikkelflimmer).
+EKG viser karakteristisk forlenget PR-intervall, utvidelse av QRS-kompleks, QT-forlengelse, T-
+bølgeutflating eller inversjon, ST-segmentdepresjon og varierende grad av hjerteblokk som utvikles til
+hjertestans. Utvidelse av QRS-komplekset korrelerer vanligvis godt med graden av toksisitet ved akutt
+overdosering. Hjertesvikt, hypotensjon, kardiogent sjokk. Metabolsk acidose, hypokalemi,
+hyponatremi. Overvåkning etter markedsføring og litteratur har rapportert om tilfeller av Brugadas
+syndrom og Brugada EKG-mønstre (BEP) ved amitriptylinoverdose.
+
+Inntak av ≥750 mg hos en voksen person kan føre til alvorlig toksisitet. Effektene av
+overdosering vil forsterkes ved samtidig inntak av alkohol og andre psykotropika. Det er
+betydelig individuell variasjon med hensyn til respons på overdosering. Overdosering av amitriptylin
+hos barn kan få alvorlige konsekvenser. Barn er spesielt utsatt for koma, kardiotoksisitet,
+hypoventilasjon, anfall, hyponatremi, letargi, sinustakykardi, døsighet, kvalme, oppkast og
+hyperglykemi.
+
+Under oppvåkning ses muligens forvirring igjen, agitasjon, hallusinasjoner og ataksi.
+
+Behandling
+1.   Sykehusinnleggelse (intensivavdeling) hvis nødvendig. Behandlingen er symptomatisk og

@@ -1,0 +1,57 @@
+Farmakodynamiske effekter
+Anafranil påvirker hele det depressive syndrom, men spesielt typiske trekk som psykomotorisk
+retardasjon, nedstemthet og angst. Klinisk respons ses vanligvis etter 2-3 ukers behandling. Anafranil
+utøver også spesifikk effekt på obsessiv-kompulsiv sykdom distinkt fra antidepressiv effekt. Ved
+kronisk smerte med eller uten somatisk årsak, virker Anafranil antagelig ved å lette serotonerg og
+noradrenerg neurotransmisjon.
+
+5.2     Farmakokinetiske egenskaper
+
+Absorpsjon
+Klomipramin absorberes fullstendig fra mage-tarmkanalen etter oral administrering. Systemisk
+biotilgjengelighet av uendret klomipramin reduseres med ca. 50 % pga. first-pass metabolisme til den
+aktive metabolitten N-desmetylklomipramin. Etter administrering av en enkeltdose 25 mg tablett var
+gjennomsnittlig maksimum plasmakonsentrasjon (Cmax) for klomipramin 63,37 ± 12,71 ng/ml (Tmax
+4,83 ± 0,39 t). 25 mg x 3 gir plasmakonsentrasjoner i området 20-175 ng/ml. ”Steady-state”
+plasmakonsentrasjonen til den aktive metabolitten N-desmetylklomipramin følger samme mønster,
+men ligger 40-85 % høyere enn konsentrasjonen av klomipramin.
+
+Distribusjon
+Proteinbinding ca. 98 %. Distribusjonsvolum er 12-17 l/kg kroppsvekt. Konsentrasjonen i
+cerebrospinalvæsken tilsvarer ca.
+2 % av plasmakonsentrasjonen. Klomipramin krysser placenta, og konsentrasjonen i morsmelk
+tilsvarerer konsentrasjonen i.
+
+Biotransformasjon
+Klomipramin metaboliseres hovedsakelig ved demetylering til den aktive metabolitten N-
+desmetylklomipramin. N-desmetylklomipramin kan dannes via flere P450 isoenzymer, primært
+CYP3A4, CYP2C19 og CYP1A2. Klomipramin og N-desmetylklomipramin hydroksyleres til 8-
+hydroksyklomipramin og 8-hydroksy- N-desmetylklomipramin. Klomipramin hydroksyleres også ved
+C2, og N-desmetylklomipramin kan videre demetyleres til didesmetylklomipramin. 2- og 8-
+hydroksymetabolittene utskilles primært som glukuronider i urinen. Eliminasjonen av de aktive
+komponentene klomipramin og N-desmetylklomipramin ved dannelse av 2- og 8-
+hydroksymetabolitter katalyseres av CYP2D6.
+
+Eliminasjon
+Plasmahalveringstid for klomipramin er ca. 21 timer (12-36 timer), og for desmetylklomipramin ca. 36
+timer. Ca. 2/3 av en enkeltdose utskilles i form av vannløselige konjungater i urin og ca. 1/3 i fæces.
+Mengden uomdannet klomipramin og desmetylklomipramin utskilt i urin er ca. 2 % og 0,5 % av
+administrert dose.
+
+Effekt av mat
+Mat har ingen signifikant påvirkning på farmakokinetikken til klomipramin. En liten forsinkelse i
+absorpsjonen kan bli observert når Anafranil gis samtidig med mat.
+
+Linearitet/ikke-linearitet
+Legemidlet følger doseproporsjonal farmakokinetikk over et doseintervall fra 25 til 150 mg.
+
+Effekt av alder
+Eldre pasienter eliminerer klomipramin langsomre enn yngre voksne pasienter. Det er videre
+rapportert terapeutiske ”steady state” plasmakonsentrasjoner ved bruk av lavere doser. Klomipramin
+bør brukes med forsiktighet hos eldre pasienter.
+
+Etnisk tilhørighet
+Rase og etnisk tilhørighets påvirkningen på farmakokinetikken til klomipramin er ikke undersøkt i
+utstrakt grad. Metabolismen til klomipramin og dens aktive metabolitt er regulert av genetiske faktorer
+som fører tilbåde langsom (”poor”) og rask (”extensive”) metabolisme av legemidlet og dets
+                                                  12

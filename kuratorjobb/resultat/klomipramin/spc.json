@@ -1,0 +1,271 @@
+{
+  "stoff": "klomipramin",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-24T04:15:55.724974+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 4,
+    "hentet": 2,
+    "dokumenter": 1,
+    "mangler": [
+      {
+        "merkevare_id": "ID_514BFE14-FC65-42A2-A372-051F28ABB096",
+        "varenavn": "Anafranil",
+        "navn_form_styrke": "Anafranil tab 10 mg",
+        "produsent": "Pharmaand",
+        "atc": "N06AA04",
+        "legemiddelform": "Tablett, drasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_57FFC334-2210-4D34-B3AD-BC923829CBD6",
+        "varenavn": "Anafranil",
+        "navn_form_styrke": "Anafranil tab 25 mg",
+        "produsent": "Pharmaand",
+        "atc": "N06AA04",
+        "legemiddelform": "Tablett, drasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 2 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 2,
+        "ikke_dmp": 0,
+        "uten_omtale": 2
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "2 av 4 preparater i FEST mangler en hentet preparatomtale fra DMP: 2 uten preparatomtale i FEST (f.eks. sentralt godkjente, med omtalen hos EMA). SPC-behovet er ikke dekket; se «dekning.mangler».",
+      "antall": {
+        "preparater": 4,
+        "hentet": 2,
+        "mangler": 2,
+        "dokumenter": 1
+      }
+    }
+  ],
+  "adresser": [
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-05467.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-05467.pdf",
+      "hentet_kl": "2026-12-25T04:12:52.629Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "335972",
+        "content-md5": "2J1HDF5a//dGniTNKKt/xw==",
+        "last-modified": "Thu, 08 Oct 2026 06:49:22 GMT",
+        "etag": "0x8DF250849108F08",
+        "date": "Fri, 25 Dec 2026 04:12:53 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_4C1EE6D8-3915-497D-BEC7-F19BCE9F75AE",
+          "varenavn": "Anafranil",
+          "navn_form_styrke": "Anafranil tab 25 mg",
+          "produsent": "pharmaand GmbH",
+          "atc": "N06AA04",
+          "legemiddelform": "Tablett, drasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-05467.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (335972 byte).",
+          "antall": {
+            "bytes": 335972
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "13399bacfb980808edd269c62ef9aba7f3fc4bd5f15eac61453f27b16bf32ba1"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-05757.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-05757.pdf",
+      "hentet_kl": "2026-12-25T04:12:58.079Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "335972",
+        "content-md5": "2J1HDF5a//dGniTNKKt/xw==",
+        "last-modified": "Thu, 08 Oct 2026 06:49:23 GMT",
+        "etag": "0x8DF2508496A13B0",
+        "date": "Fri, 25 Dec 2026 04:12:58 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_F1C43253-9C8C-4CA5-AE12-510F443C069B",
+          "varenavn": "Anafranil",
+          "navn_form_styrke": "Anafranil tab 10 mg",
+          "produsent": "pharmaand GmbH",
+          "atc": "N06AA04",
+          "legemiddelform": "Tablett, drasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-05757.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (335972 byte).",
+          "antall": {
+            "bytes": 335972
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "13399bacfb980808edd269c62ef9aba7f3fc4bd5f15eac61453f27b16bf32ba1"
+    }
+  ],
+  "dokumenter": [
+    {
+      "sha256": "13399bacfb980808edd269c62ef9aba7f3fc4bd5f15eac61453f27b16bf32ba1",
+      "bytes": 335972,
+      "mappe": "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808",
+      "pdf": {
+        "sider": 14,
+        "pdfversjon": "1.7",
+        "kryptert": false,
+        "tittel": "Anafranil",
+        "laget": "Fri Mar 27 12:43:12 2026 UTC",
+        "endret": "Fri Mar 27 12:43:12 2026 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/original.pdf",
+        "tekst": "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/tekst/side-001.txt",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/tekst/side-002.txt",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/tekst/side-003.txt",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/tekst/side-004.txt",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/tekst/side-005.txt",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/tekst/side-006.txt",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/tekst/side-007.txt",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/tekst/side-008.txt",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/tekst/side-009.txt",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/tekst/side-010.txt",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/tekst/side-011.txt",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/tekst/side-012.txt",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/tekst/side-013.txt",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/tekst/side-014.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/sider/side-001.png",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/sider/side-002.png",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/sider/side-003.png",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/sider/side-004.png",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/sider/side-005.png",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/sider/side-006.png",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/sider/side-007.png",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/sider/side-008.png",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/sider/side-009.png",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/sider/side-010.png",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/sider/side-011.png",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/sider/side-012.png",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/sider/side-013.png",
+          "kuratorjobb/resultat/klomipramin/spc/13399bacfb980808/sider/side-014.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 8,
+        "til": 11
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (14 sider).",
+          "antall": {
+            "sider": 14
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 31812
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 8."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 14
+          }
+        }
+      ]
+    }
+  ],
+  "utelatt": []
+}

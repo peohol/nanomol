@@ -1,0 +1,52 @@
+Melding av mistenkte bivirkninger
+Melding av mistenkte bivirkninger etter godkjenning av legemidlet er viktig. Det gjør det mulig å
+overvåke forholdet mellom nytte og risiko for legemidlet kontinuerlig. Helsepersonell oppfordres til å
+melde enhver mistenkt bivirkning. Dette gjøres via meldeskjema som finnes på nettsiden til Statens
+legemiddelverk: www.legemiddelverket.no/meldeskjema.
+
+4.9   Overdosering
+
+Nåværende erfaring med overdosering av Remeron alene indikerer at symptomene vanligvis er milde.
+Dempet aktivitet av sentralnervesystemet med desorientering og forlenget sedasjon har vært rapportert
+sammen med takykardi og mild hyper- eller hypotensjon. Imidlertid er det en mulighet for mer
+alvorlige utfall (inkludert fatale tilfeller) ved doser som er mye høyere enn den terapeutiske dosen,
+spesielt ved blandede overdoser. I disse tilfellene har også QT-forlengelse og torsades de pointes blitt
+rapportert.
+Tilfeller av overdose bør få nødvendig symptomatisk og støttende behandling for vitale funksjoner.
+EKG-monitorering skal også foretas. Aktivt kull eller mageskylling bør også overveies.
+
+Pediatrisk populasjon
+De hensiktsmessige tiltakene som er beskrevet for voksne skal også settes i gang ved en overdose hos
+barn.
+
+
+5.    FARMAKOLOGISKE EGENSKAPER
+
+5.1   Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Andre antidepressiva, ATC-kode: N06A X11
+
+Virkningsmekanisme/farmakodynamiske effekter
+Mirtazapin er en sentralt aktiv presynaptisk 2-antagonist, som øker sentral noradrenerg og serotonerg
+neurotransmisjon. Den økte serotonerge neurotransmisjonen er spesifikt mediert via 5-HT1-reseptorer
+ettersom 5-HT2- og 5-HT3-reseptorene blokkeres av mirtazapin. Begge enantiomerene av mirtazapin
+antas å bidra til den antidepressive effekten, S(+)-enantiomeren ved å blokkere 2 og 5-HT2-reseptorer
+og R(-)-enantiomeren ved å blokkere 5-HT3-reseptorer.
+
+Klinisk effekt og sikkerhet
+Den histamin H1-antagonistiske effekten til mirtazapin assosieres med preparatets sederende
+egenskaper. Det har praktisk talt ingen antikolinerg aktivitet og, ved terapeutiske doser, har det kun
+begrenset effekt på det kardiovaskulære systemet (f.eks. ortostatisk hypotensjon).
+
+I en randomisert, placebo- og moksifloksacinkontrollert klinisk studie som omfattet 54 friske frivillige
+ble effekten av Remeron (mirtazapin) på QTc-intervall studert ved bruk av en vanlig dose på 45 mg og
+en supraterapeutisk dose på 75 mg. Lineær modellering av e-maks antydet at forlengelse av QTc-
+intervaller forble under terskelen for klinisk betydningsfull forlengelse (se pkt. 4.4).
+
+Pediatrisk populasjon
+To randomiserte, dobbeltblinde, plasebokontrollerte studier på barn i alderen 7-18 år med depresjon
+(MDD) (n=259), som brukte en fleksibel dosering de første 4 ukene (15-45 mg mirtazapin) og deretter
+en fast dose (15, 30, 45 mg mirtazapin) i 4 uker, kunne ikke vise signifikante forskjeller mellom
+mirtazapin og placebo på det primære og alle sekundære endepunkter. Signifikant vektøkning (≥ 7 %)
+ble sett hos 48,8 % av de Remeronbehandlede pasientene sammenlignet med 5,7 % i placeboarmen.
+Urtikaria (11,8 % vs. 6,8 %) og hypertriglyseridemi (2,9 % vs. 0 %) ble også sett ofte.

@@ -1,0 +1,56 @@
+Interaksjoner som kan redusere effekten av Anafranil
+
+Rifampicin og antiepileptika
+CYP3A- og CYP2C-indusere, som rifampicin og antikonvulsiva (f.eks. barbiturater, karbamazepin,
+fenobarbital og fenytoin), kan redusere konsentrasjonen av klomipramin fordi samtidig administrering
+av legemidler som er kjente indusere av cytokrom P450-enzymer, særlig CYP3A4, CYP2C19 og/eller
+CYP1A2 kan akselerere metaboliseringen og redusere effekten av Anafranil.
+
+Sigarettrøyking
+Kjente indusere av CYP1A2 (f.eks. nikotin/komponenter i sigarettrøyk) reduserer
+plasmakonsentrasjonen av trisykliske legemidler. Hos sigarettrøykere ble plasmakonsentrasjonen ved
+”steady state” halvert sammenlignet med ikke-røykere (ingen endring i N-desmetylklomipramin).
+
+Kolestyramin og kolestipol
+Samtidig bruk av ionebyttende resiner som kolestyramin eller kolestipol kan redusere plasmanivået av
+klomipramin. Klomipramin skal gis minst 2 timer før eller 4-6 timer etter administrering av resiner.
+
+Johannesurt
+Samtidig bruk av johannesurt kan redusere plasmakonsentrasjonen av klomipramin,
+
+Interaksjoner som kan påvirke andre legemidler
+
+Antikolinerge stoffer
+Trisykliske antidepressiva kan potensere effekten av antikolinerge stoffer (f.eks. fenolthiazin,
+antiparkinsonmidler, antihistaminer, atropin og biperiden) på øyet, sentralnervesystemet, mage-tarm
+og blære.
+
+Antiadrenergika
+Anafranil kan redusere effekten av guanetidin, betamidin, reserpin, klonidin og alfa-metyldopa.
+Samtidig behandling av hypertensjon bør gis i form av andre antihypertensiva, f.eks. vasodilatorer
+eller betablokkere.
+
+CNS-hemmere
+Trisykliske antidepressiva kan potensere effekten av alkohol og andre CNS-depressive stoffer (f.eks.
+barbiturater, benzodiazepiner og generelle anestetika).
+
+Sympatomimetika
+Anafranil kan potensere kardiovaskulære effekter av adrenalin, noradrenalin, isoprenalin, efedrin og
+fenylefrin (f.eks. lokalanestetika).
+
+Antikoagulanter
+Noen trisykliske antidepressiva kan forsterke den antikoagulerende virkningen av kumariner, som
+warfarin, ved å hemme deres omdanning (CYP2C9). Det er ikke vist at klomipramin hemmer
+metaboliseringen av antikoagulantia som warfarin, men nøye monitorering av protrombin i plasma
+anbefales ved samtidig bruk med legemidler i denne gruppen.
+
+Klomipramin er også en in vitro (Kj = 2.2 mikroM) og in vivo hemmer av
+CYP2D6 aktivitet (sparteinoksidering) og kan derfor øke konsentrasjonen av samtidig administrerte
+legemidler som hovedsakelig omdannes via CYP2D6 hos raske omsettere.
+
+4.6     Fertilitet, graviditet og amming
+
+Graviditet
+Det foreligger begrenset mengde data fra bruk av Anafranil hos gravide kvinner. Enkeltrapporter har
+vist en mulig sammenheng mellom bruk av trisykliske antidepressiva og forstyrrelser i
+                                                  7

@@ -1,0 +1,1629 @@
+{
+  "stoff": "mirtazapin",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-24T04:15:55.724974+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 19,
+    "hentet": 16,
+    "dokumenter": 8,
+    "mangler": [
+      {
+        "merkevare_id": "ID_41762CA0-2038-41DD-A36C-EFBDBE0A94E9",
+        "varenavn": "Mirtazapine rosemont",
+        "navn_form_styrke": "Mirtazapine rosemont mikst oppl 15 mg/ml",
+        "produsent": "Rosemont Pharmaceuticals",
+        "atc": "N06AX11",
+        "legemiddelform": "Mikstur, oppløsning",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_6AF894A1-1003-408E-9531-1CE2DAC29E1D",
+        "varenavn": "Mirtazapin orion",
+        "navn_form_styrke": "Mirtazapin orion tab 15 mg",
+        "produsent": "Orion",
+        "atc": "N06AX11",
+        "legemiddelform": "Tablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      },
+      {
+        "merkevare_id": "ID_7F1B7493-DF46-4B99-9EE3-AD8185213C9A",
+        "varenavn": "Mirtazapine aurobindo",
+        "navn_form_styrke": "Mirtazapine aurobindo smeltetab 30 mg",
+        "produsent": "Milpharm",
+        "atc": "N06AX11",
+        "legemiddelform": "Smeltetablett",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 15 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 15,
+        "ikke_dmp": 0,
+        "uten_omtale": 3
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "3 av 19 preparater i FEST mangler en hentet preparatomtale fra DMP: 3 uten preparatomtale i FEST (f.eks. sentralt godkjente, med omtalen hos EMA). SPC-behovet er ikke dekket; se «dekning.mangler».",
+      "antall": {
+        "preparater": 19,
+        "hentet": 16,
+        "mangler": 3,
+        "dokumenter": 8
+      }
+    }
+  ],
+  "adresser": [
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5291.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5291.pdf",
+      "hentet_kl": "2026-12-25T04:13:22.626Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "333170",
+        "content-md5": "eIJrpGQgh5pcrzb+6aVOPQ==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:58 GMT",
+        "etag": "0x8DE537941152E81",
+        "date": "Fri, 25 Dec 2026 04:13:23 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_037F7C1A-8FAF-4C53-B926-8CA546711A69",
+          "varenavn": "Mirtazapin Bluefish",
+          "navn_form_styrke": "Mirtazapin Bluefish smeltetab 45 mg",
+          "produsent": "Bluefish Pharmaceuticals AB",
+          "atc": "N06AX11",
+          "legemiddelform": "Smeltetablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5291.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (333170 byte).",
+          "antall": {
+            "bytes": 333170
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "59631a4c1ac46a2b19309bcb023e27bf1d2ccb191344246ba2cbd8f7eb83d6e2"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5290.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5290.pdf",
+      "hentet_kl": "2026-12-25T04:13:27.261Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "333170",
+        "content-md5": "eIJrpGQgh5pcrzb+6aVOPQ==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:58 GMT",
+        "etag": "0x8DE5379416899A9",
+        "date": "Fri, 25 Dec 2026 04:13:27 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_0B3FB505-1F66-439D-9B2E-EBB907A06ABA",
+          "varenavn": "Mirtazapin Bluefish",
+          "navn_form_styrke": "Mirtazapin Bluefish smeltetab 30 mg",
+          "produsent": "Bluefish Pharmaceuticals AB",
+          "atc": "N06AX11",
+          "legemiddelform": "Smeltetablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5290.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (333170 byte).",
+          "antall": {
+            "bytes": 333170
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "59631a4c1ac46a2b19309bcb023e27bf1d2ccb191344246ba2cbd8f7eb83d6e2"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/13-9619.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/13-9619.pdf",
+      "hentet_kl": "2026-12-25T04:13:27.524Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "300422",
+        "content-md5": "d590FhaCJ/jgZ3yQZlnW+g==",
+        "last-modified": "Mon, 09 Nov 2026 11:12:56 GMT",
+        "etag": "0x8DF3E526840D53A",
+        "date": "Fri, 25 Dec 2026 04:13:27 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_2B2C6089-E54F-48D5-89DD-B4EC70FA37D4",
+          "varenavn": "Mirtazapin Orion",
+          "navn_form_styrke": "Mirtazapin Orion tab 30 mg",
+          "produsent": "Orion Corporation - Espoo",
+          "atc": "N06AX11",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/13-9619.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (300422 byte).",
+          "antall": {
+            "bytes": 300422
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "6be146510064b1bc0d4e6432245f580f0c1512e1c71ce6d5de948fdddae71513"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/06-4177.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/06-4177.pdf",
+      "hentet_kl": "2026-12-25T04:13:31.339Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "210582",
+        "content-md5": "UEFWKS0EUkBC+uAqc8Uahw==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:55 GMT",
+        "etag": "0x8DE53793F5E9635",
+        "date": "Fri, 25 Dec 2026 04:13:31 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_33BAB838-DF54-4A36-AB1D-685DA23DB5CD",
+          "varenavn": "Mirtazapin Orion",
+          "navn_form_styrke": "Mirtazapin Orion smeltetab 45 mg",
+          "produsent": "Orion Corporation Orion Pharma",
+          "atc": "N06AX11",
+          "legemiddelform": "Smeltetablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/06-4177.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (210582 byte).",
+          "antall": {
+            "bytes": 210582
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "9798162b811201cbb6313bb536d2af55ddcab4511e5f9483823545a8c5078e9f"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/06-4176.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/06-4176.pdf",
+      "hentet_kl": "2026-12-25T04:13:34.545Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "210582",
+        "content-md5": "UEFWKS0EUkBC+uAqc8Uahw==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:54 GMT",
+        "etag": "0x8DE53793EF02CE7",
+        "date": "Fri, 25 Dec 2026 04:13:34 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_523FD26A-3C5B-483F-82AA-49C7FDB37DF8",
+          "varenavn": "Mirtazapin Orion",
+          "navn_form_styrke": "Mirtazapin Orion smeltetab 30 mg",
+          "produsent": "Orion Corporation Orion Pharma",
+          "atc": "N06AX11",
+          "legemiddelform": "Smeltetablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/06-4176.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (210582 byte).",
+          "antall": {
+            "bytes": 210582
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "9798162b811201cbb6313bb536d2af55ddcab4511e5f9483823545a8c5078e9f"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/2001-00816.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/2001-00816.pdf",
+      "hentet_kl": "2026-12-25T04:13:34.677Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "326431",
+        "content-md5": "f59gEI0uHttVpBcjEhDskQ==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:58 GMT",
+        "etag": "0x8DE537941590B8A",
+        "date": "Fri, 25 Dec 2026 04:13:35 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_7878CC41-BD6D-47AE-B8C2-092B41CA444F",
+          "varenavn": "Remeron-S",
+          "navn_form_styrke": "Remeron-S smeltetab 30 mg",
+          "produsent": "N.V. Organon - Kloosterstraat",
+          "atc": "N06AX11",
+          "legemiddelform": "Smeltetablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/2001-00816.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (326431 byte).",
+          "antall": {
+            "bytes": 326431
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "7019583106b5b69137f5b0e0c5f78931eb893ebce21c54dffad6f440b27882ec"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/13-9618.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/13-9618.pdf",
+      "hentet_kl": "2026-12-25T04:13:38.240Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "300422",
+        "content-md5": "d590FhaCJ/jgZ3yQZlnW+g==",
+        "last-modified": "Mon, 09 Nov 2026 11:12:53 GMT",
+        "etag": "0x8DF3E52667CAEE0",
+        "date": "Fri, 25 Dec 2026 04:13:38 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_817F814F-6EA4-47DE-803B-F69DDC2D7A04",
+          "varenavn": "Mirtazapin Orion",
+          "navn_form_styrke": "Mirtazapin Orion tab 15 mg",
+          "produsent": "Orion Corporation - Espoo",
+          "atc": "N06AX11",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/13-9618.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (300422 byte).",
+          "antall": {
+            "bytes": 300422
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "6be146510064b1bc0d4e6432245f580f0c1512e1c71ce6d5de948fdddae71513"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/1997-03657.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/1997-03657.pdf",
+      "hentet_kl": "2026-12-25T04:13:38.383Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "324266",
+        "content-md5": "QpZNq0evYefcfqIF5mCeTA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:46 GMT",
+        "etag": "0x8DE53793A33A237",
+        "date": "Fri, 25 Dec 2026 04:13:38 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_87F35DFC-189C-4024-AA8D-6864D83360DF",
+          "varenavn": "Remeron",
+          "navn_form_styrke": "Remeron tab 30 mg",
+          "produsent": "N.V. Organon - Kloosterstraat",
+          "atc": "N06AX11",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/1997-03657.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (324266 byte).",
+          "antall": {
+            "bytes": 324266
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "2bc89cecfe0b2a80a5633e770315971a2726f1bf4e5307d3bcd982c3584f0e54"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/2001-00817.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/2001-00817.pdf",
+      "hentet_kl": "2026-12-25T04:13:41.924Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "326456",
+        "content-md5": "q/F5hKbC6TslrlCj8MTA8Q==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:50 GMT",
+        "etag": "0x8DE53793C826CF6",
+        "date": "Fri, 25 Dec 2026 04:13:42 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_8C381CB9-2965-4C65-BA27-ADABACC1897F",
+          "varenavn": "Remeron-S",
+          "navn_form_styrke": "Remeron-S smeltetab 45 mg",
+          "produsent": "2care4 ApS",
+          "atc": "N06AX11",
+          "legemiddelform": "Smeltetablett"
+        },
+        {
+          "merkevare_id": "ID_B3E11873-8B52-4BFA-9357-249B7C1E4347",
+          "varenavn": "Remeron-S",
+          "navn_form_styrke": "Remeron-S smeltetab 45 mg",
+          "produsent": "N.V. Organon - Kloosterstraat",
+          "atc": "N06AX11",
+          "legemiddelform": "Smeltetablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/2001-00817.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (326456 byte).",
+          "antall": {
+            "bytes": 326456
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "d0e1beb1f18ea90df1ff715c20b02e837dbbaab619ba6b937212c73742b3003f"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/06-4175.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/06-4175.pdf",
+      "hentet_kl": "2026-12-25T04:13:45.072Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "210582",
+        "content-md5": "UEFWKS0EUkBC+uAqc8Uahw==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:56 GMT",
+        "etag": "0x8DE5379404B1DED",
+        "date": "Fri, 25 Dec 2026 04:13:45 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_9372EEA5-B969-4CCE-B3EB-024D3F2BE9EF",
+          "varenavn": "Mirtazapin Orion",
+          "navn_form_styrke": "Mirtazapin Orion smeltetab 15 mg",
+          "produsent": "Orion Corporation Orion Pharma",
+          "atc": "N06AX11",
+          "legemiddelform": "Smeltetablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/06-4175.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (210582 byte).",
+          "antall": {
+            "bytes": 210582
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "9798162b811201cbb6313bb536d2af55ddcab4511e5f9483823545a8c5078e9f"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5289.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5289.pdf",
+      "hentet_kl": "2026-12-25T04:13:45.203Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "333170",
+        "content-md5": "eIJrpGQgh5pcrzb+6aVOPQ==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:52 GMT",
+        "etag": "0x8DE53793DD0407D",
+        "date": "Fri, 25 Dec 2026 04:13:45 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_A4496C5B-B23C-4696-B7ED-0E77A0517B0B",
+          "varenavn": "Mirtazapin Bluefish",
+          "navn_form_styrke": "Mirtazapin Bluefish smeltetab 15 mg",
+          "produsent": "Bluefish Pharmaceuticals AB",
+          "atc": "N06AX11",
+          "legemiddelform": "Smeltetablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/07-5289.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (333170 byte).",
+          "antall": {
+            "bytes": 333170
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "59631a4c1ac46a2b19309bcb023e27bf1d2ccb191344246ba2cbd8f7eb83d6e2"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/13-9620.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/13-9620.pdf",
+      "hentet_kl": "2026-12-25T04:13:45.721Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "300422",
+        "content-md5": "d590FhaCJ/jgZ3yQZlnW+g==",
+        "last-modified": "Mon, 09 Nov 2026 11:12:58 GMT",
+        "etag": "0x8DF3E52692035C5",
+        "date": "Fri, 25 Dec 2026 04:13:46 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_B8D768A7-BB2A-42F2-B556-82611D6F92F2",
+          "varenavn": "Mirtazapin Orion",
+          "navn_form_styrke": "Mirtazapin Orion tab 45 mg",
+          "produsent": "Orion Corporation - Espoo",
+          "atc": "N06AX11",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/13-9620.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (300422 byte).",
+          "antall": {
+            "bytes": 300422
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "6be146510064b1bc0d4e6432245f580f0c1512e1c71ce6d5de948fdddae71513"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/04-2594.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/04-2594.pdf",
+      "hentet_kl": "2026-12-25T04:13:46.206Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "419415",
+        "content-md5": "GhI02NWB0VnejYxlm361+w==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:45 GMT",
+        "etag": "0x8DE537939C11AE4",
+        "date": "Fri, 25 Dec 2026 04:13:46 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_E72EB4C9-2902-4F8F-B1AC-DAC1D0905C7E",
+          "varenavn": "Mirtazapin Hexal",
+          "navn_form_styrke": "Mirtazapin Hexal tab 45 mg",
+          "produsent": "Hexal A/S",
+          "atc": "N06AX11",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/04-2594.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (419415 byte).",
+          "antall": {
+            "bytes": 419415
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "ba1685641ba9cccd33c99d8aa583cdd2b3c003f9d861bd73e50e2660b8136b71"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/04-2593.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/04-2593.pdf",
+      "hentet_kl": "2026-12-25T04:13:50.004Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "419415",
+        "content-md5": "GhI02NWB0VnejYxlm361+w==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:56 GMT",
+        "etag": "0x8DE537940228D2B",
+        "date": "Fri, 25 Dec 2026 04:13:50 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_F791E442-AB5C-44EA-8E56-E6C5666D7420",
+          "varenavn": "Mirtazapin Hexal",
+          "navn_form_styrke": "Mirtazapin Hexal tab 30 mg",
+          "produsent": "Hexal A/S",
+          "atc": "N06AX11",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/04-2593.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (419415 byte).",
+          "antall": {
+            "bytes": 419415
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "ba1685641ba9cccd33c99d8aa583cdd2b3c003f9d861bd73e50e2660b8136b71"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/2001-00815.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/2001-00815.pdf",
+      "hentet_kl": "2026-12-25T04:13:50.141Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "326496",
+        "content-md5": "NhIpgconeFoubsFB3tbprg==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:54 GMT",
+        "etag": "0x8DE53793F167404",
+        "date": "Fri, 25 Dec 2026 04:13:50 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_F9D0069B-8D64-43A5-AD1F-F12E3134BBB5",
+          "varenavn": "Remeron-S",
+          "navn_form_styrke": "Remeron-S smeltetab 15 mg",
+          "produsent": "N.V. Organon - Kloosterstraat",
+          "atc": "N06AX11",
+          "legemiddelform": "Smeltetablett"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/2001-00815.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (326496 byte).",
+          "antall": {
+            "bytes": 326496
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "f03cd22e6386201cf918882f6d3576c80f91e60a81227d14b2bf1a97050f686c"
+    }
+  ],
+  "dokumenter": [
+    {
+      "sha256": "59631a4c1ac46a2b19309bcb023e27bf1d2ccb191344246ba2cbd8f7eb83d6e2",
+      "bytes": 333170,
+      "mappe": "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b",
+      "pdf": {
+        "sider": 13,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": "SUMMARY OF PRODUCT CHARCTERISTICS",
+        "laget": "Thu Mar 30 09:16:35 2023 UTC",
+        "endret": "Thu Mar 30 09:16:35 2023 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/original.pdf",
+        "tekst": "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/tekst/side-001.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/tekst/side-002.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/tekst/side-003.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/tekst/side-004.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/tekst/side-005.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/tekst/side-006.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/tekst/side-007.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/tekst/side-008.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/tekst/side-009.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/tekst/side-010.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/tekst/side-011.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/tekst/side-012.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/tekst/side-013.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/sider/side-001.png",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/sider/side-002.png",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/sider/side-003.png",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/sider/side-004.png",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/sider/side-005.png",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/sider/side-006.png",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/sider/side-007.png",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/sider/side-008.png",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/sider/side-009.png",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/sider/side-010.png",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/sider/side-011.png",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/sider/side-012.png",
+          "kuratorjobb/resultat/mirtazapin/spc/59631a4c1ac46a2b/sider/side-013.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 6,
+        "til": 10
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (13 sider).",
+          "antall": {
+            "sider": 13
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 25415
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 6."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 13
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "6be146510064b1bc0d4e6432245f580f0c1512e1c71ce6d5de948fdddae71513",
+      "bytes": 300422,
+      "mappe": "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc",
+      "pdf": {
+        "sider": 11,
+        "pdfversjon": "1.7",
+        "kryptert": false,
+        "tittel": "Hreferralspccleanno",
+        "laget": "Mon Nov  9 11:07:19 2026 UTC",
+        "endret": "Mon Nov  9 11:07:19 2026 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/original.pdf",
+        "tekst": "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/tekst/side-001.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/tekst/side-002.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/tekst/side-003.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/tekst/side-004.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/tekst/side-005.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/tekst/side-006.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/tekst/side-007.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/tekst/side-008.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/tekst/side-009.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/tekst/side-010.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/tekst/side-011.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/sider/side-001.png",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/sider/side-002.png",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/sider/side-003.png",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/sider/side-004.png",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/sider/side-005.png",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/sider/side-006.png",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/sider/side-007.png",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/sider/side-008.png",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/sider/side-009.png",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/sider/side-010.png",
+          "kuratorjobb/resultat/mirtazapin/spc/6be146510064b1bc/sider/side-011.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 6,
+        "til": 8
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (11 sider).",
+          "antall": {
+            "sider": 11
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 25860
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 6."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 11
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "9798162b811201cbb6313bb536d2af55ddcab4511e5f9483823545a8c5078e9f",
+      "bytes": 210582,
+      "mappe": "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb",
+      "pdf": {
+        "sider": 11,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": "1",
+        "laget": "Wed Oct 13 11:13:08 2021 UTC",
+        "endret": "Wed Oct 13 11:13:08 2021 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/original.pdf",
+        "tekst": "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/tekst/side-001.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/tekst/side-002.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/tekst/side-003.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/tekst/side-004.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/tekst/side-005.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/tekst/side-006.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/tekst/side-007.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/tekst/side-008.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/tekst/side-009.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/tekst/side-010.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/tekst/side-011.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/sider/side-001.png",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/sider/side-002.png",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/sider/side-003.png",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/sider/side-004.png",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/sider/side-005.png",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/sider/side-006.png",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/sider/side-007.png",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/sider/side-008.png",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/sider/side-009.png",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/sider/side-010.png",
+          "kuratorjobb/resultat/mirtazapin/spc/9798162b811201cb/sider/side-011.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 6,
+        "til": 8
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (11 sider).",
+          "antall": {
+            "sider": 11
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 25825
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 6."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 11
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "7019583106b5b69137f5b0e0c5f78931eb893ebce21c54dffad6f440b27882ec",
+      "bytes": 326431,
+      "mappe": "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691",
+      "pdf": {
+        "sider": 11,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": "VEDLEGG III",
+        "laget": "Thu Sep  2 07:36:43 2021 UTC",
+        "endret": "Thu Sep  2 07:36:43 2021 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/original.pdf",
+        "tekst": "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/tekst/side-001.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/tekst/side-002.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/tekst/side-003.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/tekst/side-004.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/tekst/side-005.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/tekst/side-006.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/tekst/side-007.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/tekst/side-008.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/tekst/side-009.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/tekst/side-010.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/tekst/side-011.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/sider/side-001.png",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/sider/side-002.png",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/sider/side-003.png",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/sider/side-004.png",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/sider/side-005.png",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/sider/side-006.png",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/sider/side-007.png",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/sider/side-008.png",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/sider/side-009.png",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/sider/side-010.png",
+          "kuratorjobb/resultat/mirtazapin/spc/7019583106b5b691/sider/side-011.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 6,
+        "til": 8
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (11 sider).",
+          "antall": {
+            "sider": 11
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 26414
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 6."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 11
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "2bc89cecfe0b2a80a5633e770315971a2726f1bf4e5307d3bcd982c3584f0e54",
+      "bytes": 324266,
+      "mappe": "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80",
+      "pdf": {
+        "sider": 11,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": "VEDLEGG III",
+        "laget": "Thu Sep  2 07:32:46 2021 UTC",
+        "endret": "Thu Sep  2 07:32:46 2021 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/original.pdf",
+        "tekst": "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/tekst/side-001.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/tekst/side-002.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/tekst/side-003.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/tekst/side-004.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/tekst/side-005.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/tekst/side-006.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/tekst/side-007.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/tekst/side-008.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/tekst/side-009.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/tekst/side-010.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/tekst/side-011.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/sider/side-001.png",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/sider/side-002.png",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/sider/side-003.png",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/sider/side-004.png",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/sider/side-005.png",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/sider/side-006.png",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/sider/side-007.png",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/sider/side-008.png",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/sider/side-009.png",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/sider/side-010.png",
+          "kuratorjobb/resultat/mirtazapin/spc/2bc89cecfe0b2a80/sider/side-011.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 6,
+        "til": 8
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (11 sider).",
+          "antall": {
+            "sider": 11
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 25720
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 6."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 11
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "d0e1beb1f18ea90df1ff715c20b02e837dbbaab619ba6b937212c73742b3003f",
+      "bytes": 326456,
+      "mappe": "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d",
+      "pdf": {
+        "sider": 11,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": "VEDLEGG III",
+        "laget": "Thu Sep  2 07:37:50 2021 UTC",
+        "endret": "Thu Sep  2 07:37:50 2021 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/original.pdf",
+        "tekst": "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/tekst/side-001.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/tekst/side-002.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/tekst/side-003.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/tekst/side-004.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/tekst/side-005.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/tekst/side-006.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/tekst/side-007.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/tekst/side-008.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/tekst/side-009.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/tekst/side-010.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/tekst/side-011.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/sider/side-001.png",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/sider/side-002.png",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/sider/side-003.png",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/sider/side-004.png",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/sider/side-005.png",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/sider/side-006.png",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/sider/side-007.png",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/sider/side-008.png",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/sider/side-009.png",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/sider/side-010.png",
+          "kuratorjobb/resultat/mirtazapin/spc/d0e1beb1f18ea90d/sider/side-011.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 6,
+        "til": 8
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (11 sider).",
+          "antall": {
+            "sider": 11
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 26414
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 6."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 11
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "ba1685641ba9cccd33c99d8aa583cdd2b3c003f9d861bd73e50e2660b8136b71",
+      "bytes": 419415,
+      "mappe": "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd",
+      "pdf": {
+        "sider": 12,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": null,
+        "laget": "Thu Jun 26 06:09:59 2025 UTC",
+        "endret": "Thu Jun 26 06:09:59 2025 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/original.pdf",
+        "tekst": "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/tekst/side-001.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/tekst/side-002.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/tekst/side-003.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/tekst/side-004.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/tekst/side-005.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/tekst/side-006.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/tekst/side-007.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/tekst/side-008.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/tekst/side-009.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/tekst/side-010.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/tekst/side-011.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/tekst/side-012.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/sider/side-001.png",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/sider/side-002.png",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/sider/side-003.png",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/sider/side-004.png",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/sider/side-005.png",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/sider/side-006.png",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/sider/side-007.png",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/sider/side-008.png",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/sider/side-009.png",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/sider/side-010.png",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/sider/side-011.png",
+          "kuratorjobb/resultat/mirtazapin/spc/ba1685641ba9cccd/sider/side-012.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 6,
+        "til": 9
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (12 sider).",
+          "antall": {
+            "sider": 12
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 25958
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 6."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 12
+          }
+        }
+      ]
+    },
+    {
+      "sha256": "f03cd22e6386201cf918882f6d3576c80f91e60a81227d14b2bf1a97050f686c",
+      "bytes": 326496,
+      "mappe": "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c",
+      "pdf": {
+        "sider": 11,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": "VEDLEGG III",
+        "laget": "Thu Sep  2 07:35:17 2021 UTC",
+        "endret": "Thu Sep  2 07:35:17 2021 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/original.pdf",
+        "tekst": "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/tekst/side-001.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/tekst/side-002.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/tekst/side-003.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/tekst/side-004.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/tekst/side-005.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/tekst/side-006.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/tekst/side-007.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/tekst/side-008.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/tekst/side-009.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/tekst/side-010.txt",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/tekst/side-011.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/sider/side-001.png",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/sider/side-002.png",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/sider/side-003.png",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/sider/side-004.png",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/sider/side-005.png",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/sider/side-006.png",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/sider/side-007.png",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/sider/side-008.png",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/sider/side-009.png",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/sider/side-010.png",
+          "kuratorjobb/resultat/mirtazapin/spc/f03cd22e6386201c/sider/side-011.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 6,
+        "til": 8
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (11 sider).",
+          "antall": {
+            "sider": 11
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 26414
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 6."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 11
+          }
+        }
+      ]
+    }
+  ],
+  "utelatt": []
+}

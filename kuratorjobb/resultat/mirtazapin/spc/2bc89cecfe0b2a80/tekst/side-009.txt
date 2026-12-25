@@ -1,0 +1,56 @@
+5.2   Farmakokinetiske egenskaper
+
+Absorpsjon
+Etter oral administrering av Remeron absorberes virkestoffet mirtazapin raskt og godt
+(biotilgjengelighet  50 %), og når maksimal plasmakonsentrasjon etter ca. 2 timer. Matinntak har
+ingen påvirkning på farmakokinetikken til mirtazapin.
+
+Distribusjon
+Proteinbindingsgraden er ca. 85 %.
+
+Biotransformasjon
+Biotransformasjon skjer hovedsakelig ved demetylering og oksidasjon, fulgt av konjugering. In vitro-
+data fra humane levermikrosomer indikerer at cytokrom P450-enzymene CYP2D6 og CYP1A2 er
+involvert i dannelsen av 8-hydroksymetabolitten til mirtazapin, mens CYP3A4 er antatt å være
+ansvarlig for dannelsen av N-demetyl- og N-oksidmetabolittene. Demetylmetabolitten er
+farmakologisk aktiv og ser ut til å ha den samme farmakokinetiske profilen som modersubstansen.
+
+Eliminasjon
+Mirtazapin metaboliseres i høy grad og elimineres via urin og fæces i løpet av få dager. Den
+gjennomsnittlige halveringstiden er 20-40 timer, lengre halveringstider, opptil 65 timer, har av og til
+vært observert. Kortere halveringstid er sett hos unge menn. Halveringstiden for eliminasjon er
+tilstrekkelig til å rettferdiggjøre dosering én gang daglig. Steady state nås etter 3-4 dager, etter dette er
+det ingen ytterligere akkumulering.
+
+Linearitet/ikke-linearitet
+Mirtazapin har lineær farmakokinetikk ved anbefalt dosering.
+
+Spesielle populasjoner
+Clearance av mirtazapin kan være redusert ved nedsatt nyre- eller leverfunksjon.
+
+5.3   Prekliniske sikkerhetsdata
+
+Prekliniske data indikerer ingen spesiell fare for mennesker basert på konvensjonelle studier av
+sikkerhetsfarmakologi, toksisitetstester ved gjentatt dosering, gentoksisitet, karsinogent potensiale
+eller reproduksjons- og utviklingstoksisitet.
+I reproduksjonstoksisitetsstudier på rotter og kaniner ble ingen teratogene effekter observert. Ved
+dobbelt systemisk eksponering sammenlignet med maksimal terapeutisk eksponering hos mennesker,
+var det en økning i postimplantasjonstap, nedgang i fødselsvekt for ungene og reduksjon i ungenes
+overlevelse i løpet av de første tre dagene med diegivning hos rotter.
+Mirtazapin var ikke gentoksisk i en serie tester på genmutasjon og kromosom- og DNA-skade.
+Svulster i tyreoidea som ble funnet i en karsinogenitetsstudie på rotter, og neoplasmer i leverceller
+som ble funnet i en karsinogenitetsstudie på mus, antas å være artsspesifikke, ikke gentoksiske
+responser som assosieres med langtidsbehandling med høye doser av leverenzyminduserende
+substanser.
+
+
+6.    FARMASØYTISKE OPPLYSNINGER
+
+6.1   Hjelpestoffer
+
+Tablettkjernen:
+Maisstivelse
+Hypromellose
+Magnesiumstearat
+Silika, kolloidal vannfri
+Laktosemonohydrat

@@ -1,0 +1,59 @@
+Samtidig administrering av trisykliske antidepressiva, bl.a. nortriptylin og andre serotonerge
+legemidler slik som MAO-hemmere (se pkt. 4.3) eller buprenorfin kan resultere i serotonergt syndrom,
+en potensielt livstruende tilstand (se pkt. 4.5).
+
+Dersom samtidig behandling med andre serotonerge legemidler er klinisk nødvendig, er nøye
+observasjon av pasienten anbefalt, spesielt ved behandlingsstart og ved doseøkninger.
+Symptomer på serotonergt syndrom kan være endret mental status, overaktivitet i det autonome
+nervesystemet, nevromuskulær overaktivitet og/eller gastrointestinale symptomer. Hvis serotonergt
+syndrom mistenkes bør dosereduksjon eller seponering av behandlingen vurderes, avhengig av
+symptomenes alvorlighetsgrad.
+
+Pediatrisk populasjon Noritren bør ikke brukes til behandling av depresjon hos barn og ungdom under
+18 år. Studier på depresjon i denne aldersgruppen har ikke vist fordelaktig effekt ved behandling med
+trisykliske antidepressiva. Studier med andre typer antidepressiva, som for eksempel SSRI/SNRIer,
+har vist at disse kan relateres til risiko for suicidalitet, selvskading og fiendtlighet. Denne risikoen kan
+heller ikke utelukkes med Noritren. I tillegg kan Noritren forårsake kardiovaskulære bivirkninger i alle
+aldersgrupper. Videre foreligger det ikke sikkerhetsdata ved langtidsbruk hos barn og unge med
+hensyn til vekst, modning, samt kognitiv utvikling og adferdsutvikling.
+Potensielt suicidale pasienter bør ikke ha tilgang på store mengder legemidler.
+
+Ved behandling av depresjoner hos psykotiske pasienter bør nortriptylin kombineres med et
+neuroleptikum.
+
+Pasienter med hypertyroidisme eller samtidig behandling med thyroidapreparater må følges nøye, da
+arytmier kan utvikles.
+
+Eldre pasienter er spesielt utsatt for ortostatisk hypotensjon.
+Anfall av intermitterende tåkesyn, regnbuesyn og øyesmerter krever hurtig kontroll av øyelege for å
+utelukke anfallsglaukom før behandling kan fortsette.
+Etter lang tids behandling kan brå seponering gi abstinenssymptomer som hodepine, illebefinnende,
+søvnløshet og irritabilitet.
+
+Hjelpestoffer
+Tablettene inneholder laktosemonohydrat. Pasienter med sjeldne arvelige problemer med
+galaktoseintoleranse, total laktasemangel eller glukose-galaktose malabsorpsjon bør ikke ta dette
+legemidlet.
+
+4.5     Interaksjon med andre legemidler og andre former for interaksjon
+
+Nortriptylin metaboliseres via cytokrom P450 isoenzym CYP2D6. CYP2D6 er polymorft i
+befolkningen og isoenzymet kan inhiberes av en rekke stoffer, f.eks. neuroleptika, SSRI (unntatt
+citalopram), betablokkere og nyere antiarytmika. Barbiturater og andre enzyminduserende stoffer kan
+senke plasmakonsentrasjonen av tricykliske antidepressiva og redusere effekten. Cimetidin og
+metylfendiat øker plasmakonsentrasjonen og dermed risikoen for toksisitet. Samtidig behandling med
+L-dopa kan resultere i redusert L-dopa effekt og økt risiko for kardiale bivirkninger. Tricykliske
+antidepressiva og antipsykotika viser gjensidig metabolismehemming. Dextropropoksyfen, flukonazol
+og valproinsyre kan gi økt effekt av nortriptylin. Samtidig bruk av nortriptylin og MAO-hemmere
+(ikke-selektive og selektive A (moklobemid) og B (selegelin)) kan gi serotonergt syndrom (en
+kombinasjon av symptomer, f.eks. agitasjon, konfusjon, myoklonus og hypertermi). Behandling med
+nortriptylin skal ikke starte før 14 dager etter seponering av ikke-selektive MAO-hemmere, og
+minimum en dag etter seponering av moklobemid og selegelin. Behandling med MAO-hemmere må
+ikke starte før 14 dager etter seponering av nortriptylin. Effekten av antikolinergika kan potenseres og
+samtidig bruk av disse bør unngås pga. økt risiko for paralytisk ileus, hyperpyreksi etc. Nortriptylin
+kan øke den sedative effekten av alkohol, barbiturater og andre sentraldepressive midler. De
+dempende effektene av direkte virkende adrenergika (adrenalin og noradrenalin) forsterkes og
+lokalanestetika som inneholder disse stoffene som vasokonstriktorer bør brukes med stor forsiktighet.
+Generelle anestetika kan øke risikoen for hypotensjon og arytmier og anestesieffekten potenseres.
+
+                                                                                                         3/8

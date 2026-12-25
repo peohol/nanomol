@@ -1,0 +1,58 @@
+ og forsiktighet bør utvises ved behandling av disse pasientene (se pkt. 4.2).
+
+ Redusert nyrefunksjon
+ Nyresvikt har ingen innvirkning på kinetikken.
+
+ Polymorfisme
+
+ Metabolismen er gjenstand for genetisk polymorfisme (CYP2D6 og CYP2C19) (se pkt. 4.2).
+
+ Farmakokinetiske/farmakodynamiske forhold
+
+ Plasmakonsentrasjon av amitriptylin og nortriptylin varierer mye mellom personer og ingen direkte
+ korrelasjon med terapeutisk respons er etablert.
+ Den terapeutiske plasmakonsentrasjonen ved depresjoner er rundt 80 – 200 ng/ml (280 – 700
+ nmol/l) (for amitriptylin + nortriptyline). Nivåer over 300–400 ng/ml er assosiert med økt risiko for
+ forstyrrelser i hjertets ledningsevne i form av forlenget QRS-kompleks eller AV-blokk.
+
+ 5.3     Prekliniske sikkerhetsdata
+
+ Amitriptylin-hemmede ionekanaler, som er ansvarlige for hjertets repolarisering (hERG-kanaler), er
+ i øvre mikromolar-område for terapeutiske plasmakonsentrasjoner. Amitriptylin kan derfor øke
+ risikoen for hjertearytmi (se pkt. 4.4).
+
+ Det genotoksiske potensialet til amitriptylin har blitt undersøkt i ulike in vitro- og in vivo-studier.
+ Disse undersøkelsene avdekket delvis motstridende resultater, særlig at potensial til å indusere
+ kromosomavvik ikke kan utelukkes. Langsiktige karsinogenisitetsstudier er ikke utført.
+
+ I reproduksjonstudier ble teratogene effekter ikke observert hos mus, rotter eller kaniner da
+ amitriptylin ble gitt oralt i doser på 2–40 mg/kg/dag (inntil 13 ganger maksimal anbefalt human
+ amitriptylindose på 150 mg/dag eller 3 mg/kg/dag for en pasient på 50 kg). Litteratur-data antydet
+ likevel en risiko for misdannelser og forsinkelser i forbeining av mus, hamstere, rotter og kaniner
+ ved 9-33 ganger maksimal anbefalt dose.
+ Det var en mulig sammenheng med innvirkning på fertilitet hos rotter, nemlig en lavere
+ graviditetsfrekvens. Årsaken til effekten på fertilitet er ukjent.
+
+
+ 6.      FARMASØYTISKE OPPLYSNINGER
+
+ 6.1     Fortegnelse over hjelpestoffer
+
+Tablettkjerne: Maisstivelse; laktosemonohydrat; silika, kolloidal; cellulose, mikrokrystallinsk;
+               kopolyvidon; krysskaramellosenatrium; magnesiumstearat.
+Drasjelag:     Makrogol 400.
+Farge:         Opadry OY-S9470 rødbrun (E 172; E 171).
+
+ 6.2     Uforlikeligheter
+
+ Ikke relevant.
+
+ 6.3     Holdbarhet
+
+ 5 år.
+
+ 6.4     Oppbevaringsbetingelser
+
+ Dette legemidlet krever ingen spesielle oppbevaringsbetingelser.
+
+                                                      13

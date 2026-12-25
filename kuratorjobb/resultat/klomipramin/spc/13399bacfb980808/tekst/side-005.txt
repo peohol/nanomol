@@ -1,0 +1,58 @@
+Anestesi
+Før generell eller lokal anestesi skal det være kjent at pasienten står på Anafranil (se pkt. 4.5).
+
+Seponering av behandlingen
+Unngå brå seponering pga. at mulige bivirkninger kan oppstå. Dersom det blir bestemt at
+behandlingen skal seponeres må legemidlet trappes ned så raskt som mulig, men med hensyn til at brå
+seponering kan være assosiert med visse symptomer (se pkt. 4.8 for beskrivelse av risiko ved
+seponering av Anafranil).
+Pasienter med katapleksi kan oppleve forverring av katapleksisymptomer, inkludert status
+cataplecticus ved plutselig seponering.
+
+Andre innholdsstoffer
+Anafranil tabletter inneholder laktose og sukrose. Pasienter med sjeldne, arvelige problemer med
+galaktoseintoleranse, fruktoseintoleranse, total laktasemangel, glukose-galaktose malabsorpsjon eller
+sukrase-isomaltasemangel bør ikke ta dette legemidlet.
+
+4.5     Interaksjon med andre legemidler og andre former for interaksjon
+
+Farmakokinetiske interaksjoner
+
+Klomipramin elimineres hovedsakelig ved metabolisering. Hovedmetabolismeveien er demetylering
+til den aktive metabolietten N-desmetylklomipramin etterfulgt av hydroksylering og videre
+konjugering av både N-desmetylklomipramin og morsubstansen. Flere cytokrom P450 isoenzymer er
+involvert i demetyleringen, hovedsakelig CYP3A4, CYP2C19 og CYP1A2. Eliminasjon av både
+morsubstansen og den aktive metabolitten skjer ved hydroksylering som katalyseres av CYP2D6.
+
+Interaksjoner som medfører kontraindikasjon
+
+MAO-hemmere
+MAO-hemmere som også er potente CYP2D6-hemmere in vivo (f.eks. moklobemid) er kontraindisert
+ved samtidig bruk med klomipramin (se pkt. 4.3). MAO-hemmere skal seponeres minst 2 uker før
+behandling med Anafranil starter, pga. risiko for alvorlige symptomer som hypertensive kriser,
+hypertermi og andre symptomer på serotonergt syndrom som f.eks. myoklonus, agitasjonsanfall,
+delirium og koma. Tilsvarende skal Anafranil seponeres minst to uker før behandling med MAO-
+hemmer starter. I begge tilfeller bør Anafranil eller MAO-hemmeren gis i initialt lave, gradvis økende
+doser, og effekten bør monitoreres.
+
+Det ser imidlertid ut til at behandling med Anafranil kan starte allerede 24 timer etter avsluttet
+behandling med en reversibel MAO-A-hemmer, som f.eks. moklobemid, mens omvendt, hvis MAO-
+A-hemmeren skal gis etter Anafranil, må 14 dagers grensen overholdes.
+
+Interaksjoner som medfører at samtidig bruk ikke anbefales
+
+Antiarytmika
+Antiarytmika (f.eks. kinidin og propafenon) som er potente hemmere av CYP2D6 bør ikke brukes i
+kombinasjon med trisykliske antidepressiva.
+
+Diuretika
+Bruk av diuretika kan føre til hypokalemi som videre kan øke risikoen for QTc-forlengelse og torsades
+de pointes. Hypokalemi bør derfor behandles før behandlingsstart med Anafranil (se pkt. 4.4).
+
+SSRI
+SSRIer som er hemmere av CYP2D6 (f.eks. fluoksetin, paroksetin eller sertralin) kan gi økt
+konsentrasjon av klomipramin og medføre tilhørende bivirkninger. Det samme gjelder for hemmere av
+andre CYP isoenzymer som CYP1A2 og CYP 2C19 (f.eks. fluvoksamin). Ved samtidig
+
+
+                                                     5

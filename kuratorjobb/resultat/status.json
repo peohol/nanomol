@@ -1,18 +1,138 @@
 {
   "versjon": 1,
-  "status": "kjorer",
+  "status": "feil",
   "jobb": {
     "gren": "kuratorjobb/antidepressiva-20261225",
     "foresporsel_commit": "b677f66ad0e969e56b49d792deb7a6b955ce2aae",
     "foresporsel_sha256": "812e0de2b4fd6120a86ba2cfe52205c4467e1b60933374ae61cb832ec58cc53a",
     "kode_commit": "f3ebc8be69d425e852d328b765ff06fe5ce1b292",
     "kjoring": "https://github.com/peohol/nanomol/actions/runs/51722498599",
-    "startet_kl": "2026-12-25T04:12:08.276Z",
-    "ferdig_kl": null
+    "startet_kl": "2026-12-25T04:12:10.556Z",
+    "ferdig_kl": "2026-12-25T04:15:24.296Z"
   },
-  "foresporsel": null,
+  "foresporsel": {
+    "versjon": 1,
+    "stoffer": [
+      "amitriptylin",
+      "doksepin",
+      "klomipramin",
+      "mianserin",
+      "mirtazapin",
+      "nortriptylin",
+      "trimipramin"
+    ],
+    "oppgaver": [
+      "funksjonstest",
+      "spc"
+    ]
+  },
   "referanse": null,
   "feil": [],
-  "bruker": [],
-  "stoffer": {}
+  "bruker": [
+    {
+      "id": "innlogging",
+      "status": "ok",
+      "melding": "Testbrukeren logget inn som appen gjør."
+    },
+    {
+      "id": "bruker",
+      "status": "ok",
+      "melding": "Testbrukeren er en vanlig innlogget bruker, ikke administrator.",
+      "rpc": "er_admin",
+      "ms": 554
+    }
+  ],
+  "stoffer": {
+    "amitriptylin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/amitriptylin/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/amitriptylin/spc.json"
+        }
+      }
+    },
+    "doksepin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/doksepin/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/doksepin/spc.json"
+        }
+      }
+    },
+    "klomipramin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/klomipramin/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/klomipramin/spc.json"
+        }
+      }
+    },
+    "mianserin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/mianserin/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/mianserin/spc.json"
+        }
+      }
+    },
+    "mirtazapin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/mirtazapin/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/mirtazapin/spc.json"
+        }
+      }
+    },
+    "nortriptylin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/nortriptylin/funksjonstest.json"
+        },
+        "spc": {
+          "status": "ok",
+          "fil": "kuratorjobb/resultat/nortriptylin/spc.json"
+        }
+      }
+    },
+    "trimipramin": {
+      "status": "feil",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "feil",
+          "fil": "kuratorjobb/resultat/trimipramin/funksjonstest.json"
+        },
+        "spc": {
+          "status": "feil",
+          "fil": "kuratorjobb/resultat/trimipramin/spc.json"
+        }
+      }
+    }
+  }
 }

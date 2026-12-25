@@ -1,0 +1,56 @@
+      samtidig bruk av legemidler som gir QTc-forlengelse (se pkt. 4.5 og pkt. 4.9). Forsiktighet bør
+      utvises når Remeron forskrives til pasienter med kjent kardiovaskulær sykdom eller en
+      familiehistorie med QT-forlengelse, og ved samtidig bruk av andre legemidler som man tror
+      forlenger QTc-intervallet.
+
+Alvorlige kutane hudbivirkninger
+Alvorlige kutane hudbivirkninger (SCARs) inkludert Stevens-Johnsons syndrom (SJS), toksisk
+epidermal nekrolyse (TEN), legemiddelindusert utslett med eosinofili og systemiske symptomer
+(DRESS), bulløs dermatitt og erythema multiforme, som kan være livstruende eller dødelig, er
+rapportert i forbindelse med Remeron-behandling.
+Hvis tegn og symptomer på disse reaksjonene oppstår, skal Remeron seponeres umiddelbart.
+Hvis pasienten har utviklet en av disse reaksjonene ved bruk av Remeron, skal ikke behandling med
+Remeron restartes hos denne pasienten på noe tidspunkt.
+
+Hyponatremi
+Hyponatremi som mest sannsynlig skyldes unormal antidiuretisk hormonsekresjon er blitt rapportert
+svært sjeldent ved bruk av mirtazapin. Forsiktighet anbefales hos risikopasienter slik som eldre
+pasienter eller hos pasienter som samtidig behandles med andre legemidler som forårsaker
+hyponatremi.
+
+Serotonergt syndrom
+Interaksjon med serotonerge legemidler: Serotonergt syndrom kan forekomme når selektive
+serotoninreopptakshemmere (SSRI-er) blir gitt i kombinasjon med andre serotonerge virkestoffer (se
+pkt. 4.5). Symptomer på serotonergt syndrom kan være hypertermi, stivhet, myoklonus, autonom
+instabilitet med mulige raske svingninger i vitale tegn, endringer i mental status som inkluderer
+forvirring, irritabilitet og ekstrem agitasjon som utvikler seg til delirium og koma. Forsiktighet bør
+utvises og tettere medisinsk oppfølging er nødvendig når disse virkestoffene gis i kombinasjon med
+mirtazapin. Behandling med mirtazapin bør seponeres dersom slike hendelser opptrer og
+hensiktsmessig behandling av symptomene igangsettes. Erfaring etter markedsføring viser at
+serotonergt syndrom forekommer svært sjelden hos pasienter som behandles med Remeron alene (se
+pkt. 4.8).
+
+Eldre
+Eldre er ofte mer følsomme, spesielt med hensyn til bivirkninger av antidepressiva.
+I kliniske studier med Remeron har ikke bivirkninger vært rapportert hyppigere hos eldre pasienter enn
+i andre aldersgrupper.
+
+Laktose
+Dette legemidlet inneholder laktose. Pasienter med sjeldne arvelige problemer med
+galaktoseintoleranse, total laktasemangel eller glukose-galaktosemalabsorpsjon bør ikke ta dette
+legemidlet.
+
+4.5   Interaksjon med andre legemidler og andre former for interaksjon
+
+Farmakodynamiske interaksjoner
+-    Mirtazapin bør ikke gis samtidig med MAO-hemmere eller innen to uker etter avsluttet
+     behandling med MAO-hemmer. I motsatt tilfelle bør det gå omtrent to uker før pasienter
+     behandlet med mirtazapin skal behandles med MAO-hemmere (se pkt. 4.3).
+     I tillegg kan, som med SSRI-er, samtidig administrering med andre serotonerge virkestoffer (L-
+     tryptofan, triptaner, tramadol, linezolid, metylenblått, SSRI-er, venlafaksin, litium og preparater
+     med Johannesurt – Hypericum perforatum) føre til en forekomst av serotoninassosierte effekter
+     (serotonergt syndrom: se pkt. 4.4). Forsiktighet bør tilrådes og en tettere klinisk overvåking er
+     nødvendig når disse virkestoffene kombineres med mirtazapin.
+-    Mirtazapin kan øke den sedative effekten av benzodiazepiner og andre sedativa (merk de fleste
+     antipsykotika, antihistamin H1-antagonister, opioider). Forsiktighet bør utvises når disse
+     legemidlene forskrives sammen med mirtazapin.

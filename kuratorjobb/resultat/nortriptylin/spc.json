@@ -1,0 +1,298 @@
+{
+  "stoff": "nortriptylin",
+  "status": "ok",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-24T04:15:55.724974+00:00"
+  },
+  "dekning": {
+    "dekket": true,
+    "preparater": 3,
+    "hentet": 3,
+    "dokumenter": 1,
+    "mangler": []
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 3 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 3,
+        "ikke_dmp": 0,
+        "uten_omtale": 0
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "ok",
+      "melding": "Alle 3 preparatene FEST oppgir, har en hentet preparatomtale fra DMP.",
+      "antall": {
+        "preparater": 3,
+        "hentet": 3,
+        "mangler": 0,
+        "dokumenter": 1
+      }
+    }
+  ],
+  "adresser": [
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-04958.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-04958.pdf",
+      "hentet_kl": "2026-12-25T04:14:27.172Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "173835",
+        "content-md5": "8QAM2h2iFEX0jdHN+NnvZA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:51 GMT",
+        "etag": "0x8DE53793CE73AB6",
+        "date": "Fri, 25 Dec 2026 04:14:28 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_5E2314AF-F21E-442F-A05A-1F36361CCACF",
+          "varenavn": "Noritren",
+          "navn_form_styrke": "Noritren tab 25 mg",
+          "produsent": "H. Lundbeck A/S",
+          "atc": "N06AA10",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-04958.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (173835 byte).",
+          "antall": {
+            "bytes": 173835
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "1e72fa14b0c31b4177490defa59c6c1d419016166005c77643f7209129c8ffb8"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-07011.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-07011.pdf",
+      "hentet_kl": "2026-12-25T04:14:30.532Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "173835",
+        "content-md5": "8QAM2h2iFEX0jdHN+NnvZA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:48 GMT",
+        "etag": "0x8DE53793B35AABA",
+        "date": "Fri, 25 Dec 2026 04:14:30 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_CEC9B636-36B4-44F7-BB28-FE5F5395C125",
+          "varenavn": "Noritren",
+          "navn_form_styrke": "Noritren tab 50 mg",
+          "produsent": "H. Lundbeck A/S",
+          "atc": "N06AA10",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-07011.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (173835 byte).",
+          "antall": {
+            "bytes": 173835
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "1e72fa14b0c31b4177490defa59c6c1d419016166005c77643f7209129c8ffb8"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-04957.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-04957.pdf",
+      "hentet_kl": "2026-12-25T04:14:30.777Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "173835",
+        "content-md5": "8QAM2h2iFEX0jdHN+NnvZA==",
+        "last-modified": "Wed, 14 Jan 2026 14:28:56 GMT",
+        "etag": "0x8DE537940343DDE",
+        "date": "Fri, 25 Dec 2026 04:14:31 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_FCA4FA43-4681-4A5B-9DBF-92BA3CB478E8",
+          "varenavn": "Noritren",
+          "navn_form_styrke": "Noritren tab 10 mg",
+          "produsent": "H. Lundbeck A/S",
+          "atc": "N06AA10",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-04957.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (173835 byte).",
+          "antall": {
+            "bytes": 173835
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "1e72fa14b0c31b4177490defa59c6c1d419016166005c77643f7209129c8ffb8"
+    }
+  ],
+  "dokumenter": [
+    {
+      "sha256": "1e72fa14b0c31b4177490defa59c6c1d419016166005c77643f7209129c8ffb8",
+      "bytes": 173835,
+      "mappe": "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41",
+      "pdf": {
+        "sider": 8,
+        "pdfversjon": "1.5",
+        "kryptert": false,
+        "tittel": "Portrait SmPC",
+        "laget": "Thu Jun 20 10:59:48 2024 UTC",
+        "endret": "Thu Jun 20 10:59:48 2024 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41/original.pdf",
+        "tekst": "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41/tekst/side-001.txt",
+          "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41/tekst/side-002.txt",
+          "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41/tekst/side-003.txt",
+          "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41/tekst/side-004.txt",
+          "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41/tekst/side-005.txt",
+          "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41/tekst/side-006.txt",
+          "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41/tekst/side-007.txt",
+          "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41/tekst/side-008.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41/sider/side-001.png",
+          "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41/sider/side-002.png",
+          "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41/sider/side-003.png",
+          "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41/sider/side-004.png",
+          "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41/sider/side-005.png",
+          "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41/sider/side-006.png",
+          "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41/sider/side-007.png",
+          "kuratorjobb/resultat/nortriptylin/spc/1e72fa14b0c31b41/sider/side-008.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 4,
+        "til": 5
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (8 sider).",
+          "antall": {
+            "sider": 8
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 17516
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 4."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 8
+          }
+        }
+      ]
+    }
+  ],
+  "utelatt": []
+}

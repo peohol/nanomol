@@ -1,0 +1,247 @@
+{
+  "stoff": "mianserin",
+  "status": "advarsel",
+  "kilde": "fest",
+  "dpi": 150,
+  "fest": {
+    "kontrollert_kl": "2026-12-24T04:15:55.724974+00:00"
+  },
+  "dekning": {
+    "dekket": false,
+    "preparater": 3,
+    "hentet": 2,
+    "dokumenter": 1,
+    "mangler": [
+      {
+        "merkevare_id": "ID_9D897276-90DC-4B4A-AE14-28FFF346885B",
+        "varenavn": "Mianserin holsten",
+        "navn_form_styrke": "Mianserin holsten tab 10 mg",
+        "produsent": "Neuraxpharm",
+        "atc": "N06AX03",
+        "legemiddelform": "Tablett, filmdrasjert",
+        "grunn": "uten_omtale",
+        "adresse": null
+      }
+    ]
+  },
+  "kontroller": [
+    {
+      "id": "fest",
+      "status": "ok",
+      "melding": "FEST oppgir 2 preparatomtaler hos DMP for stoffet; dekningen står i «dekning».",
+      "antall": {
+        "omtaler": 2,
+        "ikke_dmp": 0,
+        "uten_omtale": 1
+      }
+    },
+    {
+      "id": "dekning",
+      "status": "advarsel",
+      "melding": "1 av 3 preparater i FEST mangler en hentet preparatomtale fra DMP: 1 uten preparatomtale i FEST (f.eks. sentralt godkjente, med omtalen hos EMA). SPC-behovet er ikke dekket; se «dekning.mangler».",
+      "antall": {
+        "preparater": 3,
+        "hentet": 2,
+        "mangler": 1,
+        "dokumenter": 1
+      }
+    }
+  ],
+  "adresser": [
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-08031.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-08031.pdf",
+      "hentet_kl": "2026-12-25T04:13:11.627Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "239889",
+        "content-md5": "9DaXOGs7KeR2/qr3jjdy3g==",
+        "last-modified": "Thu, 19 Mar 2026 20:48:04 GMT",
+        "etag": "0x8DE85F8D13A409A",
+        "date": "Fri, 25 Dec 2026 04:13:12 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_63A6E925-B843-48AC-A22C-5AC565FA950C",
+          "varenavn": "Mianserin Viatris",
+          "navn_form_styrke": "Mianserin Viatris tab 10 mg",
+          "produsent": "Viatris Limited",
+          "atc": "N06AX03",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-08031.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (239889 byte).",
+          "antall": {
+            "bytes": 239889
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "82317876d0619c8b36f307fa8ffc83f9d81920e86d0d5c9e2f879c00d09514d6"
+    },
+    {
+      "adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-08032.pdf",
+      "endelig_adresse": "https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-08032.pdf",
+      "hentet_kl": "2026-12-25T04:13:14.926Z",
+      "hoder": {
+        "content-type": "application/pdf",
+        "content-length": "239889",
+        "content-md5": "9DaXOGs7KeR2/qr3jjdy3g==",
+        "last-modified": "Thu, 19 Mar 2026 20:48:04 GMT",
+        "etag": "0x8DE85F8D13DC279",
+        "date": "Fri, 25 Dec 2026 04:13:15 GMT"
+      },
+      "preparater": [
+        {
+          "merkevare_id": "ID_A73D136D-316C-43C1-9AD1-BBD3AC8E7B5C",
+          "varenavn": "Mianserin Viatris",
+          "navn_form_styrke": "Mianserin Viatris tab 30 mg",
+          "produsent": "Viatris Limited",
+          "atc": "N06AX03",
+          "legemiddelform": "Tablett, filmdrasjert"
+        }
+      ],
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "adresse",
+          "status": "ok",
+          "melding": "Hentet fra DMP: https://produktinformasjon.legemiddelsok.no/preparatomtaler/0000-08032.pdf"
+        },
+        {
+          "id": "http",
+          "status": "ok",
+          "melding": "DMP svarte 200."
+        },
+        {
+          "id": "innholdstype",
+          "status": "ok",
+          "melding": "Innholdstypen er application/pdf."
+        },
+        {
+          "id": "lengde",
+          "status": "ok",
+          "melding": "Lengden er den DMP oppga (239889 byte).",
+          "antall": {
+            "bytes": 239889
+          }
+        },
+        {
+          "id": "kontrollsum",
+          "status": "ok",
+          "melding": "MD5-summen er den DMP oppga."
+        },
+        {
+          "id": "pdf",
+          "status": "ok",
+          "melding": "Fila begynner og slutter som en PDF."
+        }
+      ],
+      "dokument": "82317876d0619c8b36f307fa8ffc83f9d81920e86d0d5c9e2f879c00d09514d6"
+    }
+  ],
+  "dokumenter": [
+    {
+      "sha256": "82317876d0619c8b36f307fa8ffc83f9d81920e86d0d5c9e2f879c00d09514d6",
+      "bytes": 239889,
+      "mappe": "kuratorjobb/resultat/mianserin/spc/82317876d0619c8b",
+      "pdf": {
+        "sider": 7,
+        "pdfversjon": "1.7",
+        "kryptert": false,
+        "tittel": "PREPARATOMTALE",
+        "laget": "Thu Feb 26 10:52:30 2026 UTC",
+        "endret": "Thu Feb 26 10:52:30 2026 UTC",
+        "produsent": null
+      },
+      "filer": {
+        "pdf": "kuratorjobb/resultat/mianserin/spc/82317876d0619c8b/original.pdf",
+        "tekst": "kuratorjobb/resultat/mianserin/spc/82317876d0619c8b/tekst.txt",
+        "sidetekster": [
+          "kuratorjobb/resultat/mianserin/spc/82317876d0619c8b/tekst/side-001.txt",
+          "kuratorjobb/resultat/mianserin/spc/82317876d0619c8b/tekst/side-002.txt",
+          "kuratorjobb/resultat/mianserin/spc/82317876d0619c8b/tekst/side-003.txt",
+          "kuratorjobb/resultat/mianserin/spc/82317876d0619c8b/tekst/side-004.txt",
+          "kuratorjobb/resultat/mianserin/spc/82317876d0619c8b/tekst/side-005.txt",
+          "kuratorjobb/resultat/mianserin/spc/82317876d0619c8b/tekst/side-006.txt",
+          "kuratorjobb/resultat/mianserin/spc/82317876d0619c8b/tekst/side-007.txt"
+        ],
+        "sidebilder": [
+          "kuratorjobb/resultat/mianserin/spc/82317876d0619c8b/sider/side-001.png",
+          "kuratorjobb/resultat/mianserin/spc/82317876d0619c8b/sider/side-002.png",
+          "kuratorjobb/resultat/mianserin/spc/82317876d0619c8b/sider/side-003.png",
+          "kuratorjobb/resultat/mianserin/spc/82317876d0619c8b/sider/side-004.png",
+          "kuratorjobb/resultat/mianserin/spc/82317876d0619c8b/sider/side-005.png",
+          "kuratorjobb/resultat/mianserin/spc/82317876d0619c8b/sider/side-006.png",
+          "kuratorjobb/resultat/mianserin/spc/82317876d0619c8b/sider/side-007.png"
+        ]
+      },
+      "avsnitt_4_8": {
+        "fra": 3,
+        "til": 4
+      },
+      "status": "ok",
+      "kontroller": [
+        {
+          "id": "pdfinfo",
+          "status": "ok",
+          "melding": "PDF-en kan leses (7 sider).",
+          "antall": {
+            "sider": 7
+          }
+        },
+        {
+          "id": "tekst",
+          "status": "ok",
+          "melding": "Teksten er trukket ut side for side.",
+          "antall": {
+            "tegn": 12666
+          }
+        },
+        {
+          "id": "avsnitt_4_8",
+          "status": "ok",
+          "melding": "Overskriften «4.8 Bivirkninger» står på side 3."
+        },
+        {
+          "id": "sidebilder",
+          "status": "ok",
+          "melding": "Et bilde av hver side, 150 dpi i gråtoner.",
+          "antall": {
+            "sider": 7
+          }
+        }
+      ]
+    }
+  ],
+  "utelatt": []
+}

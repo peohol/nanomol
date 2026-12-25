@@ -1,0 +1,59 @@
+     9.        Pasienter som viser tegn på toksisitet bør overvåkes i minst 12 timer.
+     10.       Monitor for rhabdomyolyse hvis pasienten har vært bevisstløs i lengre tid.
+     11.       Siden overdosering ofte er bevisst, kan pasienten forsøke selvmord på annen måte under
+               restitusjonsfasen. Dødsfall etter bevisst eller tilfeldig overdose har skjedd med denne
+               legemiddelgruppen.
+
+
+5.         FARMAKOLOGISKE EGENSKAPER
+
+5.1        Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Antidepressiva, ikke-selektive monoaminreopptakshemmere (trisyklisk
+antidepressiva), ATC-kode: N06A A09
+
+Virkningsmekanisme
+Amitriptylin er et trisyklisk antidepressivum og et smertestillende middel. Det har markante
+antikolinerge og sedative egenskaper. Det hemmer reopptak, og dermed inaktivering av noradrenalin
+og serotonin i nerveterminaler. Hemmet reopptak av disse monoamine nevrotransmitterne potenserer
+deres aktivitet i hjernen. Dette ser ut til å være forbundet med den antidepressive effekten.
+
+Virkningsmekanismen omfatter også ionekanalblokkerende effekter på natrium, kalium og NMDA-
+kanalen i både sentralnervesystemet og ryggmargen. Effektene av noradrenalin, natrium og NMDA er
+mekanismer som er kjent for å være involvert ved nevropatisk smerte, kronisk spenningshodepine-
+profylakse og migreneprofylakse. Den smertereduserende effekten av amitriptylin er ikke knyttet til de
+antidepressive egenskapene.
+
+Trisykliske antidepressiva har affinitet for muskarin- og histamin H1-reseptorer i varierende grad.
+
+Klinisk effekt og sikkerhet
+Effekt og sikkerhet av amitriptylin er vist i behandling av følgende indikasjoner hos voksne:
+- Depressiv lidelse
+- Nevropatisk smerte
+- Kronisk spenningshodepine profylakse
+- Migrene profylakse.
+
+Effekt og sikkerhet av amitriptylin er vist i behandling av nattlig enurese hos barn i alderen 6 år og
+eldre (se pkt. 4.1).
+
+De anbefalte dosene er beskrevet i pkt. 4.2. For behandling av depresjon har det vært brukt doser på
+opptil 200 mg daglig og av og til opptil 300 mg daglig hos alvorlig deprimerte pasienter på sykehus.
+
+Den antidepressive og smertestillende effekten setter vanligvis inn etter 2–4 uker. Den beroligende
+effekten er ikke forsinket.
+
+5.2        Farmakokinetiske egenskaper
+
+Absorpsjon
+Peroral administrering av tabletter resulterer i maksimale serumnivåer etter omtrent 4 timer (tmax =
+3,89 ± 1,87 timer, intervall 1,93–7,98 timer). Etter peroral administrasjon av 50 mg, gjennomsnittlig
+Cmax = 30,95 ± 9,61 ng/ml, intervall 10,85–45,70 ng/ml (111,57 ± 34,64 nmol/l, intervall 39,06–164,52
+nmol/l). Gjennomsnittlig absolutt biotilgjengelighet er 53 % (Fabs = 0,527 ± 0,123, intervall 0,219–
+0,756).
+
+Distribusjon
+Tilsynelatende distribusjonsvolum (Vd)β beregnet etter intravenøs administrasjon er 1221 l ± 280 l,
+intervall 769–1702 l (16 ± 3 l/kg). Plasmaproteinbinding er ca. 95 %. Amitriptylin og
+hovedmetabolitten nortriptylin passerer placentabarrieren.
+
+                                                     11

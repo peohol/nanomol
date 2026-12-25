@@ -1,0 +1,59 @@
+Muligheten for at amitriptylin påvirker andre legemidler
+
+Kontraindiserte kombinasjoner
+
+MAO-hemmere (ikke-selektive så vel som selektive A (moklobemid) og B (selegilin)) – risiko for
+“serotonergt syndrom” (se pkt. 4.3).
+
+Kombinasjoner som ikke anbefales
+
+Sympatomimetika: Amitriptylin kan potensere den kardiovaskulære effekten av adrenalin, efedrin,
+isoprenalin, noradrenalin, fenylefrin og fenylpropanolamin (som for eksempel finnes i lokale og
+generelle anestetika og nesespray).
+
+Adrenergika: Trisykliske antidepressiva kan motvirke den antihypertensive effekten av sentralt
+virkende antihypertensiva som guanetidin, betanidin, reserpin, klonidin og metyldopa. Det anbefales
+å evaluere all behandling med antihypertensiva under behandling med trisykliske antidepressiva.
+
+Antikolinerga: Trisykliske antidepressiva kan potensere effekten av disse legemidlene på øyet,
+sentralnervesystemet, tarm og blære. Samtidig bruk bør unngås på grunn av økt risiko for paralytisk
+ileus, hyperpyreksi, osv.
+
+Legemidler som forlenger QT-intervallet, inkludert antiarytmika som kinidin, antihistaminene
+astemizol og terfenadin, enkelte antipsykotika (særlig pimozid og sertindol), cisaprid, halofantrin og
+sotalol, kan øke risikoen for ventrikulære arytmier hvis de tas med trisykliske antidepressiva.
+
+Vis forsiktighet ved samtidig bruk av amitriptylin og metadon på grunn av muligheten for additive
+effekter på QT-intervallet og økt risiko for alvorlige kardiovaskulære effekter.
+Forsiktighet anbefales også ved samtidig bruk av amitriptylin og diuretika som induserer hypokalemi
+(for eksempel furosemid).
+
+Tioridazin: Samtidig administrering av amitriptylin og tioridazin (CYP2D6-substrat) bør unngås på
+grunn av hemming av tioridazin-metabolisme og dermed økt risiko for kardiale bivirkninger.
+
+Tramadol: Samtidig bruk av tramadol (et CYP2D6-substrat) og trisykliske antidepressiva (TCA), for
+eksempel amitriptylin, øker risikoen for anfall og serotonergt syndrom. Dessuten kan denne
+kombinasjonen hemme metabolismen av tramadol til den aktive metabolitten.
+
+Det er sett at soppmidler som flukonazol (CYP2C9-hemmer) og terbinafin (CYP2D6-hemmer) har
+økt serumnivået av amitriptylin og nortriptylin og kan medføre økt toksisitet. Synkope og torsade de
+pointes har forekommet.
+
+Kombinasjoner som krever forholdsregler for bruk
+
+Serotonerge legemidler slik som buprenorfin, på grunn av økt risiko for serotonergt syndrom, en
+potensielt livstruende tilstand (se pkt. 4.4).
+
+CNS-depressiva: Amitriptylin kan øke de sedative effektene av alkohol, barbiturater og andre CNS-
+depressiva.
+
+Muligheten for at andre legemidler påvirker amitriptylin
+
+Trisykliske antidepressiva (TCA), inkludert amitriptylin, blir primært metabolisert av de hepatiske
+cytokrom P450 isozymene CYP2D6 og CYP2C19, som er polymorfe i populasjonen. Andre
+isozymer involvert i metabolismen av amitriptylin er CYP3A4, CYP1A2 og CYP2C9.
+
+CYP2D6-hemmere: CYP2D6-isozymet kan inhiberes av en rekke legemidler, for eksempel
+nevroleptika, serotonin reopptakshemmere, betablokkere og antiarytmika. Eksempler på sterke
+CYP2D6-hemmere inkluderer bupropion, fluoksetin, paroksetin og kinidin. Disse legemidlene kan
+                                                   6

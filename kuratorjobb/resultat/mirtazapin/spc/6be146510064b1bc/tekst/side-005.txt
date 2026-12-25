@@ -1,0 +1,58 @@
+Eldre
+Eldre er ofte mer følsomme, spesielt for bivirkninger av antidepressiva. Kliniske studier med
+mirtazapin har ikke vist hyppigere forekomst av bivirkninger hos eldre enn hos pasienter i andre
+aldersgrupper.
+
+Hjelpestoffer
+Dette legemidlet inneholder laktose. Pasienter med sjeldne arvelige problemer med
+galaktoseintoleranse, total laktasemangel eller glukose-galaktose malabsorpsjon bør ikke ta dette
+legemidlet.
+
+4.5   Interaksjon med andre legemidler og andre former for interaksjon
+
+Farmakodynamiske interaksjoner
+•    Mirtazapin bør ikke gis samtidig med MAO-hemmere eller i de to påfølgende ukene etter
+     avsluttet behandling med MAO-hemmere. Omvendt bør det gå ca. to uker før pasienter
+     behandlet med mirtazapin behandles med MAO-hemmere (se pkt. 4.3).
+     I tillegg kan, som med SSRI, samtidig bruk av andre serotonerge virkestoffer (L-tryptofan,
+     triptaner, tramadol, buprenorfin, linezolid, metylenblått, SSRI, venlafaksin, litium og
+     johannesurt — Hypericum perforatum) medføre forekomst av serotoninrelaterte effekter
+     (serotonergt syndrom: se pkt. 4.4). Det bør utvises forsiktighet, og tettere oppfølging er påkrevd,
+     når disse virkestoffene kombineres med mirtazapin.
+•    Mirtazapin kan forsterke den sedative effekten av benzodiazepiner og andre beroligende midler
+     (særlig de fleste antipsykotika, antihistamin H1-antagonister, opioider). Det bør utvises
+     forsiktighet når disse legemidlene skrives ut sammen med mirtazapin.
+•    Mirtazapin kan forsterke den dempende effekten som alkohol har på sentralnervesystemet.
+     Pasientene bør derfor rådes til å unngå alkohol når de bruker mirtazapin.
+•    Mirtazapin, gitt i doser på 30 mg én gang daglig, førte til en liten, men statistisk signifikant
+     økning i INR (International Normalised Ratio) hos pasienter som ble behandlet med warfarin.
+     Da en mer uttalt effekt ikke kan utelukkes ved høyere doser av mirtazapin, anbefales det
+     kontroll av INR når warfarin og mirtazapin gis samtidig.
+•    Risikoen for QT-forlengelse og/eller ventrikulær arytmi (f.eks. «torsades de pointes») kan øke
+     ved samtidig bruk av legemidler som forlenger QTc-intervallet (f.eks. enkelte antipsykotika og
+     antibiotika).
+
+Farmakokinetiske interaksjoner
+•    Karbamazepin og fenytoin, CYP3A4-indusere, økte mirtazapinclearance til omtrent det
+     dobbelte, noe som resulterte i en gjennomsnittlig reduksjon i plasmakonsentrasjonen på
+     henholdsvis 45 % og 60 %. Når karbamazepin eller en annen induser av levermetabolismen
+     (f.eks. rifampicin) gis sammen med mirtazapin, er det mulig at mirtazapindosen må økes.
+     Dersom behandling med slike legemidler avsluttes, kan det bli nødvendig å redusere
+     mirtazapindosen.
+•    Samtidig bruk av den sterke CYP3A4-hemmeren ketokonazol økte maksimalt plasmanivå og
+     AUC for mirtazapin med henholdsvis ca. 40 % og 50 %.
+•    Samtidig bruk av cimetidin (svak CYP1A2-, CYP2D6- og CYP3A4-hemmer) og mirtazapin
+     kan øke gjennomsnittlig plasmakonsentrasjon av mirtazapin mer enn 50 %. Det bør utvises
+     forsiktighet, og det være nødvendig å redusere dosen, når mirtazapin gis samtidig med sterke
+     CYP3A4-hemmere, HIV-proteasehemmere, azol-antimykotika, erytromycin, cimetidin eller
+     nefazodon.
+•    Interaksjonsstudier indikerte ikke relevant farmakokinetisk påvirkning ved samtidig behandling
+     med mirtazapin og paroksetin, amitriptylin, risperidon eller litium.
+
+Pediatrisk populasjon
+Interaksjonsstudier har kun blitt utført hos voksne.
+
+
+
+
+                                                   5

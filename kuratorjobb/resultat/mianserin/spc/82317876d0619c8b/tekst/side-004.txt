@@ -1,0 +1,54 @@
+Deprimerte pasienter har en rekke symptomer som kan være forbundet med sykdommen i seg selv
+(munntørrhet, forstoppelse, akkommodasjonsforstyrrelser). Derfor er det av og til vanskelig å avgjøre
+hvilke symptomer som er en følge av sykdommen og hvilke som er en følge av behandlingen med
+Mianserin Viatris.
+
+ Organklassesystem                                Beregnet bivirkningsfrekvens
+
+
+                           Ukjent frekvens (kan ikke anslås ut ifra tilgjengelige data)
+ Sykdommer i blod og       Bloddyskrasier, vanligvis i form av granulocytopeni eller agranulocytose
+ lymfatiske organer        (se også pkt. 4.4)
+ Stoffskifte og            Vektøkning
+ ernæringsbetingede
+ sykdommer
+ Psykiatriske lidelser     Hypomanier
+                           Tendenser til selvmord og selvmordsrelatert adferd*
+ Nevrologiske              Sedasjon som opptrer ved innledende behandling og avtar ved fortsatt
+ sykdommer                 behandling (NB! dosereduksjon fører vanligvis ikke til mindre sedasjon
+                           men kan skade den antidepressive effekten)
+                           Kramper
+                           Hyperkinesi (”restless legs”)
+                           Malignt nevroleptikasyndrom
+ Hjertesykdommer           Bradykardi etter innledende dose
+                           QT- forlengelse i EKG
+                           Torsades de pointes
+ Karsykdommer              Hypotensjon
+ Sykdommer i lever og      Forhøyede leverenzymverdier
+ galleveier                Gulsott
+                           Hepatitt
+                           Unormal leverfunksjon
+ Hud- og                   Eksantem
+ underhudssykdommer
+ Sykdommer i muskler,      Artralgi
+ bindevev og skjelett
+
+ Lidelser i                Gynekomasti
+ kjønnsorganer og
+ brystsykdommer
+
+ Generelle lidelser        Ødemer
+
+*Tilfeller av selvmordstanker og selvmordsrelatert adferd har vært rapportert i forbindelse med
+mianserinbehandling eller like etter behandlingsstopp (se pkt. 4.4).
+
+Melding av mistenkte bivirkninger
+Melding av mistenkte bivirkninger etter godkjenning av legemidlet er viktig. Det gjør det mulig å
+overvåke forholdet mellom nytte og risiko for legemidlet kontinuerlig. Helsepersonell oppfordres til å
+melde enhver mistenkt bivirkning. Dette gjøres via meldeskjema som finnes på nettsiden til
+Direktoratet for medisinske produkter: www.dmp.no/meldeskjema.
+
+4.9   Overdosering
+
+Det vanligste symptomet på akutt overdosering er forlenget sedasjon. Hjertearytmier, kramper,
+alvorlig blodtrykksfall og respirasjonshemning forekommer sjelden. QT-forlengelse i EKG og torsades

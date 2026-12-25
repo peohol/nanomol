@@ -1,0 +1,53 @@
+• QT-forlengelse og ventrikulære arytmier (inkludert torsades de pointes) er rapportert etter
+  markedsføring av mianserin (se pkt. 4.8). Mianserin skal brukes med forsiktighet hos pasienter med
+  risikofaktorer for forlengelse av QT/torsades de pointes, inkludert medfødt lang QT-tid-syndrom,
+  alder over 65 år, kvinnelig kjønn, strukturell hjertesykdom/venstre ventrikulær dysfunksjon, nyre-
+  eller leversykdom, bruk av legemidler som hemmer metabolismen av mianserin og samtidig bruk
+  av andre legemidler som gir QTc-forlengelse (se pkt. 4.5). Hypokalemi og hypomagnesemi skal
+  korrigeres før behandling. Det bør vurderes å seponere mianserin eller redusere dosen dersom QTc-
+  intervallet er >500 ms eller øker med >60 ms.
+• Pasienter med trangvinkelglaukom eller symptomer på prostatahypertrofi bør også overvåkes, selv
+  om antikolinerge bivirkninger ikke forventes under behandling med mianserin.
+• Behandlingen seponeres ved forekomst av gulsott eller kramper.
+• Epileptikere bør være under adekvat kontroll i løpet av behandlingen.
+
+4.5   Interaksjon med andre legemidler og andre former for interaksjon
+
+• Mianserin kan potensere alkoholens dempende effekt på sentralnervesystemet, og pasienter bør
+  rådes til å unngå bruk av alkohol under behandlingen.
+• Mianserin bør ikke gis samtidig med MAO-hemmere (som f.eks. moklobemid, tranylcypromin og
+  linezolid) eller i løpet av 2 uker etter avsluttet behandling med MAO-hemmer. Likeledes bør det gå
+  ca. 2 uker før pasienter som har blitt behandlet med mianserin bør behandles med MAO-hemmere
+  (se pkt. 4.3). Mianserin interagerer ikke med klonidin, metyldopa eller propranolol (verken alene
+  eller i kombinasjon med hydralazin). Det er likevel anbefalt at blodtrykket monitoreres hos
+  pasienter som får samtidig behandling med antihypertensiva.
+• Som andre antidepressiva, kan mianserin påvirke metabolismen til kumarinderivater som f.eks.
+  warfarin, og gjøre det nødvendig med overvåkning.
+• Samtidig behandling med antiepileptika som fenytoin, fenobarbital og karbamazepin gir lavere
+  plasmanivåer av mianserin.
+• Risikoen for QT-forlengelse og/eller ventrikulære arytmier (f. eks. torsades de pointes) øker ved
+  samtidig bruk med andre legemidler som forlenger QTc-intervallet (som f. eks. noen antipsykotika
+  og antibiotika). Les preparatomtalen for andre legemidler som administreres samtidig med
+  Mianserin Viatris for informasjon om deres effekt på QTc-intervallet.
+
+4.6   Fertilitet, graviditet og amming
+
+Graviditet
+Data på bruk hos et begrenset antall gravide kvinner indikerer ingen skadelige effekter av mianserin på
+svangerskapsforløpet eller på helsen til fosteret/det nyfødte barnet. Ingen andre relevante
+epidemiologiske data er tilgjengelige i dag. Dyrestudier indikerer ingen direkte eller indirekte
+skadelige effekter på svangerskapsforløpet, embryo-/fosterutvikling, fødsel og/eller postnatal utvikling
+(se pkt. 5.3).
+Forsiktighet må utvises ved forskrivning til gravide kvinner. Tilsvarende som for trisykliske
+antidepressiva skal mianserin bare brukes på streng indikasjon i siste del av svangerskapet.
+
+Amming
+Mianserin går over i morsmelk. Det er mulig at barn som ammes kan påvirkes. Preparatet bør derfor
+ikke brukes under amming.
+
+4.7   Påvirkning av evnen til å kjøre bil og bruke maskiner
+
+Legemidlet kan påvirke evnen til å kjøre bil og bruke maskiner, særlig de første dagene av
+behandlingen.
+
+4.8   Bivirkninger

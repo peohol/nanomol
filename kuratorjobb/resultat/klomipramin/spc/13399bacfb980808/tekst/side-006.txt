@@ -1,0 +1,57 @@
+administrering av fluvoksamin økte serumnivået av klomipramin ved ”steady state” 4 ganger
+(serumnivået av N-desmetylklomipramin ble halvert). Se pkt. 4.4.
+
+Serotonerge legemidler
+Risiko for serotonergt syndrom øker ved samtidig bruk av serotonerge legemidler slik som MAO-
+hemmere, selektive serotoninreopptakshemmere (SSRIer), serotonin- og
+noradrenalinreopptakshemmere (SNRIer), trisykliske antidepressiva, buprenorfin/opioider eller litium
+(se pkt. 4.4).
+En utvaskingsperiode på to til tre uker anbefales før og etter behandling med fluoksetin.
+
+Interaksjoner som bør vurderes
+
+Interaksjoner som medfører økt effekt av Anafranil
+
+Samtidig administrering av CYP2D6-hemmere kan medføre opptil 3 ganger økt konsentrasjon av
+begge aktive komponenter hos pasienter som er raske debrisoquin/spartein-omsettere og dermed
+konvertere dem til fenotypen langsomme omsettere. Samtidig administrering av CYP1A2, CYP2C9
+og CYP3A4-hemmere forventes å gi økt konsentrasjon av klomipramin og redusert konsentrasjon av
+N-desmetylklomipramin. Dette vil ikke nødvendigvis påvirke den totale farmakologien.
+
+Terbinafin
+Samtidig administrering av Anafranil og det orale antifugale legemidlet terbinafin, en sterk hemmer av
+CYP2D6, kan resultere i økt eksponering og akkumulering av klomipramin og dens N-demetylerte
+metabolitt. Derfor kan dosejustering av Anafranil være nødvendig når det gis samtidig med terbinafin.
+
+Cimetidin
+Samtidig administrering med histamin (H2)-reseptorantagonisten cimetidin (hemmer av flere P450-
+enzymer, inkludert CYP2D6 og CYP3A4) kan øke plasmakonsentrasjonen av trisykliske
+antidepressiva. I slike tilfeller må derfor dosen av trisykliske antidepressiva reduseres.
+
+Orale antikonseptiva
+Det foreligger ingen dokumentasjon på interaksjon mellom klomipramin (25 mg/døgn) og orale
+antikonseptiva (etinyløstradiol 15 mikrog/døgn eller 30 mikrog/døgn). Østrogener er ikke kjente
+hemmere av CYP2D6, det viktigste enzymet i omdanning av klomipramin, og interaksjon er derfor
+ikke forventet. Selv om det er observert noen få tilfeller av økt terapeutisk respons og bivirkninger ved
+samtidig bruk av høydose østrogen (50 mikrog/døgn) og det trisykliske antidepressivumet imipramin,
+er det uklart om dette har relevans for samtidig bruk av klomipramin og lavdose østrogen. Det
+anbefales at terapeutisk respons av trisykliske antidepressiva monitoreres ved behandling med
+høydose østrogen (50 mikrog/døgn) for å vurdere om dosejustering er nødvendig.
+
+Antipsykotika
+Samtidig behandling med neuroleptika (f.eks. fentiaziner) kan gi økt plasmanivå av trisykliske
+antidepressiva, lavere krampeterskel og krampeanfall. Kombinasjon med tioridazin kan føre til
+alvorlige hjertearytmier.
+
+Metylfenidat
+Metylfenidat (f.eks. Ritalin) kan også potensielt gi økt konsentrasjon av trisykliske antidepressiva ved
+å hemme metaboliseringen. Det kan være nødvendig å redusere dosen av det trisykliske
+antidepressivumet.
+
+Valproat
+Valproat hemmer CYP2C og UGT-enzymer. Samtidig bruk med klomipramin kan resultere i økte
+serumnivåer av klomipramin og desmetylklomipramin.
+
+Grapefrukt, grapefruktjuice eller tranebærjuice
+Grapefrukt, grapefruktjuice eller tranebærjuice kan øke plasmakonsentrasjonen av klomipramin.
+                                                    6

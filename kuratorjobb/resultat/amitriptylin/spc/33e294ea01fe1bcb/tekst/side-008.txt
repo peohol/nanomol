@@ -1,0 +1,54 @@
+vurdering av nytte/risiko.
+
+Ved kronisk bruk og etter administrering i de siste ukene av svangerskapet, kan neonatale
+abstinenssymptomer forekomme. Dette kan omfatte irritabilitet, hypertoni, tremor, uregelmessig pust,
+utilstrekkelig væskeinntak, kraftig gråting og mulige antikolinerge symptomer (urinretensjon,
+forstoppelse).
+
+Amming
+Amitriptylin og dets metabolitter utskilles i morsmelk (tilsvarende 0,6-1 % av morens dose). En risiko
+for barn som ammes kan ikke utelukkes. Tatt i betraktning fordelene av amming for barnet og
+fordelene av behandling for moren, må det tas en beslutning om ammingen skal opphøre eller om
+behandlingen med dette legemidlet skal avsluttes/avstås fra.
+
+Fertilitet
+Amitriptylin reduserer drektighetsfrekvensen hos rotte (se pkt. 5.3). Det er ingen tilgjengelige data på
+effekter av amitriptylin med hensyn på fertilitet hos mennesker (se pkt. 5.3.)
+
+4.7     Påvirkning av evnen til å kjøre bil og bruke maskiner
+
+Amitriptylin er et sedativum.
+Pasienter som har fått forskrevet psykotrope legemidler kan forventes å ha en viss nedsettelse i
+generell oppmerksomhet og konsentrasjon, og bør advares om at de kan ha nedsatt evne til å kjøre bil
+eller bruke maskiner. Disse bivirkningene kan forsterkes ved samtidig inntak av alkohol.
+
+4.8     Bivirkninger
+
+På samme måte som andre trisykliske antidepressiva, kan amitriptylin indusere bivirkninger. Enkelte
+av bivirkningene nevnt nedenfor, f.eks. hodepine, tremor, oppmerksomhetsforstyrrelser, forstoppelse
+og nedsatt libido, kan også være symptomer på depresjon og vil vanligvis avta når depresjonen bedres.
+
+Alvorlige kutane bivirkninger (SCAR), inkludert legemiddelreaksjoner med eosinofili og systemiske
+symptomer (DRESS), er rapportert i forbindelse med amitriptylin (se pkt. 4.4)
+
+I tabellen under brukes følgende inndeling:
+MedDRA organklassesystem (SOC)/foretrukket betegnelse (PT):
+Svært vanlige (1/10)
+Vanlige (1/100, <1/10)
+Mindre vanlige (1/1000, <1/100)
+Sjeldne (1/10 000, <1/1000)
+Svært sjeldne (<1/10 000)
+Ikke kjent (kan ikke anslås ut ifra tilgjengelige data)
+
+ MedDRA organklassesystem           Frekvens                        Foretrukket betegnelse
+ Sykdommer i blod og                Sjeldne                         Beinmargsdepresjon,
+ lymfatiske organer                                                 agranulocytose,
+                                                                    leukopeni, eosinofili,
+                                                                    trombocytopeni.
+ Stoffskifte- og                    Sjeldne                         Nedsatt appetitt.
+ ernæringsbetingede                 Ikke kjent                      Anoreksi, økt eller redusert
+ sykdommer                                                          blodsukkernivå.
+ Psykiatriske lidelser              Svært vanlige                   Aggresjon.
+                                    Vanlige                         Forvirringstilstand, nedsatt libido,
+                                                                    agitasjon.
+                                    Mindre vanlige                  Hypomani, mani, angst, insomni,

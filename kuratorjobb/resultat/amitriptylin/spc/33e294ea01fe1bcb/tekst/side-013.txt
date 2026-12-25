@@ -1,0 +1,54 @@
+Utskillelsen foregår hovedsakelig via urin. Renal eliminasjon av uendret amitriptylin er ubetydelig
+(ca. 2 %).
+
+Steady state plasmanivåer av amitriptylin+nortriptylin oppnås innen en uke for de fleste pasienter, og
+ved steady state består plasmanivået av omtrent like deler av amitriptylin og nortriptylin døgnet rundt
+etter behandling med konvensjonelle tabletter 3 ganger om dagen.
+
+Eldre pasienter
+Lengre halveringstider og reduserte perorale (Clo) clearance-verdier på grunn av nedsatt metabolisme
+er vist hos eldre pasienter.
+
+Nedsatt leverfunksjon
+Nedsatt leverfunksjon kan redusere utskillelse via lever, noe som resulterer i økte plasmanivåer.
+Forsiktighet bør utvises ved behandling av disse pasientene (se pkt. 4.2).
+
+Nedsatt nyrefunksjon
+Nyresvikt har ingen innvirkning på kinetikken.
+
+Polymorfisme
+Metabolismen er knyttet til genetisk polymorfisme (CYP2D6 og CYP2C19) (se pkt. 4.2).
+
+Farmakokinetiske/farmakodynamiske forhold
+Plasmakonsentrasjon av amitriptylin og nortriptylin varierer mye mellom personer, og det er ikke
+fastslått noen direkte korrelasjon med terapeutisk respons.
+Den terapeutiske plasmakonsentrasjonen ved depresjon er ca. 80-200 ng/ml (280-700 nmol/liter) (for
+amitriptylin + nortriptyline). Nivåer over 300–400 ng/ml er forbundet med økt risiko for forstyrrelser i
+hjertets ledningsevne i form av forlenget QRS-kompleks eller AV-blokk.
+
+5.3   Prekliniske sikkerhetsdata
+
+Amitriptylin hemmet ionekanaler som er ansvarlige for hjertets repolarisering (hERG-kanaler), i øvre
+mikromolarområde for terapeutiske plasmakonsentrasjoner. Amitriptylin kan derfor øke risikoen for
+hjertearytmi (se pkt. 4.4).
+
+Det genotoksiske potensialet til amitriptylin er undersøkt i ulike studier in vitro og in vivo. Disse
+undersøkelsene avdekket delvis motstridende resultater, spesielt kunne ikke potensialet for å kunne
+indusere kromosomavvik utelukkes. Langtids karsinogenisitetsstudier er ikke utført.
+
+I reproduksjonsstudier ble teratogene effekter ikke sett hos mus, rotte eller kanin, da amitriptylin ble
+gitt peroralt i doser på 2-40 mg/kg/dag (inntil 13 ganger maksimal anbefalt human amitriptylindose på
+150 mg/dag eller 3 mg/kg/dag for en pasient på 50 kg). Litteraturdata antyder imidlertid en risiko for
+misdannelser og forsinkelser i forbeining hos mus, hamster, rotte og kanin ved 933 ganger maksimal
+anbefalt dose. Det var en mulig sammenheng med effekt på fertilitet hos rotte, det vil si en lavere
+drektighetsfrekvens. Årsaken til effekten på fertilitet er ukjent.
+
+
+6.    FARMASØYTISKE OPPLYSNINGER
+
+6.1   Fortegnelse over hjelpestoffer
+
+Laktosemonohydrat
+Maisstivelse
+Povidon
+Magnesiumstearat

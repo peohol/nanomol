@@ -1,0 +1,57 @@
+Forsiktighet må utvises ved forskriving til gravide kvinner. Dersom mirtazapin brukes fram til eller
+kort tid før fødselen, anbefales postnatal overvåking av den nyfødte for å gjøre rede for mulige
+effekter av avsluttet behandling.
+
+Amming
+Dyrestudier og begrensede humandata viser at mirtazapin kun skilles ut i brystmelk i svært små
+mengder. En avgjørelse om hvorvidt amming skal fortsette/avbrytes eller behandling med mirtazapin
+skal fortsette/avbrytes bør tas på bakgrunn av fordelen barnet har av amming og fordelen kvinnen har
+av behandling med mirtazapin.
+
+Fertilitet
+Prekliniske reproduskjonstoksisitetsstuder hos dyr viste ingen effekt på fertilitet.
+
+4.7   Påvirkning av evnen til å kjøre bil og bruke maskiner
+
+Mirtazapin har liten eller moderat påvirkning på evnen til å kjøre bil og bruke maskiner. Mirtazapin
+kan svekke konsentrasjon og oppmerksomhet (særlig i den innledende fasen av behandlingen).
+Pasienter bør unngå å utføre potensielt farlige oppgaver som krever oppmerksomhet og god
+konsentrasjon, som å kjøre bil eller betjene maskiner, hvis de føler seg påvirket.
+
+4.8   Bivirkninger
+
+Hos pasienter med depresjon opptrer en rekke symptomer som kan assosieres med selve
+sykdommen. Det er derfor av og til vanskelig å skille mellom hvilke symptomer som skyldes
+sykdommen og hvilke som er et resultat av behandling med mirtazapin.
+
+Oppsummering av sikkerhetsprofilen
+De vanligst rapporterte bivirkningene som forekom hos mer enn 5 % av pasientene som ble behandlet
+med mirtazapin i randomiserte placebokontrollerte studier (se nedenfor), er søvnighet, sedasjon,
+munntørrhet, vektøkning, økt appetitt, svimmelhet og fatigue.
+Alvorlige kutane hudbivirkninger (SCARs), inkludert Stevens-Johnsons syndrom (SJS), toksisk
+epidermal nekrolyse (TEN), legemiddelindusert utslett med eosinofili og systemiske symptomer
+(DRESS), bulløs dermatitt og erythema multiforme er rapportert i forbindelse med
+mirtazapinbehandling (se pkt. 4.4).
+
+
+Bivirkningstabell
+Alle randomiserte placebokontrollerte studier hos pasienter (inkludert andre indikasjoner enn
+depressiv sykdom), er evaluert med hensyn på bivirkninger av mirtazapin. Meta-analysen dreide seg
+om 20 studier med en planlagt behandlingsvarighet opptil 12 uker, med 1501 pasienter
+(134 menneskeår) som fikk mirtazapindoser opptil 60 mg og 850 pasienter (79 menneskeår) som fikk
+placebo. Forlengelsesfaser av disse studiene har blitt utelukket for å bevare sammenlignbarheten med
+placebobehandling.
+Tabell 1 viser insidensen av ulike kategorier av bivirkninger som forekom statistisk signifikant
+hyppigere under behandling med mirtazapin enn med placebo i kliniske studier, og i tillegg
+bivirkninger fra spontanrapportering. Frekvensen av bivirkninger fra spontanrapportering er basert på
+rapporteringsraten av disse hendelsene i de kliniske studiene. Frekvensen av bivirkninger fra
+spontanrapportering, der tilsvarende hendelser ikke ble observert med mirtazapin i de randomiserte
+placebokontrollerte studiene, er klassifisert som ”ikke kjent”.
+
+Tabell 1. Bivirkninger av mirtazapin
+
+Organklasse-         Svært         Vanlige          Mindre vanlige      Sjeldne           Ikke kjent (kan ikke
+system               vanlige       (≥ 1/100 til     (≥ 1/1000 til       (≥ 1/10 000 til   anslås ut ifra
+                     (≥ 1/10)      < 1/10)          < 1/100)            < 1/1000)         tilgjengelige data).
+Sykdommer i                                                                               Beinmargsdepresjon
+blod og                                                                                   (granulocytopeni,

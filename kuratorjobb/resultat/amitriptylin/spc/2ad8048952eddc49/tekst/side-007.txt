@@ -1,0 +1,59 @@
+gi betydelige reduksjoner i TCA-metabolismen og markante økninger i plasmakonsentrasjonen.
+Vurder å overvåke TCA-plasmanivåene når en TCA skal gis samtidig med et annet legemiddel som
+er kjent for å være en sterk hemmer av CYP2D6. Dosejustering av amitriptylin kan bli nødvendig
+(se pkt. 4.2). Forsiktighet anbefales ved samtidig administrering av amitriptylin med duloksetin, en
+moderat CYP2D6-hemmer.
+
+Andre cytokrom P450-hemmere: Cimetidin, metylfenidat og kalsiumkanalblokkere (for eksempel
+diltiazem og verapamil) kan øke plasmanivået av trisykliske antidepressiva og ledsagende toksisitet.
+
+CYP3A4- og CYP1A2-isozymer metaboliserer amitriptylin i mindre grad. Fluvoksamin (sterk
+CYP1A2-hemmer) viste seg imidlertid å øke amitriptylin plasmakonsentrasjonen, og denne
+kombinasjonen bør unngås. Klinisk relevante interaksjoner kan forventes ved samtidig bruk av
+amitriptylin og sterke CYP3A4-hemmere som ketokonazol, itrakonazol og ritonavir.
+
+Trisykliske antidepressiva og nevroleptika hemmer metabolismen av hverandre. Dette kan føre til en
+redusert krampeterskel og anfall. Det kan bli nødvendig å justere dosen av disse legemidlene.
+
+Cytokrom P450-indusere: Rifampicin, fenytoin, barbiturater, karbamazepin og johannesurt
+(hypericum perforatum) kan øke metabolismen av trisykliske antidepressiva og resultere i lavere
+plasmanivåer av trisykliske antidepressiva og redusert antidepressiv respons.
+
+I nærvær av etanol økte plasmakonsentrasjonen av fritt amitriptylin og nortriptylinkonsentrasjonen.
+
+Natriumvalproat og valpromid kan medføre forhøyet plasmakonsentrasjonen av amitriptylin.
+Klinisk overvåking er derfor anbefalt.
+
+
+
+
+4.6    Fertilitet, graviditet og amming
+
+ Graviditet
+
+ For amitriptylin er bare begrensede kliniske data tilgjengelig ang. eksponering under graviditet.
+
+ Dyrestudier har vist reproduksjonstoksisitet (se pkt. 5.3).
+ Amitriptylin anbefales ikke under graviditet hvis ikke strengt nødvendig og bare etter nøye
+ vurdering av nytte/risiko.
+
+ Under kronisk bruk og etter administrasjon i de siste ukene av svangerskapet kan neonatale
+ abstinenssymptomer forekomme. Dette kan inkludere irritabilitet, hypertoni, tremor, uregelmessig
+ pust, utilstrekkelig væskeinntak, kraftig gråting og mulige antikolinerge symptomer (urinretensjon,
+ forstoppelse).
+
+ Amming
+
+ Amitriptylin og dets metabolitter utskilles i morsmelk (tilsvarende 0,6–1 % av morens dose). En
+ risiko for det diende barnet kan ikke utelukkes. Det må derfor avgjøres å avbryte ammingen eller å
+ seponere/avstå fra behandling med dette legemidlet, tatt i betraktning fordelene av diingen for
+ barnet og fordelene av behandling for moren.
+
+ Fertilitet
+
+ Amitriptylin reduserte graviditetsraten hos rotter (se pkt. 5.3).
+ Ingen data om effektene av amitriptylin på human fertilitet er tilgjengelig.
+
+ 4.7    Påvirkning av evnen til å kjøre bil og bruke maskiner
+
+                                                   7

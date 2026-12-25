@@ -1,0 +1,59 @@
+5.2   Farmakokinetiske egenskaper
+
+Absorpsjon
+
+Filmdrasjerte tabletter
+
+Peroral administrasjon av tabletter resulterer i maksimale serumnivåer etter omtrent 4 timer. (tmaks =
+3,89 ± 1,87 timer, intervall 1,93–7,98 timer). Etter peroral administrasjon av 50 mg, gjennomsnittlig
+Cmaks = 30,95 ± 9,61 ng/ml, intervall 10,85–45,70 ng/ml (111,57 ± 34,64 nmol/l, intervall 39,06–
+164,52 nmol/l). Gjennomsnittlig absolutt biotilgjengelighet er 53 % (Fabs = 0,527 ± 0,123, intervall
+0,219–0,756).
+
+Distribusjon
+
+Tilsynelatende distribusjonsvolum (Vd)β beregnet etter intravenøs administrasjon er 1221 L ± 280 L,
+intervall 769–1702 L (16 ± 3 L/kg).
+Plasmaproteinbinding er ca. 95 %.
+Amitriptylin og hovedmetabolitten nortriptylin passerer placentabarrieren.
+
+Hos ammende mødre blir amitriptylin og nortriptylin utskilt i små mengder i morsmelken. Forholdet
+melkekonsentrasjon/plasmakonsentrasjon hos kvinner er omtrent 1:1. Anslått daglig
+spedbarnseksponering (amitriptylin + nortriptylin) er i gjennomsnitt 2 % av de tilsvarende maternale
+vektrelaterte dosene av amitriptylin (i mg/kg) (se pkt. 4.6).
+
+Biotransformasjon
+
+In vitro foregår metabolismen av amitriptylin hovedsakelig med demetylering (CYP2C19, CYP3A4)
+og hydroksylering (CYP2D6), etterfulgt av konjugering med glukuronsyre. Andre involverte
+isozymer er CYP1A2 og CYP2C9. Metabolismen er gjenstand for genetisk polymorfisme. Den
+viktigste aktive metabolitten er det sekundære aminet, nortriptylin.
+Nortriptylin er en mer potent hemmer av noradrenalinopptak enn av serotoninopptak, mens
+amitriptylin hemmer opptaket av noradrenalin og serotonin like godt. Andre metabolitter, som cis-
+og trans-10-hydroksyamitriptylin og cis- og trans-10-hydroksynortriptylin har samme profil som
+nortriptylin, men er betydelig svakere. Demetylnortriptylin og amitriptylin-N-oksid er bare til stede i
+plasma i små mengder. Det sistnevnte er nesten inaktivt. Alle metabolittene er mindre antikolinerge
+enn amitriptylin og nortriptylin. I plasma dominerer mengden av totalt 10 hydroksynortriptylin, men
+de fleste av metabolittene er konjugerte.
+
+Eliminasjon
+
+Halveringstiden for eliminasjon av (t½ β) amitriptylin etter peroral administrasjon er omtrent 25 timer
+(24,65 ± 6,31 timer, intervall 16,49–40,36 timer). Gjennomsnittlig systemisk clearance (Cls) er 39,24
+± 10,18 L/h, intervall 24,53–53,73 L/t.
+
+Utskillelsen foregår hovedsakelig i urinen. Renal eliminasjon av uendret amitriptylin er ubetydelig
+(omtrent 2 %).
+
+
+Steady state plasmanivåer av amitriptylin + nortriptylin nås innen en uke for de fleste pasienter, og
+steady state plasmanivået omfatter omtrent like deler av amitriptylin og nortriptylin døgnet rundt
+etter behandling med konvensjonelle tabletter 3 ganger om dagen.
+
+Eldre pasienter
+Lengre halveringstider og redusert oral (Clo) clearanceverdier på grunn av en redusert metabolisme
+er påvist hos eldre pasienter.
+
+Redusert leverfunksjon
+Redusert leverfunksjon kan redusere utskillelse via lever, noe som resulterer i høyere plasmanivåer
+                                                   12

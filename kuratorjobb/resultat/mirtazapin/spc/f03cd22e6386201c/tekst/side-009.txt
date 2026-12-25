@@ -1,0 +1,57 @@
+Klinisk effekt og sikkerhet
+Den histamin H1-antagonistiske effekten til mirtazapin assosieres med preparatets sederende
+egenskaper. Det har praktisk talt ingen antikolinerg aktivitet og ved terapeutiske doser har det kun
+begrenset effekt på det kardiovaskulære systemet (f.eks. ortostatisk hypotensjon).
+
+I en randomisert, placebo- og moksifloksacinkontrollert klinisk studie som omfattet 54 friske frivillige
+ble effekten av Remeron (mirtazapin) på QTc-intervall studert ved bruk av en vanlig dose på 45 mg og
+en supraterapeutisk dose på 75 mg. Lineær modellering av e-maks antydet at forlengelse av QTc-
+intervaller forble under terskelen for klinisk betydningsfull forlengelse (se pkt. 4.4).
+
+Pediatrisk populasjon
+To randomiserte, dobbeltblinde, placebokontrollerte studier på barn i alderen 7-18 år med depresjon
+(MDD) (n=259), som brukte en fleksibel dosering de første 4 ukene (15-45 mg mirtazapin) og deretter
+en fast dose (15, 30, 45 mg mirtazapin) i 4 uker, kunne ikke vise signifikante forskjeller mellom
+mirtazapin og placebo på det primære og alle sekundære endepunkter. Signifikant vektøkning (≥ 7 %)
+ble sett hos 48,8 % av de Remeron-S-behandlede pasientene sammenlignet med 5,7 % i placeboarmen.
+Urtikaria (11,8 % vs. 6,8 %) og hypertriglyseridemi (2,9 % vs. 0 %) ble også sett ofte.
+
+5.2   Farmakokinetiske egenskaper
+
+Absorpsjon
+Etter oral administrering av Remeron-S absorberes virkestoffet mirtazapin raskt og godt
+(biotilgjengelighet  50 %), og når maksimal plasmakonsentrasjon etter ca. 2 timer. Matinntak har
+ingen påvirkning på farmakokinetikken til mirtazapin.
+
+Distribusjon
+Proteinbindingsgraden er ca. 85 %.
+
+Biotransformasjon
+Biotransformasjon skjer hovedsakelig ved demetylering og oksidasjon, fulgt av konjugering. In vitro-
+data fra humane levermikrosomer indikerer at cytokrom P450 enzymene CYP2D6 og CYP1A2 er
+involvert i dannelsen av 8-hydroksymetabolitten til mirtazapin, mens CYP3A4 er antatt å være
+ansvarlig for dannelsen av N-demetyl- og N-oksidmetabolittene. Demetylmetabolitten er
+farmakologisk aktiv og ser ut til å ha den samme farmakokinetiske profilen som modersubstansen.
+
+Eliminasjon
+Mirtazapin metaboliseres i høy grad og elimineres via urin og fæces i løpet av få dager. Den
+gjennomsnittlige halveringstiden er 20-40 timer, lengre halveringstider, opptil 65 timer, har av og til
+vært observert. Kortere halveringstid er sett hos unge menn. Halveringstiden for eliminasjon er
+tilstrekkelig til å rettferdiggjøre dosering én gang daglig. Steady state nås etter 3-4 dager, etter dette er
+det ingen ytterligere akkumulering.
+
+Linearitet/ikke-linearitet
+Mirtazapin har lineær farmakokinetikk ved anbefalt dosering.
+
+Spesielle populasjoner
+Clearance av mirtazapin kan være redusert ved nedsatt nyre- eller leverfunksjon.
+
+5.3   Prekliniske sikkerhetsdata
+
+Prekliniske data indikerer ingen spesiell fare for mennesker basert på konvensjonelle studier av
+sikkerhetsfarmakologi, toksisitetstester ved gjentatt dosering, gentoksisitet, karsinogent potensiale
+eller reproduksjons- og utviklingstoksisitet.
+I reproduksjonstoksisitetsstudier på rotter og kaniner ble ingen teratogene effekter observert. Ved
+dobbelt systemisk eksponering sammenlignet med maksimal terapeutisk eksponering hos mennesker,
+var det en økning i postimplantasjonstap, nedgang i fødselsvekt for ungene, og reduksjon i ungenes
+overlevelse i løpet av de første tre dagene med diegivning hos rotter.

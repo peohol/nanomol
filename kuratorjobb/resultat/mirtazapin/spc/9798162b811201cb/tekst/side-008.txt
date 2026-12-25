@@ -1,0 +1,60 @@
+Organklasse-          Svært          Vanlige           Mindre vanlige       Sjeldne               Ikke kjent (kan ikke
+system                vanlige        (≥ 1/100 til      (≥ 1/1000 til        (≥ 1/10 000 til       anslås ut ifra
+                      (≥ 1/10)       < 1/10)           < 1/100)             < 1/1000)             tilgjengelige data).
+nyre og urinveier
+Lidelser i                                                                                        Priapisme
+kjønnsorganer og
+brystsykdommer
+Generelle lidelser                   Perifert                                                     Generalisert ødem,
+og reaksjoner på                     ødem1,                                                       lokalisert ødem
+administrasjons-                     fatigue
+stedet
+Undersøkelser                                                                                     Økt kreatininkinase
+1)
+   I kliniske studier forekom disse bivirkningene statistisk signifikant hyppigere under behandling med
+mirtazapin enn med placebo.
+2)
+   I kliniske studier forekom disse bivirkningene hyppigere under behandling med placebo enn med mirtazapin,
+men ikke statistisk signifikant hyppigere.
+3)
+   I kliniske studier forekom disse bivirkningene statistisk signifikant hyppigere under behandling med placebo
+enn med mirtazapin.
+4)
+   NB: dosereduksjon fører vanligvis ikke til mindre søvnighet/sedasjon, men kan skade den antidepressive
+effekten.
+5)
+   Under behandling med antidepressiva i alminnelighet kan angst og søvnløshet (som kan være symptomer på
+depresjon) utvikle seg eller forsterkes. Under behandling med mirtazapin har utvikling eller forverring av angst
+og søvnløshet vært rapportert.
+6)
+   Tilfeller av selvmordstanker og selvmordsrelatert adferd har vært rapportert i forbindelse med
+mirtazapinbehandling eller like etter behandlingsstopp (se pkt 4.4)
+7)
+   Bedring i de fleste tilfeller ved seponering av legemidlet.
+
+I laboratorieprøver i kliniske studier har forbigående økning i transaminaser og
+gammaglutamyltransferase vært observert (imidlertid har tilhørende bivirkninger ikke vært rapportert
+statistisk signifikant hyppigere med mirtazapin enn med placebo).
+
+Pediatrisk populasjon
+Følgende bivirkninger ble observert hyppig i kliniske studier hos barn: vektøkning, urtikaria og
+hypertriglyseridemi (se også pkt. 5.1).
+
+Melding av mistenkte bivirkninger
+Melding av mistenkte bivirkninger etter godkjenning av legemidlet er viktig. Det gjør det mulig å
+overvåke forholdet mellom nytte og risiko for legemidlet kontinuerlig. Helsepersonell oppfordres til å
+melde enhver mistenkt bivirkning. Dette gjøres via meldeskjema som finnes på nettsiden til Statens
+legemiddelverk: www.legemiddelverket.no/meldeskjema.
+
+4.9    Overdosering
+
+Erfaring med overdosering av mirtazapin alene indikerer at symptomene vanligvis er milde. Dempet
+aktivitet av sentralnervesystemet med desorientering og forlenget sedasjon har vært rapportert sammen
+med takykardi og mild hyper- eller hypotensjon. Det er imidlertid en mulighet for mer alvorlige utfall
+(inkludert fatale tilfeller) ved doser som er mye høyere enn den terapeutiske dosen, spesielt ved
+blandede overdoser. I disse tilfellene har også QT-forlengelse og «torsades de pointes» blitt rapportert.
+Ved overdosering bør nødvendig symptomatisk og støttende behandling for vitale funksjoner gis.
+EKG-overvåking bør foretas. Aktivt kull eller mageskylling bør også overveies.
+
+Pediatrisk populasjon
+Hensiktsmessige tiltak, som beskrevet for voksne, bør tas i tilfelle overdose hos pediatrisk populasjon.

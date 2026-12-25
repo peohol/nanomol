@@ -1,0 +1,54 @@
+      være oppmerksom på at disse symptomene kan ha sammenheng med underliggende sykdom.
+      Som det framgår i pkt. 4.2, er det anbefalt at behandling med mirtazapin avsluttes gradvis.
+-     Forsiktighet bør utvises hos pasienter med miksjonsforstyrrelser, f.eks. prostatahypertrofi og hos
+      pasienter med akutt trangvinklet glaukom og økt intraokulært trykk (skjønt problemer med
+      mirtazapin er lite sannsynlig pga. svært liten antikolinerg effekt).
+-     Akatisi/psykomotorisk uro: Bruken av antidepressiva er forbundet med utvikling av akatisi, som
+      kjennetegnes ved en subjektiv ubehagelig eller forstyrrende uro og behov for bevegelse, ofte
+      fulgt av manglende evne til å sitte eller stå stille. Dette vil mest sannsynlig forekomme i løpet av
+      de første behandlingsukene. Hos pasienter som utvikler disse symptomene kan doseøkning være
+      skadelig.
+-     Tilfeller av QT-forlengelse, «torsades de pointes», ventrikulær takykardi og plutselig død, har
+      blitt rapportert ved bruk av mirtazapin etter markedsføring. De fleste rapportene var assosiert
+      med overdose eller med andre risikofaktorer for QT-forlengelse hos pasienten, inkludert
+      samtidig bruk av QTc-forlengende legemidler (se pkt. 4.5 og pkt. 4.9). Forsiktighet bør utvises
+      når mirtazapin forskrives til pasienter med kjent kardiovaskulær sykdom eller en familiehistorie
+      med QT-forlengelse, og ved samtidig bruk med andre legemidler som man tror forlenger
+      QTc-intervallet.
+
+Alvorlige kutane hudbivirkninger
+Alvorlige kutane hudbivirkninger (SCARs) inkludert Stevens-Johnsons syndrom (SJS), toksisk
+epidermal nekrolyse (TEN), legemiddelindusert utslett med eosinofili og systemiske symptomer
+(DRESS), bulløs dermatitt og erythema multiforme, som kan være livstruende eller dødelig, er
+rapportert i forbindelse med mirtazapinbehandling.
+Hvis tegn og symptomer på disse reaksjonene oppstår, skal mirtazapin seponeres umiddelbart.
+Hvis pasienten har utviklet en av disse reaksjonene ved bruk av mirtazapin, skal ikke behandling med
+mirtazapin restartes hos denne pasienten på noe tidspunkt.
+
+Hyponatremi
+Hyponatremi som sannsynligvis skyldes forstyrret antidiuretisk hormonsekresjon (SIADH) er
+rapportert svært sjeldent ved bruk av mirtazapin. Forsiktighet anbefales hos risikopasienter slik som
+eldre pasienter eller hos pasienter som samtidig behandles med andre legemidler som forårsaker
+hyponatremi.
+
+Serotonergt syndrom
+Interaksjon med serotonerge legemidler: Serotonergt syndrom kan forekomme når selektive
+serotoninreopptakshemmere (SSRIer) brukes samtidig med andre serotonerge virkestoffer (se
+pkt. 4.5). Symptomer på serotonergt syndrom kan være hypertermi, stivhet, myoklonus, autonom
+instabilitet med mulige raske svingninger i vitale tegn, endringer i mental status som inkluderer
+forvirring, irritabilitet og ekstrem agitasjon som utvikler seg til delirium og koma. Forsiktighet bør
+utvises og tett klinisk overvåkning er nødvendig når disse legemidlene kombineres med mirtazapin.
+Dersom slike hendelser inntreffer skal behandling med mirtazapin avsluttes og støttende symptomatisk
+behandling startes. Erfaring etter markedsføring viser at serotonergt syndrom forekommer svært
+sjelden hos pasienter som behandles med mirtazapin alene (se pkt. 4.8).
+
+
+Eldre
+Eldre er ofte mer følsomme, spesielt med hensyn til bivirkninger av antidepressiva. I kliniske studier
+med mirtazapin har ikke bivirkninger vært rapportert hyppigere hos eldre pasienter enn i andre
+aldersgrupper.
+
+Aspartam
+Dette legemidlet inneholder aspartam, en kilde til fenylalanin. Hver 15 mg smeltetablett inneholder
+3 mg aspartam. Hver 30 mg smeltetablett inneholder 6 mg aspartam. Hver 45 mg smeltetablett
+inneholder 9 mg aspartam. Det kan være skadelig for pasienter med fenylketonuri.

@@ -1,0 +1,56 @@
+      CYP3A4-hemmere, hiv-proteasehemmere, antimykotika av azoltypen, erytromycin, cimetidin
+      eller nefazodon.
+
+-     Interaksjonsstudier indikerte ikke relevant farmakokinetisk påvirkning ved samtidig behandling
+      med mirtazapin og paroksetin, amitriptylin, risperidon eller litium.
+
+Pediatrisk populasjon
+Interaksjonsstudier har kun blitt utført hos voksne.
+
+4.6   Fertilitet, graviditet og amming
+
+UGraviditet
+Begrensede data på bruk av mirtazapin hos gravide kvinner indikerer ingen økt risiko for medfødte
+misdannelser. Dyrestudier har ikke vist teratogene effekter av klinisk betydning, men det er sett
+utviklingstoksisitet (se punkt 5.3).
+
+Det bør utvises forsiktighet ved forskrivning til gravide kvinner. Hvis mirtazapin brukes frem til eller
+kort tid før fødsel, anbefales postnatal overvåking av det nyfødte barnet for å påvise mulige
+abstinensreaksjoner.
+
+Epidemiologiske data kan tyde på at bruk av SSRI-preparater under graviditet, spesielt sent i
+graviditeten, kan øke risikoen for vedvarende pulmonal hypertensjon hos nyfødte (PPHN). Selv om
+ingen studier har undersøkt sammenhengen mellom PPHN og mirtazapinbehandling, kan en mulig økt
+risiko ikke utelukkes med tanke på den beslektede virkningsmekanismen (økning av
+serotoninkonsentrasjonen).
+
+UAmming
+Dyrestudier og begrensede humandata viser at mirtazapin kun utskilles i morsmelk i små mengder.
+Tatt i betraktning fordelene av amming for barnet og fordelene av behandling for moren, må det tas en
+beslutning om å ammingen skal fortsette/opphøre eller behandlingen med mirtazapin skal
+avsluttes/avstås fra.
+
+Fertilitet
+Prekliniske studier av reproduksjonstoksisitet hos dyr viste ingen virkning på fertilitet.
+
+4.7   Påvirkning av evnen til å kjøre bil og bruke maskiner
+
+Mirtazapin har liten eller moderat påvirkning på evnen til å kjøre bil og bruke maskiner. Mirtazapin
+kan svekke konsentrasjonsevne og årvåkenhet (spesielt i begynnelsen av behandlingen). Dersom de er
+påvirket skal pasienter unngå å utføre potensielt farlige oppgaver som krever våkenhet og god
+konsentrasjon, for eksempel å kjøre bil eller bruke maskiner.
+
+4.8   Bivirkninger
+
+
+Hos depressive pasienter opptrer en rekke symptomer assosiert med selve sykdommen. Det er derfor
+av og til vanskelig å skille mellom hvilke symptomer som skyldes sykdommen og hvilke som er et
+resultat av mirtazapinbehandlingen.
+
+Oppsummering av sikkerhetsprofilen
+De vanligst rapporterte bivirkningene som forekom hos flere enn 5 % av pasienter behandlet med
+mirtazapin i randomiserte, placebokontrollerte studier (se nedenfor), er søvnighet, sedasjon,
+munntørrhet, vektøkning, økt appetitt, svimmelhet og tretthet.
+
+Alvorlige kutane hudbivirkninger (SCARs), inkludert Stevens-Johnsons syndrom (SJS), toksisk
+epidermal nekrolyse (TEN), legemiddelindusert utslett med eosinofili og systemiske symptomer

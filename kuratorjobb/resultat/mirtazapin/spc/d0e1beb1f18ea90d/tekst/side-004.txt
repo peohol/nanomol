@@ -1,0 +1,57 @@
+-     Forsiktighet bør utvises hos pasienter med miksjonsforstyrrelser, f.eks. prostatahypertrofi og hos
+      pasienter med akutt trangvinklet glaukom og økt intraokulært trykk (skjønt problemer er lite
+      sannsynlig fordi Remeron-S har svært liten antikolinerg effekt).
+-     Akatisi/psykomotorisk uro: Bruken av antidepressiva er blitt forbundet med utviklingen av
+      akatisi, som kjennetegnes ved en subjektiv ubehagelig eller forstyrrende uro og behov for
+      bevegelse, ofte fulgt av en manglende evne til å sitte eller stå stille. Dette vil mest sannsynlig
+      forekomme i løpet av de første behandlingsukene. Hos pasienter som utvikler disse symptomene
+      kan doseøkning være skadelig.
+-     Tilfeller med QT-forlengelse, torsades de pointes, ventrikulær takykardi og plutselig død er blitt
+      rapportert ved bruk av Remeron-S etter markedsføring. Majoriteten av rapportene var assosiert
+      med overdose eller med andre risikofaktorer for QT-forlengelse hos pasienten, inkludert
+      samtidig bruk av legemidler som gir QTc-forlengelse (se pkt. 4.5 og pkt. 4.9). Forsiktighet bør
+      utvises når Remeron-S forskrives til pasienter med kjent kardiovaskulær sykdom eller en
+      familiehistorie med QT-forlengelse, og ved samtidig bruk av andre legemidler som man tror
+      forlenger QTc-intervallet.
+
+Alvorlige kutane hudbivirkninger
+Alvorlige kutane hudbivirkninger (SCARs) inkludert Stevens-Johnsons syndrom (SJS), toksisk
+epidermal nekrolyse (TEN), legemiddelindusert utslett med eosinofili og systemiske symptomer
+(DRESS), bulløs dermatitt og erythema multiforme, som kan være livstruende eller dødelig, er
+rapportert i forbindelse med Remeron-S-behandling.
+Hvis tegn og symptomer på disse reaksjonene oppstår, skal Remeron-S seponeres umiddelbart.
+Hvis pasienten har utviklet en av disse reaksjonene ved bruk av Remeron-S, skal ikke behandling med
+Remeron-S restartes hos denne pasienten på noe tidspunkt.
+
+Hyponatremi
+Hyponatremi som mest sannsynlig skyldes unormal antidiuretisk hormonsekresjon er blitt rapportert
+svært sjeldent ved bruk av mirtazapin. Forsiktighet anbefales hos risikopasienter slik som eldre
+pasienter eller hos pasienter som samtidig behandles med andre legemidler som forårsaker
+hyponatremi.
+
+Serotonergt syndrom
+Interaksjon med serotonerge legemidler: Serotonergt syndrom kan forekomme når selektive
+serotoninreopptakshemmere (SSRI-er) blir gitt i kombinasjon med andre serotonerge virkestoffer (se
+pkt. 4.5). Symptomer på serotonergt syndrom kan være hypertermi, stivhet, myoklonus, autonom
+instabilitet med mulige raske svingninger i vitale tegn, endringer i mental status som inkluderer
+forvirring, irritabilitet og ekstrem agitasjon som utvikler seg til delirium og koma. Forsiktighet bør
+utvises og tettere medisinsk oppfølging er nødvendig når disse virkestoffene gis i kombinasjon med
+mirtazapin. Behandling med mirtazapin bør seponeres dersom slike hendelser opptrer og
+hensiktsmessig behandling av symptomene igangsettes. Erfaring etter markedsføring viser at
+serotonergt syndrom forekommer svært sjelden hos pasienter som behandles med Remeron-S alene (se
+pkt. 4.8).
+
+Eldre
+Eldre er ofte mer følsomme, spesielt med hensyn til bivirkninger av antidepressiva.
+I kliniske studier med Remeron-S har ikke bivirkninger vært rapportert hyppigere hos eldre pasienter
+enn i andre aldersgrupper.
+
+Sukrose
+Remeron-S inneholder sukkersfærer som inneholder sukrose. Pasienter med sjeldne arvelige
+problemer med fruktoseintoleranse, glukose-galaktosemalabsorpsjon eller sukrase-isomaltasemangel
+bør ikke ta dette legemidlet.
+
+Aspartam
+Dette legemidlet inneholder aspartam, en fenylalaninkilde. Hver 15 mg smeltetablett inneholder
+4,65 mg aspartam. Hver 30 mg smeltetablett inneholder 9,3 mg aspartam. Hver 45 mg smeltetablett
+inneholder 13,95 mg aspartam. Det kan være skadelig for pasienter med fenylketonuri.

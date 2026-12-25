@@ -1,0 +1,59 @@
+Epidemiologiske studier, hovedsakelig gjennomført hos pasienter som er 50 år og eldre, viser en økt
+risiko for benbrudd hos pasienter som får SSRI og TCA. Mekanismen som fører til denne risikoen er
+ukjent.
+
+Melding av mistenkte bivirkninger
+Melding av mistenkte bivirkninger etter godkjenning av legemiddelet er viktig. Det gjør det mulig å
+overvåke forholdet mellom nytte og risiko for legemiddelet kontinuerlig. Helsepersonell oppfordres til
+å melde enhver mistenkt bivirkning. Dette gjøres via meldeskjema son finnes på nettsiden
+til Direktoratet for medisinske produkter: www.dmp.no/meldeskjema.
+
+4.9    Overdosering
+
+Symptomer
+Antikolinerge symptomer: Mydriasis, takykardi, urinretensjon, tørre slimhinner, nedsatt tarmmotilitet.
+Kramper. Feber. Plutselig forekomst av CNS-depresjon. Nedsatt bevissthet som utvikler seg til koma.
+Respiratorisk depresjon.
+
+Hjertesymptomer: Arytmier (ventrikkeltakykardi, torsades de pointes, ventrikkelflimmer). EKG viser
+karakteristisk forlenget PR-intervall, utvidelse av QRS-kompleks, QT-forlengelse, T-bølgeutflating
+eller inversjon, ST-segmentdepresjon og varierende grad av hjerteblokk som utvikles til hjertestans.
+Utvidelse av QRS-komplekset korrelerer vanligvis godt med graden av toksisitet ved akutte
+overdoseringer. Hjertesvikt, hypotensjon, kardiogent sjokk. Metabolsk acidose, hypokalemi,
+hyponatremi. Overvåkning etter markedsføring og litteratur har rapportert om tilfeller av Brugadas
+syndrom og Brugada EKG-mønstre (BEP) ved amitriptylinoverdose.
+
+Inntak av 750 mg eller mer av en voksen person kan føre til alvorlig forgiftning. Effektene av en
+overdose vil forsterkes ved samtidig inntak av alkohol og andre psykotropika. Det er betydelig
+individuell variasjon i responser på overdose. Overdosering av amitriptylin hos barn kan få alvorlige
+konsekvenser. Barn er spesielt utsatt for koma, kardiotoksisitet, hypoventilasjon, krampeanfall,
+hyponatremi, letargi, sinustakykardi, døsighet, kvalme, oppkast og hyperglykemi.
+
+Under oppvåkning ses muligens forvirring igjen, agitasjon, hallusinasjoner og ataksi.
+
+
+                                           BEHANDLING
+
+  1.       Sykehusinnleggelse (intensivavdelingen) hvis nødvendig. Behandlingen er symptomatisk
+           og støttende.
+  2.       Vurdere og behandle ABC (luftveier, pust og sirkulasjon) som nødvendig. Sikre en i.v
+           tilgang. Tett oppfølging selv i tilsynelatende ukompliserte tilfeller.
+  3.       Undersøk for kliniske funksjoner. Sjekk urea og elektrolytter - undersøk lav kalium og
+           monitorer urinmengde. Sjekk arterielle blodgasser - undersøk acidose. Utfør EKG for
+           QRS>0,16 sekunder.
+  4.       Ikke gi flumazenil for å reversere benzodiazepin toksisitet i blandede overdoser.
+  5.       Vurder ventrikkelskylling bare hvis innen én time etter en potensielt dødelig overdose.
+  6.       Gi 50 g karbon hvis innen én time etter inntak.
+  7.       Åpne luftveier opprettholdes ved intubasjon, der dette er nødvendig. Behandling i
+           respirator er tilrådelig for å forhindre en mulig respirasjonsstans. Kontinuerlig EKG
+           overvåking av hjertefunksjonen i 3–5 dager.
+           Behandling av følgende vil bli avgjort individuelt:
+           - Brede QRS-intervaller, hjertesvikt og ventrikulære arytmier
+           - Sirkulasjonssvikt
+           - Hypotensjon
+           - Hypertermi
+           - Kramper
+           - Metabolsk acidose.
+  8.       Uro og kramper kan behandles med diazepam.
+
+                                                  10

@@ -1,0 +1,54 @@
+      støttende.
+2.    Vurder og behandle luftveier, pust og sirkulasjon etter behov. Sikre en i.v.-tilgang. Nøye
+      overvåking, selv i tilsynelatende ukompliserte tilfeller.
+3.    Undersøk kliniske funksjoner. Sjekk urea og elektrolytter – se etter lavt kalium og overvåk
+      urinmengde. Sjekk arterielle blodgasser – se etter acidose. Utfør elektrokardiografi - se etter
+      QRS> 0,16 sekunder.
+4.    Ikke gi flumazenil for å reversere benzodiazepintoksisitet ved blandet overdosering.
+5.    Vurder ventrikkelskylling kun hvis dette er innen én time even potensielt dødelig overdosering.
+6.    Gi 50 g kull hvis innenfor én time av inntaket.
+7.    Åpne luftveier opprettholdes ved intubasjon, hvis nødvendig. Behandling i respirator anbefales
+      for å forhindre en mulig respirasjonsstans. Kontinuerlig EKG-overvåking av hjertefunksjonen i
+      3–5 dager. Behandling av det følgende vil bli bestemt i hvert enkelt tilfelle:
+      -      Brede QRS-intervaller, hjertesvikt og ventrikulære arytmier
+      -      Sirkulasjonssvikt
+      -      Hypotensjon
+      -      Hypertermi
+      -      Kramper
+      -      Metabolsk acidose
+8.    Uro og kramper kan behandles med diazepam.
+9.    Pasienter som viser tegn på toksisitet bør overvåkes i minst 12 timer.
+10.   Pasienten bør overvåkes for rabdomyolyse ved bevisstløshet i lengre tid.
+11.   Siden overdosering er ofte bevisst, kan pasienten forsøke selvmord på annen måte under
+      restitusjonsfasen. Dødsfall etter bevisst eller tilfeldig overdosering har skjedd med denne
+      klassen av legemidler.
+
+
+5.    FARMAKOLOGISKE EGENSKAPER
+
+5.1   Farmakodynamiske egenskaper
+
+Farmakoterapeutisk gruppe: Antidepressiver, ikke-selektive monoaminreopptakshemmere, ATC-kode:
+N06A A09
+
+Virkningsmekanisme
+Amitriptylin er et trisyklisk antidepressivum og et smertestillende middel. Det har markante
+antikolinerge og sedative egenskaper. Det forhindrer reopptak, og dermed inaktiveringen av
+noradrenalin og serotonin i nerveendene. Forhindring av reopptak av disse monoamine
+nevrotransmitterne forsterker deres effekt i hjernen. Dette ser ut til å være forbundet med den
+antidepressive effekten.
+
+Virkningsmekanismen omfatter også ionekanalblokkerende effekter på natrium-, kalium- og NMDA-
+kanaler i både sentralnervesystemet og ryggmargen. Effektene av noradrenalin, natrium og NMDA er
+mekanismer som er kjent for å være involvert ved nevropatisk smerte, profylakse av kronisk
+spenningshodepine og migreneprofylakse. Den smertereduserende effekten av amitriptylin er ikke
+knyttet til dets antidepressive egenskaper.
+
+Trisykliske antidepressiva har affinitet overfor muskarin- og histamin H1-reseptorer i varierende grad.
+
+Klinisk effekt og sikkerhet
+Effekt og sikkerhet av amitriptylin er vist for behandling av følgende indikasjoner hos voksne:
+-     Depressiv lidelse
+-     Nevropatisk smerte
+-     Profylaktisk behandling av kronisk spenningshodepine
+-     Migreneprofylakse

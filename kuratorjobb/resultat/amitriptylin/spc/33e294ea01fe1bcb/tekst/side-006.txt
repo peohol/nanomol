@@ -1,0 +1,54 @@
+Hvis det forekommer tegn og symptomer som tyder på disse reaksjonene, skal amitriptylin seponeres
+umiddelbart, behandling med amitriptylin skal ikke startes på nytt hos denne pasienten på noe
+tidspunkt, og en alternativ behandling skal vurderes (etter behov).
+
+Pediatrisk populasjon
+Langtids sikkerhetsdata for barn og ungdom med hensyn til vekst, modning og kognitiv og
+atferdsmessig utvikling er ikke tilgjengelig (se pkt. 4.2).
+
+Hjelpestoffer
+Tablettene inneholder laktose.
+Pasienter med sjeldne arvelige problemer med galaktoseintoleranse, total laktasemangel eller glukose-
+galaktosemalabsorpsjon, bør ikke ta dette legemidlet.
+
+4.5   Interaksjon med andre legemidler og andre former for interaksjon
+
+Muligheten for at amitriptylin påvirker andre legemidler
+
+Kontraindiserte kombinasjoner
+
+MAO-hemmere (ikke-selektive samt selektive A (moklobemid) og B (selegilin)) – risiko for
+“serotonergt syndrom” (se pkt. 4.3).
+
+Kombinasjoner som ikke anbefales
+Sympatomimetika: Amitriptylin kan forsterke de kardiovaskulære effektene av adrenalin, efedrin,
+isoprenalin, noradrenalin, fenylefrin og fenylpropanolamin (som f.eks. finnes i lokale og generelle
+anestetika og nesespray).
+
+Adrenergika: Trisykliske antidepressiva kan motvirke de antihypertensive effektene av sentralt
+virkende antihypertensiva som guanetidin, betanidin, reserpin, klonidin og metyldopa. Det anbefales å
+evaluere all behandling med antihypertensiva under behandling med trisykliske antidepressiva.
+
+Antikolinergika: Trisykliske antidepressiva kan forsterke effektene av disse legemidlene på øye,
+sentralnervesystemet, tarm og blære. Samtidig bruk bør unngås på grunn av økt risiko for paralytisk
+ileus, hyperpyreksi, osv.
+
+Legemidler som forlenger QT-intervallet, inkludert antiarytmika som kinidin, antihistaminene
+astemizol og terfenadin, enkelte antipsykotika (spesielt pimozid og sertindol), cisaprid, halofantrin og
+sotalol, kan øke risikoen for ventrikulære arytmier hvis de brukes sammen med trisykliske
+antidepressiva.
+Forsiktighet utvises ved samtidig bruk av amitriptylin og metadon på grunn av muligheten for additive
+effekter på QT-intervallet og økt risiko for alvorlige kardiovaskulære effekter.
+Forsiktighet anbefales også ved samtidig administrering av amitriptylin og diuretika som induserer
+hypokalemi (f.eks. furosemid).
+
+Tioridazin: Samtidig administrering av amitriptylin og tioridazin (CYP2D6-substrat) bør unngås på
+grunn av hemming av tioridazinmetabolisme og dermed økt risiko for hjertebivirkninger.
+
+Tramadol: Samtidig bruk av tramadol (et CYP2D6-substrat) og trisykliske antidepressiva (TCA),
+f.eks. amitriptylin, øker risikoen for anfall og serotonergt syndrom. Dessuten kan denne
+kombinasjonen hemme metabolismen av tramadol til den aktive metabolitten og dermed øke
+tramadolkonsentrasjonen og potensielt forårsake opioidtoksisitet.
+
+Soppmidler som flukonazol og terbinafin øker serumkonsentrasjonen av trisykliske antidepressiva og
+kan medføre økt toksisitet. Synkope og torsades de pointes har forekommet.

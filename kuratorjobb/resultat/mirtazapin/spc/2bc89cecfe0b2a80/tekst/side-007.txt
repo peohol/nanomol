@@ -1,0 +1,70 @@
+Organklassesystem         Svært vanlige       Vanlige               Mindre vanlige           Sjeldne             Ikke kjent (kan ikke
+                          (≥ 1/10)            (≥ 1/100 til          (≥ 1/1000 til            (≥ 1/10 000 til     anslås ut ifra
+                                              < 1/10)               < 1/100)                 < 1/1000)           tilgjengelige data)
+                           Hodepine2          Tremor               Synkope                                     Oral parestesi
+                                               Amnesi7                                                           Dysartri
+Karsykdommer                                   Ortostatisk          Hypotensjon2
+                                                hypotensjon
+Gastrointestinale          Munntørrhet        Kvalme3              Oral hypoestesi         Pankreatitt        Ødem i munnen
+sykdommer                                      Diaré2                                                            Økt spyttproduksjon
+                                               Oppkast2
+                                               Forstoppelse
+Sykdommer i lever                                                                             Forhøyet
+og galleveier                                                                                  serum
+                                                                                               transaminase-
+                                                                                               aktivitet
+Hud- og underhuds-                             Eksantem2                                                         Stevens-Johnsons
+sykdommer                                                                                                          syndrom
+                                                                                                                  Bulløs dermatitt
+                                                                                                                   (Dermatitis bullous)
+                                                                                                                  Erythema
+                                                                                                                   multiforme
+                                                                                                                  Toksisk epidermal
+                                                                                                                   nekrolyse
+                                                                                                                  Legemiddelindusert
+                                                                                                                   utslett med eosinofili
+                                                                                                                   og systemiske
+                                                                                                                   symptomer
+                                                                                                                   (DRESS)
+Sykdommer i                                    Artralgi                                                          Rabdomyolyse
+muskler, bindevev og                           Myalgi
+skjelett                                       Ryggsmerter1
+Sykdommer i nyre og                                                                                               Urinretensjon
+urinveier
+Lidelser i                                                                                                        Priapisme
+kjønnsorganer og
+brystsykdommer
+Generelle lidelser og                          Perifert ødem1                                                    Generalisert ødem
+reaksjoner på                                  Utmattelse                                                        Lokalt ødem
+administrasjons-
+stedet
+Undersøkelser                                                                                                     Økt nivå av
+                                                                                                                    kreatinkinase
+1 I kliniske utprøvinger forekom disse bivirkningene statistisk signifikant hyppigere under behandling med Remeron enn med
+
+placebo.
+2 I kliniske utprøvinger forekom disse bivirkningene hyppigere under behandling med placebo enn med Remeron, men ikke
+
+statistisk signifikant hyppigere.
+3 I kliniske utprøvinger forekom disse bivirkningene statistisk signifikant hyppigere under behandling med placebo enn med
+
+Remeron.
+4N.B. dosereduksjon fører vanligvis ikke til mindre søvnighet/sedasjon, men kan skade den antidepressive effekten.
+5 Under behandling med antidepressiva i alminnelighet kan angst og søvnløshet (som kan være symptomer på depresjon)
+
+utvikle seg eller forsterkes. Under behandling med mirtazapin har utvikling eller forverring av angst og søvnløshet vært
+rapportert.
+6 Tilfeller av suicidale tanker og suicidal oppførsel er rapportert under behandling med mirtazapin eller kort tid etter avsluttet
+
+behandling (se pkt. 4.4).
+7 I de fleste tilfeller ble pasientene bedre etter seponering av legemidlet.
+
+
+
+I laboratorieprøver i kliniske utprøvinger har forbigående økning i transaminaser og
+gammaglutamyltransferase vært observert (imidlertid har tilhørende bivirkninger ikke vært rapportert
+statistisk signifikant hyppigere med Remeron enn med placebo).
+
+Pediatrisk populasjon
+Følgende bivirkninger ble sett ofte i kliniske studier på barn: vektøkning, urtikaria og
+hypertriglyseridemi (se også pkt. 5.1).
