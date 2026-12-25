@@ -1,0 +1,18 @@
+{
+  "versjon": 1,
+  "status": "kjorer",
+  "jobb": {
+    "gren": "kuratorjobb/antidepressiva-20261225",
+    "foresporsel_commit": "b677f66ad0e969e56b49d792deb7a6b955ce2aae",
+    "foresporsel_sha256": "812e0de2b4fd6120a86ba2cfe52205c4467e1b60933374ae61cb832ec58cc53a",
+    "kode_commit": "f3ebc8be69d425e852d328b765ff06fe5ce1b292",
+    "kjoring": "https://github.com/peohol/nanomol/actions/runs/51722498599",
+    "startet_kl": "2026-12-25T04:12:08.276Z",
+    "ferdig_kl": null
+  },
+  "foresporsel": null,
+  "referanse": null,
+  "feil": [],
+  "bruker": [],
+  "stoffer": {}
+}
