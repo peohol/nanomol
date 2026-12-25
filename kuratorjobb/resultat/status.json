@@ -1,0 +1,18 @@
+{
+  "versjon": 1,
+  "status": "kjorer",
+  "jobb": {
+    "gren": "kuratorjobb/del2-opioider-20261225",
+    "foresporsel_commit": "887706c21912f7e5a6f42104866e426f1efca7e3",
+    "foresporsel_sha256": "653516c7b57ab3e964ab313ef62239d9ee7deb1119bc090980fed6b5f2965c76",
+    "kode_commit": "f3ebc8be69d425e852d328b765ff06fe5ce1b292",
+    "kjoring": "https://github.com/peohol/nanomol/actions/runs/51716947125",
+    "startet_kl": "2026-12-25T03:27:14.799Z",
+    "ferdig_kl": null
+  },
+  "foresporsel": null,
+  "referanse": null,
+  "feil": [],
+  "bruker": [],
+  "stoffer": {}
+}
