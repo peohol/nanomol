@@ -1,0 +1,18 @@
+{
+  "versjon": 1,
+  "status": "kjorer",
+  "jobb": {
+    "gren": "kuratorjobb/del2-siste-20261225",
+    "foresporsel_commit": "5eca236568ea84f00b47d1aa11a61fcfb52c48d8",
+    "foresporsel_sha256": "3c879a49a148ef63683c704caefaaf216a71e41365c7a359a1fd96cc847f7dda",
+    "kode_commit": "f3ebc8be69d425e852d328b765ff06fe5ce1b292",
+    "kjoring": "https://github.com/peohol/nanomol/actions/runs/51727356828",
+    "startet_kl": "2026-12-25T04:51:24.005Z",
+    "ferdig_kl": null
+  },
+  "foresporsel": null,
+  "referanse": null,
+  "feil": [],
+  "bruker": [],
+  "stoffer": {}
+}
