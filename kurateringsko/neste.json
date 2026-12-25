@@ -1,19 +1,19 @@
 {
-  "oppdatert_kl": "2026-12-25T00:41:10.460Z",
+  "oppdatert_kl": "2026-12-25T04:28:12.176Z",
   "malt_kl": "2026-12-25T00:41:10.460Z",
   "antall": {
-    "klar": 66,
+    "klar": 61,
     "reservert": 0,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 0,
     "sammenslatt": 0,
-    "publisert": 52,
-    "blokkert": 19,
+    "publisert": 49,
+    "blokkert": 27,
     "utenfor": 1
   },
   "maks_aktive": 3,
   "aktive": [],
-  "holdes_tilbake": "14 kurateringsgrener venter på kontroll; et nytt stoff gis ut når færre enn 5 gjør det.",
+  "holdes_tilbake": "16 kurateringsgrener venter på kontroll; et nytt stoff gis ut når færre enn 5 gjør det.",
   "neste": [
     {
       "stoff": "tramadol",
@@ -148,18 +148,18 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T00:41:10.460Z",
+          "kl": "2026-12-25T04:28:12.176Z",
           "kilde": "system"
         }
       ]
     },
     {
-      "stoff": "buprenorfin",
+      "stoff": "amitriptylin",
       "blokkeringer": [
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T00:41:10.460Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
+          "kl": "2026-12-25T04:28:12.176Z",
           "kilde": "system"
         }
       ]
@@ -170,7 +170,18 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T00:41:10.460Z",
+          "kl": "2026-12-25T04:28:12.176Z",
+          "kilde": "system"
+        }
+      ]
+    },
+    {
+      "stoff": "doksepin",
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
+          "kl": "2026-12-25T04:28:12.176Z",
           "kilde": "system"
         }
       ]
@@ -181,7 +192,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T00:41:10.460Z",
+          "kl": "2026-12-25T04:28:12.176Z",
           "kilde": "system"
         }
       ]
@@ -192,7 +203,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-25T00:41:10.460Z",
+          "kl": "2026-12-25T04:28:12.176Z",
           "kilde": "system"
         }
       ]
@@ -203,7 +214,18 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
-          "kl": "2026-12-25T00:41:10.460Z",
+          "kl": "2026-12-25T04:28:12.176Z",
+          "kilde": "system"
+        }
+      ]
+    },
+    {
+      "stoff": "ketobemidon",
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
+          "kl": "2026-12-25T04:28:12.176Z",
           "kilde": "system"
         }
       ]
@@ -214,7 +236,18 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T00:41:10.460Z",
+          "kl": "2026-12-25T04:28:12.176Z",
+          "kilde": "system"
+        }
+      ]
+    },
+    {
+      "stoff": "klomipramin",
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
+          "kl": "2026-12-25T04:28:12.176Z",
           "kilde": "system"
         }
       ]
@@ -225,29 +258,62 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T00:41:10.460Z",
+          "kl": "2026-12-25T04:28:12.176Z",
           "kilde": "system"
         }
       ]
     },
     {
-      "stoff": "kodein",
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
-          "kl": "2026-12-25T00:41:10.460Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "metadon",
+      "stoff": "klorprotiksen",
       "blokkeringer": [
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T00:41:10.460Z",
+          "kl": "2026-12-25T04:28:12.176Z",
+          "kilde": "system"
+        }
+      ]
+    },
+    {
+      "stoff": "klozapin",
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
+          "kl": "2026-12-25T04:28:12.176Z",
+          "kilde": "system"
+        }
+      ]
+    },
+    {
+      "stoff": "kvetiapin",
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
+          "kl": "2026-12-25T04:28:12.176Z",
+          "kilde": "system"
+        }
+      ]
+    },
+    {
+      "stoff": "levomepromazin",
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
+          "kl": "2026-12-25T04:28:12.176Z",
+          "kilde": "system"
+        }
+      ]
+    },
+    {
+      "stoff": "mianserin",
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
+          "kl": "2026-12-25T04:28:12.176Z",
           "kilde": "system"
         }
       ]
@@ -258,7 +324,18 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
-          "kl": "2026-12-25T00:41:10.460Z",
+          "kl": "2026-12-25T04:28:12.176Z",
+          "kilde": "system"
+        }
+      ]
+    },
+    {
+      "stoff": "mirtazapin",
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
+          "kl": "2026-12-25T04:28:12.176Z",
           "kilde": "system"
         }
       ]
@@ -268,19 +345,19 @@
       "blokkeringer": [
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T00:41:10.460Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, godkjent); den må avsluttes først.",
+          "kl": "2026-12-25T04:28:12.176Z",
           "kilde": "system"
         }
       ]
     },
     {
-      "stoff": "nitrazepam",
+      "stoff": "nortriptylin",
       "blokkeringer": [
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, tilbakemelding); den må avsluttes først.",
-          "kl": "2026-12-25T00:41:10.460Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
+          "kl": "2026-12-25T04:28:12.176Z",
           "kilde": "system"
         }
       ]
@@ -290,8 +367,8 @@
       "blokkeringer": [
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, tilbakemelding); den må avsluttes først.",
-          "kl": "2026-12-25T00:41:10.460Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
+          "kl": "2026-12-25T04:28:12.176Z",
           "kilde": "system"
         }
       ]
@@ -308,34 +385,45 @@
       ]
     },
     {
-      "stoff": "oksykodon",
+      "stoff": "olanzapin",
       "blokkeringer": [
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T00:41:10.460Z",
+          "kl": "2026-12-25T04:28:12.176Z",
           "kilde": "system"
         }
       ]
     },
     {
-      "stoff": "thc",
+      "stoff": "petidin",
       "blokkeringer": [
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
-          "kl": "2026-12-25T00:41:10.460Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
+          "kl": "2026-12-25T04:28:12.176Z",
           "kilde": "system"
         }
       ]
     },
     {
-      "stoff": "zolpidem",
+      "stoff": "tapentadol",
       "blokkeringer": [
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T00:41:10.460Z",
+          "kl": "2026-12-25T04:28:12.176Z",
+          "kilde": "system"
+        }
+      ]
+    },
+    {
+      "stoff": "trimipramin",
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
+          "kl": "2026-12-25T04:28:12.176Z",
           "kilde": "system"
         }
       ]
@@ -345,8 +433,8 @@
       "blokkeringer": [
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-25T00:41:10.460Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, retting); den må avsluttes først.",
+          "kl": "2026-12-25T04:28:12.176Z",
           "kilde": "system"
         }
       ]
