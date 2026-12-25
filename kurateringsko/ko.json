@@ -1,7 +1,7 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-24T20:25:31.088Z",
-  "malt_kl": "2026-12-24T00:40:53.300Z",
+  "oppdatert_kl": "2026-12-25T00:41:10.460Z",
+  "malt_kl": "2026-12-25T00:41:10.460Z",
   "teller": 149,
   "stoffer": {
     "alprazolam": {
@@ -14,15 +14,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 46,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 12,
-        "referanser": 64,
+        "elementer": 48,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 13,
+        "referanser": 73,
         "elementer_uten_kilde": 1,
         "fest": "koblet",
-        "versjon": "1:23e9de158eeb4f6f36339c149d0d7265"
+        "versjon": "1:e5bb8bb16cac1464ee42e07196abafb2"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -33,7 +33,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
+          "kl": "2026-12-25T00:41:10.460Z",
           "kilde": "system"
         }
       ],
@@ -52,36 +52,35 @@
     "amfetamin": {
       "stoff": "amfetamin",
       "navn": "Amfetamin",
-      "status": "blokkert",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 358.3,
+        "grunner": [
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "1 av 14 redaksjonelle seksjoner er tomme.",
+          "1 av 44 elementer har ingen kilde."
+        ]
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 42,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 12,
-        "referanser": 35,
+        "elementer": 44,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 13,
+        "referanser": 48,
         "elementer_uten_kilde": 1,
         "fest": "koblet",
-        "versjon": "1:28897dd87b9dbb143b9c554ba9bb186e"
+        "versjon": "1:dd97e03c98bc7ce738793eb2dbf8a005"
       },
       "reservasjon": null,
       "forsok": 0,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
-          "kilde": "system"
-        }
-      ],
+      "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": null,
       "aktiv": true,
@@ -1347,15 +1346,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 50,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 12,
-        "referanser": 118,
+        "elementer": 52,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 13,
+        "referanser": 128,
         "elementer_uten_kilde": 1,
         "fest": "koblet",
-        "versjon": "1:09534fbd73545841cdf5bc4bec0270dc"
+        "versjon": "1:9ee6e4b520acc2b98925c930e7ad0f66"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -1365,8 +1364,8 @@
       "blokkeringer": [
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
+          "kl": "2026-12-25T00:41:10.460Z",
           "kilde": "system"
         }
       ],
@@ -1808,15 +1807,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 47,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 12,
-        "referanser": 64,
+        "elementer": 49,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 13,
+        "referanser": 76,
         "elementer_uten_kilde": 1,
         "fest": "koblet",
-        "versjon": "1:bf85abdc505f92f5a8f5afbcb34fe43c"
+        "versjon": "1:9369f651864106f08b85913c9f677dc5"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -1827,7 +1826,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
+          "kl": "2026-12-25T00:41:10.460Z",
           "kilde": "system"
         }
       ],
@@ -3110,15 +3109,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 42,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 12,
-        "referanser": 77,
+        "elementer": 44,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 13,
+        "referanser": 85,
         "elementer_uten_kilde": 1,
         "fest": "koblet",
-        "versjon": "1:9c806a21542692160c07d071743e823d"
+        "versjon": "1:5f0af44496268d214350c3ba8659d242"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -3129,7 +3128,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
+          "kl": "2026-12-25T00:41:10.460Z",
           "kilde": "system"
         }
       ],
@@ -3374,7 +3373,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
+          "kl": "2026-12-25T00:41:10.460Z",
           "kilde": "system"
         }
       ],
@@ -3666,15 +3665,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 46,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 11,
-        "referanser": 60,
+        "elementer": 48,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 12,
+        "referanser": 68,
         "elementer_uten_kilde": 1,
         "fest": "koblet",
-        "versjon": "1:96a273544a3363bd44c50c89ba9e53cf"
+        "versjon": "1:80f61a625a807840aea2bd63b2711ee7"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -4751,19 +4750,19 @@
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-04.",
-          "1 av 50 elementer har ingen kilde."
+          "1 av 52 elementer har ingen kilde."
         ]
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 50,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 13,
-        "referanser": 84,
+        "elementer": 52,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 14,
+        "referanser": 93,
         "elementer_uten_kilde": 1,
         "fest": "koblet",
-        "versjon": "1:5ea90734c3c48467670fe368f178b880"
+        "versjon": "1:567c21d3b64e115765059539fcb9028e"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -5128,15 +5127,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 44,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 12,
-        "referanser": 74,
+        "elementer": 46,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 13,
+        "referanser": 82,
         "elementer_uten_kilde": 1,
         "fest": "koblet",
-        "versjon": "1:22fd65fb996cc67abc07e9a4c48621a1"
+        "versjon": "1:bc301c56c3607707f978137927a453b7"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -5147,7 +5146,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
+          "kl": "2026-12-25T00:41:10.460Z",
           "kilde": "system"
         }
       ],
@@ -5252,16 +5251,11 @@
     "kodein": {
       "stoff": "kodein",
       "navn": "Kodein",
-      "status": "klar",
+      "status": "blokkert",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 351.2,
-        "grunner": [
-          "De novo-kuratering i runden som gjelder.",
-          "Aldri kuratert.",
-          "Ingen kuratering å regne alderen fra.",
-          "1 av 43 elementer har ingen kilde."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-21T04:28:16.090Z",
@@ -5273,6 +5267,56 @@
         "elementer_uten_kilde": 1,
         "fest": "koblet",
         "versjon": "1:2758d7aa027ff7f71dfc93680688f422"
+      },
+      "reservasjon": null,
+      "forsok": 0,
+      "tidligst_kl": null,
+      "gjenoppta": null,
+      "pr": null,
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
+          "kl": "2026-12-25T00:41:10.460Z",
+          "kilde": "system"
+        }
+      ],
+      "sist_kuratert": null,
+      "siste_kjoring": null,
+      "aktiv": true,
+      "historikk": [
+        {
+          "kl": "2026-10-14T04:50:43.758Z",
+          "hendelse": "oppdaget",
+          "melding": "Nytt stoff i stoffregisteret."
+        }
+      ],
+      "appgren": null
+    },
+    "kokain": {
+      "stoff": "kokain",
+      "navn": "Kokain",
+      "status": "klar",
+      "modus": "de_novo",
+      "prioritet": {
+        "poeng": 364.3,
+        "grunner": [
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "2 av 14 redaksjonelle seksjoner er tomme."
+        ]
+      },
+      "maal": {
+        "kl": "2026-12-25T00:41:11.394Z",
+        "side": true,
+        "elementer": 37,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 12,
+        "referanser": 29,
+        "elementer_uten_kilde": 0,
+        "fest": "koblet",
+        "versjon": "1:f76b5aab2f962dec6f0ce1b51b73f19a"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -5292,84 +5336,37 @@
       ],
       "appgren": null
     },
-    "kokain": {
-      "stoff": "kokain",
-      "navn": "Kokain",
-      "status": "blokkert",
-      "modus": "de_novo",
-      "prioritet": {
-        "poeng": 0,
-        "grunner": []
-      },
-      "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
-        "side": true,
-        "elementer": 35,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 11,
-        "referanser": 21,
-        "elementer_uten_kilde": 0,
-        "fest": "koblet",
-        "versjon": "1:17ed5b178bb3e3415a724ea91aeb29be"
-      },
-      "reservasjon": null,
-      "forsok": 0,
-      "tidligst_kl": null,
-      "gjenoppta": null,
-      "pr": null,
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
-          "kilde": "system"
-        }
-      ],
-      "sist_kuratert": null,
-      "siste_kjoring": null,
-      "aktiv": true,
-      "historikk": [
-        {
-          "kl": "2026-10-14T04:50:43.758Z",
-          "hendelse": "oppdaget",
-          "melding": "Nytt stoff i stoffregisteret."
-        }
-      ],
-      "appgren": null
-    },
     "kvetiapin": {
       "stoff": "kvetiapin",
       "navn": "Kvetiapin",
-      "status": "blokkert",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 81.8,
+        "grunner": [
+          "De novo-kuratering i runden som gjelder.",
+          "Sist kuratert 2026-10-05.",
+          "1 av 14 redaksjonelle seksjoner er tomme.",
+          "3 av 54 elementer har ingen kilde."
+        ]
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 51,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 12,
-        "referanser": 39,
+        "elementer": 54,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 13,
+        "referanser": 44,
         "elementer_uten_kilde": 3,
         "fest": "koblet",
-        "versjon": "1:06ff4b4192161971ced1bce1c3f06e21"
+        "versjon": "1:e21d39d7c871f6ca41caf0c2875937e1"
       },
       "reservasjon": null,
       "forsok": 0,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
-          "kilde": "system"
-        }
-      ],
+      "blokkeringer": [],
       "sist_kuratert": {
         "kl": "2026-10-05T16:51:00.000Z",
         "modus": "oppdatering",
@@ -6655,36 +6652,36 @@
     "mdma": {
       "stoff": "mdma",
       "navn": "MDMA",
-      "status": "blokkert",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 358.4,
+        "grunner": [
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "1 av 14 redaksjonelle seksjoner er tomme.",
+          "1 av 39 elementer har ingen kilde.",
+          "Først: slå opp virkestoffet i FEST (sok_virkestoff) og koble siden (ny_fagside med fest)."
+        ]
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 37,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 12,
-        "referanser": 58,
+        "elementer": 39,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 13,
+        "referanser": 69,
         "elementer_uten_kilde": 1,
         "fest": "ikke_vurdert",
-        "versjon": "1:7a77e9a031db5d0b0dee406357910bea"
+        "versjon": "1:020b1ae903b6b0eb45fb28c46405808f"
       },
       "reservasjon": null,
       "forsok": 0,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
-          "kilde": "system"
-        }
-      ],
+      "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": null,
       "aktiv": true,
@@ -6707,15 +6704,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 44,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 12,
-        "referanser": 68,
+        "elementer": 46,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 13,
+        "referanser": 79,
         "elementer_uten_kilde": 1,
         "fest": "koblet",
-        "versjon": "1:2622ca866c97381189590e3177acd6bf"
+        "versjon": "1:d3bd72d16b59738b404758ae7a5a5cf8"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -6725,8 +6722,8 @@
       "blokkeringer": [
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
+          "kl": "2026-12-25T00:41:10.460Z",
           "kilde": "system"
         }
       ],
@@ -6745,36 +6742,29 @@
     "metamfetamin": {
       "stoff": "metamfetamin",
       "navn": "Metamfetamin",
-      "status": "blokkert",
+      "status": "publisert",
       "modus": null,
       "prioritet": {
         "poeng": 0,
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 43,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 12,
-        "referanser": 67,
+        "elementer": 45,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 13,
+        "referanser": 78,
         "elementer_uten_kilde": 3,
         "fest": "ikke_vurdert",
-        "versjon": "1:c693afa5d30bd3e367a9d71672ef1ff5"
+        "versjon": "1:6135e3d7a4a44f9b6b6148412f58cb98"
       },
       "reservasjon": null,
       "forsok": 0,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
-          "kilde": "system"
-        }
-      ],
+      "blokkeringer": [],
       "sist_kuratert": {
         "kl": "2026-12-09T13:33:09.931825+00:00",
         "modus": "de_novo",
@@ -7058,25 +7048,25 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 359.1,
+        "poeng": 358.5,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Aldri kuratert.",
           "Ingen kuratering å regne alderen fra.",
-          "1 av 13 redaksjonelle seksjoner er tomme.",
-          "1 av 36 elementer har ingen kilde."
+          "1 av 14 redaksjonelle seksjoner er tomme.",
+          "1 av 38 elementer har ingen kilde."
         ]
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 36,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 12,
-        "referanser": 55,
+        "elementer": 38,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 13,
+        "referanser": 67,
         "elementer_uten_kilde": 1,
         "fest": "koblet",
-        "versjon": "1:512f994a62b525b38df68c3eb8c61f26"
+        "versjon": "1:917a88f63be1838118058468668a3423"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7211,8 +7201,8 @@
       "blokkeringer": [
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
+          "kl": "2026-12-25T00:41:10.460Z",
           "kilde": "system"
         }
       ],
@@ -7383,15 +7373,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 46,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 12,
-        "referanser": 88,
+        "elementer": 48,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 13,
+        "referanser": 96,
         "elementer_uten_kilde": 1,
         "fest": "koblet",
-        "versjon": "1:c1a22c6a5c2677daf1d8fafac01621f8"
+        "versjon": "1:9f87446abdfe97ca94365d1762c59c2f"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7401,8 +7391,8 @@
       "blokkeringer": [
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, tilbakemelding); den må avsluttes først.",
+          "kl": "2026-12-25T00:41:10.460Z",
           "kilde": "system"
         }
       ],
@@ -7471,15 +7461,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 48,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 12,
-        "referanser": 91,
+        "elementer": 50,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 13,
+        "referanser": 98,
         "elementer_uten_kilde": 1,
         "fest": "koblet",
-        "versjon": "1:2011c6ba951908fed4cf05671f1820d0"
+        "versjon": "1:f592e4c468b59ea9f2803404c89a3668"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7489,8 +7479,8 @@
       "blokkeringer": [
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, tilbakemelding); den må avsluttes først.",
+          "kl": "2026-12-25T00:41:10.460Z",
           "kilde": "system"
         }
       ],
@@ -7619,15 +7609,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 45,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 12,
-        "referanser": 64,
+        "elementer": 47,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 13,
+        "referanser": 71,
         "elementer_uten_kilde": 1,
         "fest": "koblet",
-        "versjon": "1:a984503891012b6384d13db048daae9b"
+        "versjon": "1:953d5b9a7d0b64640002931078132ff7"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -7637,8 +7627,8 @@
       "blokkeringer": [
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
+          "kl": "2026-12-25T00:41:10.460Z",
           "kilde": "system"
         }
       ],
@@ -8745,14 +8735,11 @@
     "thc": {
       "stoff": "thc",
       "navn": "THC",
-      "status": "klar",
+      "status": "blokkert",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 70.5,
-        "grunner": [
-          "De novo-kuratering i runden som gjelder.",
-          "Sist kuratert 2026-10-10."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-21T04:28:16.090Z",
@@ -8770,7 +8757,14 @@
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "blokkeringer": [],
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
+          "kl": "2026-12-25T00:41:10.460Z",
+          "kilde": "system"
+        }
+      ],
       "sist_kuratert": {
         "kl": "2026-10-10T08:00:00.000Z",
         "modus": "oppdatering",
@@ -9039,7 +9033,7 @@
       "status": "klar",
       "modus": "oppfolging",
       "prioritet": {
-        "poeng": 426.6,
+        "poeng": 426.9,
         "grunner": [
           "Oppfølging: 10 kontrollpunkter ble stoppet av sikkerhetsfilteret i kurateringen publisert 2026-12-15 (viktige_data/toksisk_omrade; viktige_data/alvorlig_intoksikasjon; virkninger/Fenomenologi; toksisitet_forgiftning; toksisitet_forgiftning/Toksisk dose og eksponering; toksisitet_forgiftning/Toksiske konsentrasjoner; toksisitet_forgiftning/Klinisk forgiftningsbilde; toksisitet_forgiftning/Alvorlige komplikasjoner; toksisitet_forgiftning/Toksikokinetiske særtrekk; toksisitet_forgiftning/Behandling ved forgiftning).",
           "Sist kuratert 2026-12-15.",
@@ -9842,15 +9836,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 48,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 12,
-        "referanser": 99,
+        "elementer": 50,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 13,
+        "referanser": 109,
         "elementer_uten_kilde": 1,
         "fest": "koblet",
-        "versjon": "1:c20da3940fb2e0330178936a02bb2e04"
+        "versjon": "1:a46f72559b36a6db7076905b34b9c9aa"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -9861,7 +9855,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
+          "kl": "2026-12-25T00:41:10.460Z",
           "kilde": "system"
         }
       ],
@@ -9887,15 +9881,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 46,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 12,
-        "referanser": 142,
+        "elementer": 48,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 13,
+        "referanser": 150,
         "elementer_uten_kilde": 1,
         "fest": "koblet",
-        "versjon": "1:8e377953c8e8fa3195babeb835f3cd10"
+        "versjon": "1:9f929f47b241a9f74109d4b12c1bbbe6"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -9906,7 +9900,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
+          "kl": "2026-12-25T00:41:10.460Z",
           "kilde": "system"
         }
       ],
@@ -10816,26 +10810,26 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 366.7,
+        "poeng": 365.6,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Aldri kuratert.",
           "Ingen kuratering å regne alderen fra.",
-          "2 av 13 redaksjonelle seksjoner er tomme.",
-          "1 av 37 elementer har ingen kilde.",
+          "2 av 14 redaksjonelle seksjoner er tomme.",
+          "1 av 39 elementer har ingen kilde.",
           "Først: slå opp virkestoffet i FEST (sok_virkestoff) og koble siden (ny_fagside med fest)."
         ]
       },
       "maal": {
-        "kl": "2026-12-21T04:28:16.090Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 37,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 11,
-        "referanser": 46,
+        "elementer": 39,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 12,
+        "referanser": 53,
         "elementer_uten_kilde": 1,
         "fest": "ikke_vurdert",
-        "versjon": "1:658067fb34e8ecc1b42e3aa3432dc5a4"
+        "versjon": "1:a9a26a00f0cd348f03725857b5421a24"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11498,15 +11492,15 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-22T09:07:03.842Z",
+        "kl": "2026-12-25T00:41:11.394Z",
         "side": true,
-        "elementer": 38,
-        "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 12,
-        "referanser": 9,
+        "elementer": 40,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 13,
+        "referanser": 18,
         "elementer_uten_kilde": 0,
         "fest": "koblet",
-        "versjon": "1:bc52ee8acc9d3ab64705148703ff3b83"
+        "versjon": "1:e3c9f856752b5709ff217b7889fecc01"
       },
       "reservasjon": null,
       "forsok": 0,
@@ -11518,7 +11512,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-24T20:25:31.088Z",
+          "kl": "2026-12-25T00:41:10.460Z",
           "kilde": "system"
         }
       ],
@@ -12245,74 +12239,97 @@
           "melding": "Nytt stoff i stoffregisteret."
         }
       ]
+    },
+    "heroin": {
+      "stoff": "heroin",
+      "navn": "Heroin",
+      "status": "blokkert",
+      "modus": "de_novo",
+      "prioritet": {
+        "poeng": 0,
+        "grunner": []
+      },
+      "maal": {
+        "kl": "2026-12-25T00:41:11.394Z",
+        "side": true,
+        "elementer": 1,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 0,
+        "referanser": 0,
+        "elementer_uten_kilde": 0,
+        "fest": "koblet",
+        "versjon": "1:95d110a5e1c4e488fe7dd08c22784f8c"
+      },
+      "reservasjon": null,
+      "forsok": 0,
+      "tidligst_kl": null,
+      "gjenoppta": null,
+      "pr": null,
+      "appgren": null,
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
+          "kl": "2026-12-25T00:41:10.460Z",
+          "kilde": "system"
+        }
+      ],
+      "sist_kuratert": null,
+      "siste_kjoring": null,
+      "aktiv": true,
+      "historikk": [
+        {
+          "kl": "2026-12-25T00:41:10.460Z",
+          "hendelse": "oppdaget",
+          "melding": "Nytt stoff i stoffregisteret."
+        }
+      ]
+    },
+    "midazolam": {
+      "stoff": "midazolam",
+      "navn": "Midazolam",
+      "status": "blokkert",
+      "modus": "de_novo",
+      "prioritet": {
+        "poeng": 0,
+        "grunner": []
+      },
+      "maal": {
+        "kl": "2026-12-25T00:41:11.394Z",
+        "side": true,
+        "elementer": 1,
+        "redaksjonelle_paneler": 14,
+        "paneler_med_innhold": 0,
+        "referanser": 0,
+        "elementer_uten_kilde": 0,
+        "fest": "koblet",
+        "versjon": "1:c6a1f8c4f0a287af45ec78e1e439e35a"
+      },
+      "reservasjon": null,
+      "forsok": 0,
+      "tidligst_kl": null,
+      "gjenoppta": null,
+      "pr": null,
+      "appgren": null,
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
+          "kl": "2026-12-25T00:41:10.460Z",
+          "kilde": "system"
+        }
+      ],
+      "sist_kuratert": null,
+      "siste_kjoring": null,
+      "aktiv": true,
+      "historikk": [
+        {
+          "kl": "2026-12-25T00:41:10.460Z",
+          "hendelse": "oppdaget",
+          "melding": "Nytt stoff i stoffregisteret."
+        }
+      ]
     }
   },
-  "okter": {
-    "kurateringsko/okt/20261222-161501": {
-      "ider": [
-        "fullfort-1",
-        "forny-1",
-        "reserver-1"
-      ],
-      "siste": {
-        "id": "fullfort-1",
-        "sha256": "8fa01ef696e07b896b6c80f1c91f2f9ab831d0081f4cc12e7db998ca1db4ee4f",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "fullfort-1",
-          "foresporsel_sha256": "8fa01ef696e07b896b6c80f1c91f2f9ab831d0081f4cc12e7db998ca1db4ee4f",
-          "handling": "fullfort",
-          "utfall": "ok",
-          "melding": "perampanel er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-22T16:31:01.140Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/51110244841"
-        }
-      },
-      "besvart_commit": "e5c29d1dab9736a062ce532d4cadfe1111e2ba6d",
-      "sist_brukt_kl": "2026-12-22T16:31:01.140Z"
-    },
-    "kurateringsko/okt/20261222-163139": {
-      "ider": [
-        "fullfort-1",
-        "reserver-1"
-      ],
-      "siste": {
-        "id": "fullfort-1",
-        "sha256": "8e1cf246a60a3f24c396177697cf06438dbb833f2b531b8ab50a2ae7d05628ca",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "fullfort-1",
-          "foresporsel_sha256": "8e1cf246a60a3f24c396177697cf06438dbb833f2b531b8ab50a2ae7d05628ca",
-          "handling": "fullfort",
-          "utfall": "ok",
-          "melding": "pregabalin er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-22T18:12:18.054Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/51132696645"
-        }
-      },
-      "besvart_commit": "b56821ba3aed57dab23c930b887f719dca50386b",
-      "sist_brukt_kl": "2026-12-22T18:12:18.054Z"
-    },
-    "kurateringsko/okt/20261222-181330": {
-      "ider": [
-        "reserver-1"
-      ],
-      "siste": {
-        "id": "reserver-1",
-        "sha256": "c494c75e0b3508b0d0abb9b778d8074faf6ad4a8567dec1a629995ea1ff0b9d0",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "reserver-1",
-          "foresporsel_sha256": "c494c75e0b3508b0d0abb9b778d8074faf6ad4a8567dec1a629995ea1ff0b9d0",
-          "handling": "reserver",
-          "utfall": "avvist",
-          "melding": "primidon kan ikke reserveres nå: perampanel skal rettes eller fortsettes først.",
-          "behandlet_kl": "2026-12-22T18:14:10.059Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/51133122793"
-        }
-      },
-      "besvart_commit": "df05fda18a80e7cc66234e97b76fbe4640b7db44",
-      "sist_brukt_kl": "2026-12-22T18:14:10.059Z"
-    }
-  }
+  "okter": {}
 }
