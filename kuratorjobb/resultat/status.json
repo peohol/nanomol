@@ -1,18 +1,59 @@
 {
   "versjon": 1,
-  "status": "kjorer",
+  "status": "advarsel",
   "jobb": {
     "gren": "kuratorjobb/tramadol-fentanyl-20261225",
     "foresporsel_commit": "e2f175be347260ec69e55832d4ab75f94cb3c480",
     "foresporsel_sha256": "4dce1118b122f33830ae2f529befbe2fd3f788f3fb74b4dc298fcc93b383eb76",
     "kode_commit": "f3ebc8be69d425e852d328b765ff06fe5ce1b292",
     "kjoring": "https://github.com/peohol/nanomol/actions/runs/51697445098",
-    "startet_kl": "2026-12-25T00:54:42.614Z",
-    "ferdig_kl": null
+    "startet_kl": "2026-12-25T00:54:45.059Z",
+    "ferdig_kl": "2026-12-25T00:55:11.150Z"
   },
-  "foresporsel": null,
+  "foresporsel": {
+    "versjon": 1,
+    "stoffer": [
+      "tramadol",
+      "fentanyl"
+    ],
+    "oppgaver": [
+      "funksjonstest"
+    ]
+  },
   "referanse": null,
   "feil": [],
-  "bruker": [],
-  "stoffer": {}
+  "bruker": [
+    {
+      "id": "innlogging",
+      "status": "ok",
+      "melding": "Testbrukeren logget inn som appen gjør."
+    },
+    {
+      "id": "bruker",
+      "status": "ok",
+      "melding": "Testbrukeren er en vanlig innlogget bruker, ikke administrator.",
+      "rpc": "er_admin",
+      "ms": 1795
+    }
+  ],
+  "stoffer": {
+    "tramadol": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/tramadol/funksjonstest.json"
+        }
+      }
+    },
+    "fentanyl": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/fentanyl/funksjonstest.json"
+        }
+      }
+    }
+  }
 }
