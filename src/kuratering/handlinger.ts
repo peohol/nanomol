@@ -47,7 +47,7 @@ export const AGENTHANDLINGER: readonly Agenthandling[] = [
   },
   {
     navn: 'status',
-    beskrivelse: 'Den lille statusen til en gren: status, revisjon, kontrollrunde, hva kuratoren holder på med, antallet åpne sperrende tråder `endring`, som øker ved hver revisjon, kommentar, dokument og vurdering, og om siden er publisert på nytt etter grunnversjonen (`konflikt`). Ingen fagtekst; lett for databasen, så bruk denne for å se om noe er nytt.',
+    beskrivelse: 'Den lille statusen til en gren: status, revisjon, kontrollrunde, hva kuratoren holder på med, antallet åpne sperrende tråder, `endring`, som øker ved hver revisjon, kommentar, dokument og vurdering, og om siden er publisert på nytt etter grunnversjonen (`konflikt`). Ingen fagtekst; lett for databasen, så bruk denne for å se om noe er nytt.',
     argumenter: objekt({ gren }, ['gren']),
     leser: true,
   },

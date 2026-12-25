@@ -171,9 +171,11 @@ Kuratoren kaller med `npm run kurator -- kall <handling>` og kontrolløren med
 
 `les` er det tyngste kallet for databasen. Verktøyet tar derfor vare på svaret
 i maskinens midlertidige mappe (`src/kuratorprotokoll/grenlager.ts`): et nytt
-`les` av den samme grenen det neste halve minuttet bruker det samme svaret, og
-senere spørres bare `status`, og grenen hentes på nytt når noe er endret. Alt
-agenten selv gjør i grenen, gjør svaret ugyldig med en gang. En agent som
+`les` av den samme grenen det neste halve minuttet bruker det samme svaret.
+Senere, eller når agenten har kalt noe annet i mellomtiden (også `status` og
+`oversikt`, som kan ha vist noe nyere), spørres `status` først, og grenen hentes
+på nytt når noe er endret. Alt agenten selv endrer i grenen, gjør svaret
+ugyldig med en gang. En agent som
 kaller endepunktet uten verktøyet, bør gjøre det samme: lese grenen én gang, se
 på flere deler av det samme svaret, og bruke `status` eller `oversikt` for å se
 om noe er nytt.

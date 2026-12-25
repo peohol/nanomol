@@ -3,7 +3,7 @@
  * #1280). At statusen fra databasen faktisk stemmer med svaret fra `les`, og
  * endrer seg når grenen gjør det, prøves i `kurateringsgrener.test.ts`.
  */
-import { existsSync, mkdtempSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -51,6 +51,10 @@ describe('lageret for leste grener', () => {
     klokke += 1
     expect(await k.kall('les', { gren: GREN })).toEqual(forste)
     expect(kall).toEqual(['les', 'status'])
+    // Statusen har nettopp bekreftet svaret, så det neste halve minuttet spørres det ikke igjen.
+    expect(await k.kall('les', { gren: GREN })).toEqual(forste)
+    expect(kall).toEqual(['les', 'status'])
+    klokke += UTEN_SPORSMAL_MS + 1
     tilstand.endring = 6
     expect(await k.kall('les', { gren: GREN })).not.toEqual(forste)
     expect(kall).toEqual(['les', 'status', 'status', 'les'])
@@ -87,15 +91,106 @@ describe('lageret for leste grener', () => {
     await k.kall('les', { gren: ANNEN })
     for (const handling of ['status', 'kommentarer', 'les_dokument', 'oversikt']) await k.kall(handling, { gren: GREN })
     kall = []
+    klokke += 1
     await k.kall('les', { gren: GREN })
-    expect(kall).toEqual([])
+    expect(kall).toEqual(['status'])
     stopp = 'skriv'
     await expect(k.kall('skriv', { gren: GREN })).rejects.toThrow('Syntetisk brudd')
     kall = []
     await k.kall('les', { gren: GREN })
     await k.kall('les', { gren: GREN, revisjon: 1 })
     await k.kall('les', { gren: ANNEN })
+    expect(kall).toEqual(['les', 'les', 'status'])
+  })
+
+  it.each([
+    ['status', { gren: GREN }],
+    ['oversikt', {}],
+    ['kommentarer', { gren: GREN }],
+    ['les_dokument', { gren: GREN, art: 'selvtest' }],
+    ['fagsider', undefined],
+  ])('gir aldri den gamle teksten etter at %s kan ha vist en nyere tilstand', async (handling, data) => {
+    await klient().kall('les', { gren: GREN })
+    klokke += 1000
+    tilstand.endring = 6
+    tilstand.revisjon = 3
+    await klient().kall(handling, data)
+    klokke += 1000
+    expect(await klient().kall('les', { gren: GREN })).toMatchObject({ endring: 6, revisjon: 3 })
+    // Den nye teksten kan brukes videre uten å spørre.
+    kall = []
+    klokke += 1000
+    expect(await klient().kall('les', { gren: GREN })).toMatchObject({ endring: 6 })
+    expect(kall).toEqual([])
+  })
+
+  it('kaster det andre `les` av grenen når et nytt viser at den er endret, men ikke ellers', async () => {
+    await klient().kall('les', { gren: GREN })
+    await klient().kall('les', { gren: GREN, revisjon: 1 })
+    await klient().kall('les', { gren: GREN })
     expect(kall).toEqual(['les', 'les'])
+    tilstand.endring = 6
+    await klient().kall('les', { gren: GREN, revisjon: 2 })
+    expect(await klient().kall('les', { gren: GREN })).toMatchObject({ endring: 6 })
+    expect(kall).toEqual(['les', 'les', 'les', 'les'])
+  })
+
+  it('spør bare én gang etter en annen lesing når grenen er uendret, og en annen rolles lesing teller ikke', async () => {
+    await klient().kall('les', { gren: GREN })
+    await klient('kontrollor@a').kall('status', { gren: GREN })
+    kall = []
+    await klient().kall('les', { gren: GREN })
+    expect(kall).toEqual([])
+    await klient().kall('oversikt')
+    klokke += 1
+    await klient().kall('les', { gren: GREN })
+    await klient().kall('les', { gren: GREN })
+    expect(kall).toEqual(['oversikt', 'status'])
+  })
+
+  it('bruker ikke uten å spørre et svar som var underveis mens grenen ble endret', async () => {
+    let slipp!: () => void
+    const vent = new Promise<void>((r) => (slipp = r))
+    const treg = medGrenlager(
+      {
+        async kall<T>(handling: string, data?: Json) {
+          const svar = await server.kall<T>(handling, data)
+          await vent
+          return svar
+        },
+      },
+      { mappe, eier: 'kurator@a', naa: () => klokke },
+    )
+    const underveis = treg.kall('les', { gren: GREN })
+    klokke += 1000
+    tilstand.endring = 6
+    await klient().kall('skriv', { gren: GREN })
+    slipp()
+    await underveis
+    klokke += 1000
+    expect(await klient().kall('les', { gren: GREN })).toMatchObject({ endring: 6 })
+  })
+
+  it('kaster svarene når merket ikke lar seg sette', async () => {
+    await klient().kall('les', { gren: GREN })
+    // En mappe med noe i kan ikke byttes ut med en fil.
+    await klient().kall('oversikt')
+    const merke = readdirSync(mappe).find((f) => f.endsWith('.merke'))!
+    rmSync(join(mappe, merke))
+    mkdirSync(join(mappe, merke, 'noe'), { recursive: true })
+    tilstand.endring = 6
+    await klient().kall('oversikt')
+    expect(await klient().kall('les', { gren: GREN })).toMatchObject({ endring: 6 })
+  })
+
+  it('lar ikke for gamle svar bli liggende', async () => {
+    await klient().kall('les', { gren: GREN })
+    const [gammel] = readdirSync(mappe)
+    const forLengeSiden = new Date(Date.now() - LENGST_MS - 60_000)
+    utimesSync(join(mappe, gammel!), forLengeSiden, forLengeSiden)
+    await klient().kall('les', { gren: ANNEN })
+    expect(readdirSync(mappe)).toHaveLength(1)
+    expect(readdirSync(mappe)).not.toContain(gammel)
   })
 
   it('lagrer bare for brukeren selv, og henter grenen som før når lageret ikke virker', async () => {

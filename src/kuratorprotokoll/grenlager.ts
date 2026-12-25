@@ -6,18 +6,24 @@
  *
  * Et lagret svar brukes bare når det er sikkert at grenen er uendret:
  *
- * - de første sekundene etter lesingen uten å spørre (agenten ser på flere
- *   deler av det samme svaret), og
+ * - de første sekundene etter at svaret ble hentet eller sist bekreftet, uten å
+ *   spørre, så lenge agenten bare har brukt `les` i mellomtiden (den ser på
+ *   flere deler av det samme svaret), og
  * - ellers når `status`, som er lett for databasen, sier det samme som svaret
  *   om alt som følger av at noe er endret (`KJENNETEGN`).
  *
- * Enhver annen handling på grenen enn en lesing kaster det som er lagret om
- * den. Svarene ligger i en midlertidig mappe bare brukeren kan lese, aldri i
- * repoet, og lageret er bare en snarvei: går noe galt med det, hentes grenen
- * som før.
+ * Alle andre handlinger, også lesende som `status` og `oversikt`, kan ha vist
+ * agenten noe nyere enn det lagrede. De setter derfor et merke, og et svar fra
+ * før merket brukes aldri uten å spørre: ellers kunne agenten sett en ny
+ * revisjon i statusen og fått den gamle teksten. Av samme grunn kastes de andre
+ * lagrede revisjonene av en gren når et nytt `les` viser at grenen er endret, og
+ * alt om grenen når agenten selv endrer den.
+ *
+ * Svarene ligger i en midlertidig mappe bare brukeren kan lese, aldri i repoet,
+ * og lageret er bare en snarvei: går noe galt med det, hentes grenen som før.
  */
 import { createHash, randomUUID } from 'node:crypto'
-import { chmodSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { AGENTHANDLINGER } from '../kuratering/handlinger'
 import type { Agentklient } from './agentklient'
@@ -38,6 +44,8 @@ type Svar = Record<string, unknown>
 interface Lagret {
   /** Når svaret ble hentet, i ms. */
   hentet: number
+  /** Når det sist var sikkert at grenen var slik: da den ble hentet, eller da statusen sa det samme. */
+  bekreftet: number
   svar: Svar
 }
 
@@ -71,7 +79,9 @@ export interface Lagervalg {
 /** Klienten med lageret foran `les`; alt annet går rett gjennom. */
 export function medGrenlager(klient: Agentklient, { mappe, eier, naa = Date.now }: Lagervalg): Agentklient {
   const kode = (tekst: string) => createHash('sha256').update(tekst).digest('hex').slice(0, 24)
-  const forstavelse = (gren: unknown) => `${kode(eier)}-${kode(String(gren).toLowerCase())}-`
+  const eierkode = kode(eier)
+  const forstavelse = (gren: unknown) => `${eierkode}-${kode(String(gren).toLowerCase())}-`
+  const merkefil = join(mappe, `${eierkode}.merke`)
 
   const stille = <T>(gjor: () => T): T | undefined => {
     try {
@@ -80,46 +90,72 @@ export function medGrenlager(klient: Agentklient, { mappe, eier, naa = Date.now 
       return undefined
     }
   }
+  const filene = (forst: string) => (stille(() => readdirSync(mappe)) ?? []).filter((fil) => fil.startsWith(forst)).map((fil) => join(mappe, fil))
+  const slett = (forst: string) => filene(forst).forEach((fil) => stille(() => rmSync(fil, { force: true })))
+  const skriv = (fil: string, innhold: unknown) => {
+    mkdirSync(mappe, { recursive: true, mode: 0o700 })
+    chmodSync(mappe, 0o700)
+    // Under et eget navn først, så en samtidig lesing aldri ser en halv fil.
+    const midlertidig = `${fil}.${randomUUID()}`
+    writeFileSync(midlertidig, JSON.stringify(innhold), { mode: 0o600 })
+    renameSync(midlertidig, fil)
+  }
   const hentLagret = (fil: string) =>
     stille(() => {
       const lagret = JSON.parse(readFileSync(fil, 'utf8')) as Lagret
       const alder = naa() - lagret.hentet
-      return alder >= 0 && alder <= LENGST_MS ? { ...lagret, alder } : undefined
+      return alder >= 0 && alder <= LENGST_MS ? lagret : undefined
     })
   const lagre = (fil: string, lagret: Lagret) =>
     stille(() => {
-      mkdirSync(mappe, { recursive: true, mode: 0o700 })
-      chmodSync(mappe, 0o700)
-      // Under et eget navn først, så en samtidig lesing aldri ser en halv fil.
-      const midlertidig = `${fil}.${randomUUID()}`
-      writeFileSync(midlertidig, JSON.stringify(lagret), { mode: 0o600 })
-      renameSync(midlertidig, fil)
+      skriv(fil, lagret)
+      // Det som er for gammelt til å brukes, blir ikke liggende.
+      for (const navn of readdirSync(mappe)) {
+        const sti = join(mappe, navn)
+        stille(() => Date.now() - statSync(sti).mtimeMs > LENGST_MS && rmSync(sti, { force: true }))
+      }
     })
-  const glem = (gren: unknown) =>
-    stille(() => {
-      for (const fil of readdirSync(mappe)) if (fil.startsWith(forstavelse(gren))) rmSync(join(mappe, fil), { force: true })
-    })
+  /** Agenten kan ha sett eller gjort noe nyere enn det som er lagret. Lar merket seg ikke sette, kastes svarene. */
+  const merk = () => {
+    if (stille(() => (skriv(merkefil, naa()), true)) === undefined) slett(`${eierkode}-`)
+  }
+  /** Er svaret så nylig bekreftet at statusen ikke trenger å spørres? */
+  const nylig = ({ bekreftet }: Lagret) => {
+    const merket = stille(() => Number(readFileSync(merkefil, 'utf8'))) ?? -1
+    const alder = naa() - bekreftet
+    return alder >= 0 && alder <= UTEN_SPORSMAL_MS && bekreftet > merket
+  }
 
   return {
     async kall<T>(handling: string, data: Record<string, unknown> = {}) {
       if (handling !== 'les' || typeof data.gren !== 'string') {
-        if (LESENDE.has(handling) || data.gren === undefined) return klient.kall<T>(handling, data)
+        const endrer = !LESENDE.has(handling) && data.gren !== undefined
         // Også når kallet feiler: svaret kan ha gått tapt etter at endringen ble lagret.
-        glem(data.gren)
+        if (endrer) slett(forstavelse(data.gren))
         try {
           return await klient.kall<T>(handling, data)
         } finally {
-          glem(data.gren)
+          if (endrer) slett(forstavelse(data.gren))
+          merk()
         }
       }
       const fil = join(mappe, `${forstavelse(data.gren)}${kode(JSON.stringify(kanonisk(data)))}.json`)
       const lagret = hentLagret(fil)
-      if (lagret && (lagret.alder <= UTEN_SPORSMAL_MS || uendret(lagret.svar, await klient.kall<Svar>('status', { gren: data.gren })))) {
-        return lagret.svar as T
+      if (lagret) {
+        if (nylig(lagret)) return lagret.svar as T
+        const bekreftet = naa()
+        if (uendret(lagret.svar, await klient.kall<Svar>('status', { gren: data.gren }))) {
+          lagre(fil, { ...lagret, bekreftet })
+          return lagret.svar as T
+        }
       }
       const hentet = naa()
       const svar = await klient.kall<T>(handling, data)
-      lagre(fil, { hentet, svar: svar as Svar })
+      for (const annen of filene(forstavelse(data.gren))) {
+        const forrige = hentLagret(annen)
+        if (!forrige || !uendret(forrige.svar, svar as Svar)) stille(() => rmSync(annen, { force: true }))
+      }
+      lagre(fil, { hentet, bekreftet: hentet, svar: svar as Svar })
       return svar
     },
   }
