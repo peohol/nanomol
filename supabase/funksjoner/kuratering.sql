@@ -448,6 +448,7 @@ declare
   n integer;
   punkt text;
   status text;
+  tellinger jsonb;
 begin
   if jsonb_typeof(p_innhold) is distinct from 'object' then
     return array[p_art || ': må være et JSON-objekt.'];
@@ -486,8 +487,17 @@ begin
     if jsonb_typeof(p_innhold -> 'omrader') is distinct from 'array' then
       return feil || 'dekningsmatrise: omrader må være en liste.'::text;
     end if;
+    -- Alle nøklene telles i én lesing av matrisen; den er stor, og kontrolleres
+    -- hver gang grenen leses.
+    select coalesce(jsonb_object_agg(t.nokkel, t.antall), '{}'::jsonb) into tellinger
+    from (
+      select x ->> 'nokkel' as nokkel, count(*) as antall
+      from jsonb_array_elements(p_innhold -> 'omrader') x
+      where x ->> 'nokkel' is not null
+      group by 1
+    ) t;
     foreach punkt in array kuratering.kontrollpunkter() loop
-      select count(*) into n from jsonb_array_elements(p_innhold -> 'omrader') x where x ->> 'nokkel' = punkt;
+      n := coalesce((tellinger ->> punkt)::integer, 0);
       if n <> 1 then
         feil := feil || format('dekningsmatrise: %s står %s ganger (skal stå én gang).', punkt, n);
       end if;
@@ -1613,7 +1623,10 @@ begin
       select count(*) from jsonb_array_elements(kuratering.traader(g)) t
       where t ->> 'status' = 'apen' and t ->> 'art' = 'sperrende'
     ),
-    'endring', kuratering.endring(g)
+    'endring', kuratering.endring(g),
+    -- Siden kan publiseres på nytt uten at noe skjer i grenen. Den som har lest
+    -- grenen, ser her om det den har, fortsatt gjelder.
+    'konflikt', kuratering.er_aktiv(g.status) and (kuratering.siste_versjon(g.infoside)).id is distinct from g.grunnversjon
   ));
 end;
 $function$;

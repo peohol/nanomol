@@ -167,6 +167,43 @@ To ting som så mistenkelige ut, men ikke er årsaken:
 - **Sanntidstjenesten** (`realtime.list_changes`): 1,4 millioner kall, men
   6,7 ms i snitt og jevnt fordelt, under 0,3 % av én kjerne.
 
+## Ledig plass
+
+Postgres gir ikke plassen etter slettede og utskiftede rader tilbake av seg
+selv. Den blir ledig inne i tabellen og brukes av nye rader, men teller med i
+de 500 MB til tabellen pakkes (`vacuum full`). Når FEST-hentingen skriver alle
+legemidlene på nytt, blir tabellene for eksempel omtrent dobbelt så store som
+innholdet.
+
+Den nattlige lagringstidsjobben (`gruppechat-lagringstid.yml`,
+`src/drift/tabellpakking.ts`) pakker derfor tabellene der mye er ledig: de to
+store i kurateringsgrenene over 25 MB, og ellers en tabell der både minst 5 MB
+og minst en tredel er ledig. Kandidatene finnes i databasens egen statistikk
+uten å lese tabellene, og en tabell pakkes først når en nøyaktig måling av den
+sier det samme, så den ikke skrives på nytt natt etter natt på et anslag som
+bommer. Innholdet endres ikke. Kjøringens sammendrag («Plassen i databasen»)
+viser størrelsene.
+
+**Målt 25.12.2026 (#1280):** 474 MB, og 488 MB med Supabases egne databaser.
+Fem tabeller hadde til sammen om lag 70 MB ledig: FEST-interaksjonene,
+pakningene, merkevarene, endringsloggen for kildene og analysene fra
+Farmakologiportalen. Hoppet til 513 MB dagen før var en FEST-henting som ble
+avbrutt på tidsgrensen; radene den la i mellomlageret, ble borte ved neste synk.
+
+## Hva som belaster disken (målt 25.12.2026, #1280)
+
+95 % av lesingen er på systemdisken, ikke databasens egen: maskinen har så lite
+minne at det delte minnet ligger delvis på disk. Da koster **hver blokk en
+spørring går gjennom**, også når Postgres selv sier at den kom fra minnet, og
+hver ny forbindelse koster 2 000–4 000 blokker før den gjør noe nytte. Se etter
+blokker per kall (`shared_blks_hit` + `shared_blks_read`), ikke bare tid.
+
+Natten 24.–25.12. brukte agentene i kurateringsgrenene 5 400 kall og 51 minutter
+databasetid. `les` (hele grenen) sto for 44 % av tiden, og over halvparten av de
+kallene kom under fem sekunder etter det forrige `les`. Tiltakene: agentklienten
+gjenbruker en uendret gren (`src/kuratorprotokoll/grenlager.ts`), og lagringen og
+publiseringen leser ikke lenger hele koblingstabellen for referansene.
+
 ## Begrensninger
 
 - Spørringer som avbrytes på tidsgrense, mangler i `pg_stat_statements`. De

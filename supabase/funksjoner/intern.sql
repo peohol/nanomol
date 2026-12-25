@@ -10028,10 +10028,11 @@ AS $function$
     where e.infoside_id = p_side and e.tilstand = 'publisert' and e.panel <> 'fjernet'
   ),
   referanser as (
+    -- Siden og kortene som én liste, så koblingene slås opp i indeksen. Med
+    -- «eller» leses hele koblingstabellen, for hvert objekt som publiseres.
     select distinct k.referanse_id as objekt_id
-    from public.referansekoblinger k
-    where k.tilstand = 'publisert'
-      and (k.objekt_id = p_side or k.objekt_id in (select objekt_id from elementer))
+    from (select p_side as objekt_id union all select x.objekt_id from elementer x) o
+    join public.referansekoblinger k on k.objekt_id = o.objekt_id and k.tilstand = 'publisert'
   )
   select case when exists (select 1 from side) then jsonb_build_object(
     'infoside', jsonb_build_object('id', p_side, 'revisjon', (select revisjon from side)),

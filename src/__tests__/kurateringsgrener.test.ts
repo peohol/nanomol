@@ -31,6 +31,7 @@ import { lagNokkel, nokkelmigrasjon, nokkelSha256 } from '../kuratorprotokoll/no
 import { SELVTESTKRAV, SELVTESTPORTER, tomSelvtest } from '../kuratorprotokoll/selvtest'
 import { behandleKuratering, behandleKurateringMcp } from '../kuratering/endepunkt'
 import { AGENTHANDLINGER } from '../kuratering/handlinger'
+import { uendret } from '../kuratorprotokoll/grenlager'
 import { uteblittForhandsvisning, type Teknisk as Provepublisering } from '../kuratering/modell'
 import { faginnholdskall, feilFra, nyDatabase, opprettBruker, som, type Faginnholdskall } from './hjelp/testdatabase'
 
@@ -1469,7 +1470,7 @@ describe('statusen og agentene', () => {
     expect(Date.parse(String(status.kurator_sist_kl))).toBeGreaterThan(Date.parse(String(forAnnen)))
     expect((await adm<Json>('status', { gren: annen.gren })).kurator_sist_kl).toBe(forAnnen)
     expect(Object.keys(status).sort()).toEqual(
-      ['aktivitet', 'apne_sperrer', 'blindfase', 'endring', 'id', 'kurator_sist_kl', 'oppdatert_kl', 'revisjon', 'runde', 'status'].sort(),
+      ['aktivitet', 'apne_sperrer', 'blindfase', 'endring', 'id', 'konflikt', 'kurator_sist_kl', 'oppdatert_kl', 'revisjon', 'runde', 'status'].sort(),
     )
     expect(status).toMatchObject({ id: k.gren, status: 'arbeid', revisjon: 1, apne_sperrer: 0, aktivitet: { tekst: 'Kontrollerer doseringen', objekt: k.dosering } })
     expect(JSON.stringify(status)).not.toContain('Ny dosering')
@@ -1622,6 +1623,61 @@ describe('statusen og agentene', () => {
   })
 })
 
+describe('belastningen på databasen', () => {
+  it('sier i statusen alt agentklienten trenger for å gjenbruke en lest gren, også at siden er publisert på nytt', async () => {
+    const k = await kuratertGren('Lagerstoff')
+    const lest = await agent<Json>(claude, 'les', { gren: k.gren })
+    const status = () => agent<Json>(claude, 'status', { gren: k.gren })
+    expect(uendret(lest, await status())).toBe(true)
+    expect(uendret(await agent<Json>(claude, 'les', { gren: k.gren, revisjon: 1 }), await status())).toBe(true)
+    // Aktiviteten og en kommentar er synlige i svaret, så begge gjør det gammelt.
+    await agent(claude, 'aktivitet', { gren: k.gren, tekst: 'Leser kilden' })
+    expect(uendret(lest, await status())).toBe(false)
+    const etterAktiviteten = await agent<Json>(claude, 'les', { gren: k.gren })
+    expect(uendret(etterAktiviteten, await status())).toBe(true)
+    await agent(chatgpt, 'kommenter', { gren: k.gren, tekst: 'Mangler kilde.', art: 'sperrende' })
+    expect(uendret(etterAktiviteten, await status())).toBe(false)
+    // Siden publiseres på nytt utenfor grenen: ingen hendelse i grenen, men svaret er gammelt.
+    const forKonflikten = await agent<Json>(claude, 'les', { gren: k.gren })
+    await kall.lagre(k.dosering, 1, kort(k.side, 'dosering', 'Endret i appen'))
+    await kall.publiser(k.dosering, 2)
+    expect(await status()).toMatchObject({ konflikt: true, endring: forKonflikten.endring })
+    expect(uendret(forKonflikten, await status())).toBe(false)
+  })
+
+  it('slår opp koblingene til siden og kortene i indeksen når manifestet lages, i stedet for å lese hele tabellen', async () => {
+    const [rad] = await kall.fasit<{ kilde: string }>(
+      `select prosrc as kilde from pg_proc where oid = 'intern.sidemanifest(uuid)'::regprocedure`,
+    )
+    const plan = await db.transaction(async (tx) => {
+      await tx.query('set local enable_seqscan = off')
+      return (await tx.query(`explain (format json) ${rad!.kilde.replaceAll('p_side', `'${crypto.randomUUID()}'::uuid`)}`)).rows
+    })
+    const oppslag: Json[] = []
+    const samle = (v: unknown): void => {
+      if (!v || typeof v !== 'object') return
+      if ((v as Json)['Relation Name'] === 'referansekoblinger') oppslag.push(v as Json)
+      Object.values(v).forEach(samle)
+    }
+    samle(plan)
+    expect(oppslag.length).toBeGreaterThan(0)
+    // Uten betingelsen i indeksen leses alle koblingene, også om indeksen brukes.
+    for (const o of oppslag) expect(JSON.stringify(o['Index Cond'] ?? o['Plans'] ?? null)).toContain('objekt_id')
+  })
+
+  it('tar med referansene til siden og de publiserte kortene i manifestet, hver én gang', async () => {
+    const s = await nyFagside('Manifeststoff')
+    // Den samme kilden på to kort.
+    const kort2 = (await kall.opprett('innholdselement', kort(s.side, 'farmakokinetikk', 'Enda et kort', { referanser: [s.ref] }))).id
+    const manifest = async () =>
+      (await kall.fasit<{ m: { referanser: { id: string }[]; elementer: { id: string }[] } }>('select intern.sidemanifest($1) as m', [s.side]))[0]!.m
+    expect((await manifest()).elementer.map((e) => e.id)).not.toContain(kort2)
+    await kall.publiser(kort2, 1)
+    expect((await manifest()).referanser.map((r) => r.id)).toEqual([s.ref])
+    expect((await manifest()).elementer.map((e) => e.id).sort()).toEqual([s.dosering, s.indikasjon, kort2].sort())
+  })
+})
+
 describe('innholdsmodellen i databasen', () => {
   it('har de samme seksjonene som fagsiden', async () => {
     const [rad] = await kall.fasit<{ s: string[] }>('select kuratering.seksjoner() as s')
@@ -1650,6 +1706,16 @@ describe('innholdsmodellen i databasen', () => {
     m.omrader[2]!.sok = []
     expect(kontrollerDekning(m)).toHaveLength(1)
     expect(await dbFeil(m)).toHaveLength(1)
+    // Et punkt som står to ganger, ett som mangler, og oppføringer uten nøkkel.
+    m.omrader[2]!.sok = ['Syntetisk forsøk']
+    const [forste, andre, ...resten] = m.omrader
+    expect(await dbFeil({ ...m, omrader: [forste, forste, ...resten, { status: 'x' }, 'tekst'] })).toEqual([
+      `dekningsmatrise: ${forste!.nokkel} står 2 ganger (skal stå én gang).`,
+      `dekningsmatrise: ${andre!.nokkel} står 0 ganger (skal stå én gang).`,
+      'dekningsmatrise: (uten nøkkel) er ikke et kontrollpunkt.',
+      'dekningsmatrise: (uten nøkkel) er ikke et kontrollpunkt.',
+    ])
+    expect(await dbFeil({ ...m, omrader: [] })).toHaveLength(kontrollpunkter().length)
   })
 
   it('har de samme punktene i selvtesten som kuratorverktøyet', async () => {

@@ -1,0 +1,15 @@
+{
+  "id": "20261225-061249-cde066",
+  "semver": "patch",
+  "opprettet": "2026-12-25T06:12:49Z",
+  "sammendrag": "Kurateringen belaster databasen mindre, og databasen rydder sin egen ubrukte plass",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Å lagre, publisere og lese en kuratering krever mindre av databasen, så appen skal bli mindre treg når mange fagsider kurateres samtidig.",
+    "Plass som ikke lenger er i bruk, gis tilbake om natten. Ikke noe innhold slettes."
+  ],
+  "utenVarsel": true
+}

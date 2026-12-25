@@ -15,8 +15,9 @@
 # Den samme jobben sletter arbeidshistorikken i kurateringer som har vært
 # avsluttet lenger enn fristen (Peder 20.12.2026, #1078,
 # docs/kurateringsgrener.md, «Historikken»): noen grener per kall til ingen
-# venter, og så pakkes tabellene når mye er blitt ledig, så databasen faktisk
-# blir mindre. Pakkingen låser tabellen en kort stund; derfor om natten, og før
+# venter. Til slutt pakkes tabellene der mye er blitt ledig, så databasen
+# faktisk blir mindre (docs/db-maling.md, «Ledig plass»); det endrer ikke
+# innholdet. Pakkingen låser tabellen en kort stund; derfor om natten, og før
 # sikkerhetskopien (02:15 UTC).
 name: Gruppechat – lagringstid
 

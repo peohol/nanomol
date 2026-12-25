@@ -7,8 +7,9 @@
  *
  * Sletter meldingene eldre enn lagringstiden i alle grupper og samtaler, og
  * det som er for gammelt i køen for chatvarsler (`LAGRINGSJOBBER`), kontrollerer at ingen står igjen, og skriver en kort
- * rapport. Rydder også arbeidshistorikken i avsluttede kurateringer og gir
- * plassen tilbake når mye er blitt ledig (`src/drift/kurateringshistorikk.ts`).
+ * rapport. Rydder også arbeidshistorikken i avsluttede kurateringer
+ * (`src/drift/kurateringshistorikk.ts`) og gir plassen tilbake i tabellene der
+ * mye er blitt ledig (`src/drift/tabellpakking.ts`).
  * Stopper med en feil når en rydding ikke gikk, så kjøringen i
  * GitHub Actions blir rød. Leser aldri ut tekst, avsendere, grupper eller
  * samtaler.
@@ -17,8 +18,8 @@
  */
 import { appendFileSync } from 'node:fs'
 import { LAGRINGSJOBBER, rydd, vurderLagringstid, type Kontrollsvar, type Ryddesvar } from '../src/drift/gruppechatLagringstid'
-import { pakkerapport, pakkVedBehov } from '../src/drift/kurateringshistorikk'
 import { sql } from '../src/drift/managementApi'
+import { pakkerapport, pakkVedBehov } from '../src/drift/tabellpakking'
 
 const meld = (rapport: string) => {
   console.log(rapport)
@@ -48,7 +49,7 @@ try {
   meld(rapport)
   if (!ok) feilet = true
 } catch (feil) {
-  console.error(`Målingen av plassen i kurateringsgrenene feilet: ${feil instanceof Error ? feil.message : String(feil)}`)
+  console.error(`Målingen av plassen i databasen feilet: ${feil instanceof Error ? feil.message : String(feil)}`)
   feilet = true
 }
 
