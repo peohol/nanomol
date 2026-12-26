@@ -1,6 +1,6 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-26T04:26:45.925Z. Stoffene sist lest fra databasen 2026-12-26T00:40:42.689Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-26T08:26:15.604Z. Stoffene sist lest fra databasen 2026-12-26T00:40:42.689Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 82 · Publisert: 54 · Blokkert: 1 · Utenfor køen: 1
 
@@ -101,5 +101,5 @@ Ingen kurateringer venter.
 | 79 | gabapentin | de_novo | 351 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 49 elementer har ingen kilde. |
 | 80 | kvetiapin | de_novo | 82.1 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-05. 1 av 14 redaksjonelle seksjoner er tomme. 3 av 55 elementer har ingen kilde. |
 | 81 | ketamin | de_novo | 73.7 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-04. 1 av 52 elementer har ingen kilde. |
-| 82 | thc | de_novo | 70.8 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-10. |
+| 82 | thc | de_novo | 71.1 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-10. |
 
