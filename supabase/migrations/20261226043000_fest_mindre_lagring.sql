@@ -1,3 +1,4 @@
+-- validerer-eksisterende-rader: hash er text og aldri null fra før; hash || '' gir samme verdi, og typen er den samme.
 -- FEST-kopien lagrer det samme mindre plasskrevende (#1283, docs/legemiddeldata.md,
 -- «Slik interaksjonene lagres» og «Slik synkroniseringen går»). Svarene til
 -- appen, søket og verktøyene er de samme som før.
