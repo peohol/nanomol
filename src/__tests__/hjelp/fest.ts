@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { crc32, deflateRawSync } from 'node:zlib'
+import { lesFest, type Festpost, type IkkeVurdertdata, type Interaksjonsdata, type Kode } from '../../legemiddeldata/fest'
 import { lagLegemiddellager, type Databasekall } from '../../legemiddeldata/lager'
 import { lagLegemiddelleser, type Interaksjonsnokler, type Interaksjonsutvalg, type Legemiddelleser } from '../../legemiddeldata/lesing'
 import { synkroniserFest } from '../../legemiddeldata/synk'
@@ -141,11 +142,36 @@ export function innloggetLeser(db: PGlite): Legemiddelleser {
 }
 
 /**
- * Interaksjonene for et sett nøkler, lest med `les_interaksjoner`: slik appen
- * leste dem før `les_sideinteraksjoner`, med nøklene regnet ut i nettleseren.
- * Funksjonen står for åpne økter med forrige versjon av appen, og er fasiten
- * den nye sammenlignes med.
+ * Interaksjonene for et sett nøkler, funnet rett i FEST-utdraget uten databasen:
+ * fasiten `les_sideinteraksjoner` sammenlignes med, uansett hvordan databasen
+ * lagrer og slår opp interaksjonene. En kode gjelder også interaksjonene som er
+ * ført på et overordnet nivå.
  */
-export async function interaksjonerForNokler(kall: Databasekall, nokler: Interaksjonsnokler): Promise<Interaksjonsutvalg> {
-  return (await kall('les_interaksjoner', { atc_koder: [...nokler.atc], virkestoff_ider: [...nokler.virkestoff] })) as Interaksjonsutvalg
+export async function interaksjonerForNokler(nokler: Interaksjonsnokler): Promise<Interaksjonsutvalg> {
+  const gjelder = (atc: Kode | null) => !!atc?.kode && nokler.atc.some((kode) => kode.startsWith(atc.kode))
+  const ut: Interaksjonsutvalg = { interaksjoner: [], ikke_vurdert: [] }
+  for (const post of await (utdragsposter ??= lesUtdraget())) {
+    if (post.entitet === 'interaksjon') {
+      const data = post.data as Interaksjonsdata
+      const stoffer = data.substansgrupper.flatMap((g) => g.substanser)
+      if (stoffer.some((s) => gjelder(s.atc) || (s.virkestoff_id !== null && nokler.virkestoff.includes(s.virkestoff_id))))
+        ut.interaksjoner.push({ id: post.fest_id, ...data })
+    } else if (post.entitet === 'interaksjon_ikke_vurdert') {
+      const data = post.data as IkkeVurdertdata
+      if (data.atc.some(gjelder)) ut.ikke_vurdert.push({ id: post.fest_id, ...data })
+    }
+  }
+  return ut
+}
+
+let utdragsposter: Promise<Festpost[]> | undefined
+
+/** Postene i utdraget, i den rekkefølgen databasen gir dem: etter ID. */
+async function lesUtdraget(): Promise<Festpost[]> {
+  const poster: Festpost[] = []
+  const biter = (async function* () {
+    yield UTDRAG
+  })()
+  for await (const post of lesFest(biter)) poster.push(post)
+  return poster.sort((a, b) => (a.fest_id < b.fest_id ? -1 : 1))
 }

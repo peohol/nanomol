@@ -160,11 +160,12 @@ Prototypen viser at:
 **Restlisten (40 funksjoner) som må få kontrollen én for én**, fordi de leser
 forbi radsikkerheten uten å gå gjennom en port. Testen krever at hver av dem
 står her, så lista holdes oppdatert (mine_kontohandlinger sto her til den ble
-fjernet 20.12.2026; appen bruker medlemsoversikt siden 15.11):
+fjernet 20.12.2026; appen bruker medlemsoversikt siden 15.11, og
+les_interaksjoner til 26.12.2026; siden bruker les_sideinteraksjoner):
 
 | Gruppe | Funksjoner |
 | --- | --- |
-| Felles kildedata og fagsideversjoner (a), `felles-lesing` | `les_bivirkninger`, `les_cypinfo`, `les_interaksjoner`, `les_interaksjonssok`, `les_kjemi`, `les_laboratorieanalyser`, `les_laboratoriesok`, `les_legemidler`, `les_preparatsok`, `les_sideversjon`, `les_sideversjon_bivirkninger`, `les_sideversjoner`, `sok_virkestoff`, `sokedata_versjoner` |
+| Felles kildedata og fagsideversjoner (a), `felles-lesing` | `les_bivirkninger`, `les_cypinfo`, `les_interaksjonssok`, `les_kjemi`, `les_laboratorieanalyser`, `les_laboratoriesok`, `les_legemidler`, `les_preparatsok`, `les_sideversjon`, `les_sideversjon_bivirkninger`, `les_sideversjoner`, `sok_virkestoff`, `sokedata_versjoner` |
 | Status og forvaltning (d) | `legemiddeldata_status`, `les_kurateringer`, `les_verktoysperrer` |
 | Innlogget, admin får mer | `les_endringslogg` (a), `les_stoffregister` (d) |
 | Samhandling (b), bare innlogging | `direktelenke`, `ideoversikt`, `idetraad`, `oppgave`, `oppgaveoversikt`, `les_regelvarsler`, `rydd_idearkiv` |

@@ -17,7 +17,7 @@ import { lagFaginnholdsleser } from '../faginnhold/lesing'
 import { publiseringsplan } from '../faginnhold/stoffside'
 import { stoffslug } from '../domain/stoffregister'
 import { byggInteraksjoner, interaksjonsnokler } from '../legemiddeldata/interaksjoner'
-import { lagLegemiddelleser, lagLegemiddelsok, type Legemiddelleser, type Legemiddelsok } from '../legemiddeldata/lesing'
+import { lagLegemiddelleser, lagLegemiddelsok, type Legemiddelleser, type Legemiddelsok, type Sideinteraksjoner } from '../legemiddeldata/lesing'
 import { byggPreparatvisning } from '../legemiddeldata/preparatmodell'
 import { interaksjonerFraSok, preparatformer, preparatformerFraSok, preparattekster } from '../legemiddeldata/stoffside'
 import { AMITRIPTYLIN, AMITRIPTYLINHYDROKLORID, interaksjonerForNokler, KODEIN, kallSom, synkroniserUtdrag } from './hjelp/fest'
@@ -51,7 +51,7 @@ async function paSiden(koblet: string[]) {
   const nokler = interaksjonsnokler(utvalg, koblet)
   return {
     preparater: preparattekster(preparatformer(byggPreparatvisning(utvalg, koblet))),
-    interaksjoner: byggInteraksjoner(await interaksjonerForNokler(kallSom(db, 'authenticated'), nokler), nokler).interaksjoner.map(
+    interaksjoner: byggInteraksjoner(await interaksjonerForNokler(nokler), nokler).interaksjoner.map(
       ({ id, relevans, med }) => ({ id, relevans, med }),
     ),
   }
@@ -183,37 +183,66 @@ describe('søkedataene fra FEST', () => {
   })
 })
 
-describe('oppslaget for interaksjonene', () => {
-  const oppslag = async (id: string) =>
+describe('substansgruppene i interaksjonene', () => {
+  const lagret = async (id: string) =>
     (
-      await db.query<{ gruppenavn: string[] | null; substanser: number }>(
-        `select (select gruppenavn from legemiddeldata.interaksjonsoppslag where interaksjon_id = $1),
-                (select count(*)::int from legemiddeldata.interaksjonssubstanser where interaksjon_id = $1) as substanser`,
+      await db.query<{ data: Record<string, unknown>; navn: string[]; grupper: unknown[] }>(
+        `select i.data, array_agg(g.navn order by u.n) as navn, jsonb_agg(g.data order by u.n) as grupper
+         from legemiddeldata.interaksjon i
+         cross join lateral unnest(i.grupper) with ordinality as u(id, n)
+         join legemiddeldata.substansgruppe g on g.id = u.id
+         where i.fest_id = $1 group by i.fest_id`,
         [id],
       )
     ).rows[0]!
-
-  it('følger interaksjonene når de endres, utgår og kommer tilbake', async () => {
-    const [[id]] = (await sok.interaksjoner([[AMITRIPTYLIN]])) as [[string, string, string][]]
-    const [, , med] = id!
-    const forst = await oppslag(id![0])
-    expect(forst.gruppenavn).toContain(med)
-    expect(forst.substanser).toBeGreaterThan(0)
-
-    await db.query('update legemiddeldata.interaksjon set utgatt_kl = now() where fest_id = $1', [id![0]])
-    expect(await oppslag(id![0])).toEqual({ gruppenavn: null, substanser: 0 })
-    await db.query('update legemiddeldata.interaksjon set utgatt_kl = null where fest_id = $1', [id![0]])
-    expect(await oppslag(id![0])).toEqual(forst)
-
-    // Som synkroniseringen: nye data med ny kontrollsum.
-    await db.query(
-      `update legemiddeldata.interaksjon
-       set data = jsonb_set(data, '{substansgrupper,0,navn}', '"Syntetisk gruppe"'),
-           hash = md5(jsonb_set(data, '{substansgrupper,0,navn}', '"Syntetisk gruppe"')::text)
-       where fest_id = $1`,
-      [id![0]],
+  const antallGrupper = async () =>
+    (await db.query<{ n: number }>('select count(*)::int as n from legemiddeldata.substansgruppe')).rows[0]!.n
+  const lest = async (id: string) =>
+    ((await kallSom(db, 'authenticated')('les_sideinteraksjoner', { virkestoff_ider: [AMITRIPTYLIN] })) as Sideinteraksjoner).interaksjoner.find(
+      (i) => i.id === id,
     )
-    expect((await oppslag(id![0])).gruppenavn![0]).toBe('Syntetisk gruppe')
+
+  it('lagres én gang, og følger interaksjonene når de endres, utgår og kommer tilbake', async () => {
+    // Hver ulik gruppe i utdraget står én gang, og ikke i interaksjonene.
+    const grupper = (await interaksjonerForNokler({ atc: ['N06AA09'], virkestoff: [] })).interaksjoner.flatMap((i) => i.substansgrupper)
+    const { rows: like } = await db.query('select hash from legemiddeldata.substansgruppe group by hash having count(*) > 1')
+    expect(like).toEqual([])
+    expect(await antallGrupper()).toBeGreaterThanOrEqual(new Set(grupper.map((g) => JSON.stringify(g))).size)
+
+    const [[treff]] = (await sok.interaksjoner([[AMITRIPTYLIN]])) as [[string, string, string][]]
+    const [id, , med] = treff!
+    const forst = await lagret(id)
+    const lestForst = await lest(id)
+    expect(forst.data).not.toHaveProperty('substansgrupper')
+    expect(forst.navn).toContain(med)
+    expect(lestForst!.substansgrupper).toEqual(forst.grupper)
+
+    await db.query('update legemiddeldata.interaksjon set utgatt_kl = now() where fest_id = $1', [id])
+    expect(await lest(id)).toBeUndefined()
+    expect((await sok.interaksjoner([[AMITRIPTYLIN]]))[0]!.map((r) => r[0])).not.toContain(id)
+    await db.query('update legemiddeldata.interaksjon set utgatt_kl = null where fest_id = $1', [id])
+    expect(await lest(id)).toEqual(lestForst)
+
+    // Som synkroniseringen: hele posten på nytt, med én endret gruppe.
+    const for_ = await antallGrupper()
+    const skriv = (navn: string | null) =>
+      db.query(`update legemiddeldata.interaksjon set data = data || jsonb_build_object('substansgrupper', $2::jsonb) where fest_id = $1`, [
+        id,
+        JSON.stringify(navn === null ? forst.grupper : [{ ...(forst.grupper[0] as object), navn }, ...forst.grupper.slice(1)]),
+      ])
+    await skriv('Syntetisk gruppe')
+    expect((await lagret(id)).navn[0]).toBe('Syntetisk gruppe')
+    expect((await lagret(id)).data).toEqual(forst.data)
+    expect((await lest(id))!.substansgrupper[0]!.navn).toBe('Syntetisk gruppe')
+    // Den nye gruppen er lagt til; de andre interaksjonene har sine som før.
+    expect(await antallGrupper()).toBe(for_ + 1)
+
+    // Tilbake til FESTs grupper: den syntetiske er ikke i bruk, og ryddes bort.
+    await skriv(null)
+    expect(await lest(id)).toEqual(lestForst)
+    await db.query('select legemiddeldata.rydd_substansgrupper()')
+    expect(await antallGrupper()).toBe(for_)
+    expect(await lest(id)).toEqual(lestForst)
   })
 
   it('navngir en gruppe som siden gjør det', async () => {

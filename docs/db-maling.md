@@ -171,9 +171,10 @@ To ting som så mistenkelige ut, men ikke er årsaken:
 
 Postgres gir ikke plassen etter slettede og utskiftede rader tilbake av seg
 selv. Den blir ledig inne i tabellen og brukes av nye rader, men teller med i
-de 500 MB til tabellen pakkes (`vacuum full`). Når FEST-hentingen skriver alle
-legemidlene på nytt, blir tabellene for eksempel omtrent dobbelt så store som
-innholdet.
+de 500 MB til tabellen pakkes (`vacuum full`). Skrives alle radene i en tabell
+på nytt, blir den for eksempel omtrent dobbelt så stor som innholdet.
+FEST-hentingen skriver derfor bare radene som er endret, og laster bare inn dem
+(docs/legemiddeldata.md, «Slik synkroniseringen går»).
 
 Den nattlige lagringstidsjobben (`gruppechat-lagringstid.yml`,
 `src/drift/tabellpakking.ts`) pakker derfor tabellene der mye er ledig: de to

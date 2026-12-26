@@ -49,7 +49,7 @@
 | --- | --- | --- |
 | Strategi (direkte bytte, kryssnedtrapping, utvasking) | `keks-2016`, `nice-ng222` 1.9.5 og 1.9.9; CANMAT 2023 (ny) | NG222 1.9.5: bytte til eller fra MAO-hemmer skjer i eller med råd fra spesialisthelsetjenesten. |
 | Utvaskingstider og kontraindiserte kombinasjoner | Preparatomtalene pkt. 4.3 og 4.5 (fluoksetins lange eliminasjon, MAO-hemmere: `dmp-aurorix`, `emc-nardil`) | Fenelzin og tranylcypromin finnes bare på godkjenningsfritak. |
-| Interaksjoner i overlappsperioden | DMPs interaksjoner i FEST | Allerede i OUSFAR (`les_interaksjoner`). |
+| Interaksjoner i overlappsperioden | DMPs interaksjoner i FEST | Allerede i OUSFAR (`les_sideinteraksjoner`). |
 | Oppstart og opptrapping av det nye stoffet | Preparatomtalene pkt. 4.2 | Alt registrert for de vanlige SSRI-ene, mirtazapin, venlafaksin, duloksetin, vortioksetin, bupropion og agomelatin. |
 
 **Først å se på:** sertralin → mirtazapin (godkjent bare startforløpet), escitalopram og citalopram → mirtazapin (VDK-2 forslag 5), og SSRI → SSRI der preparatomtalene gir både avslutning og oppstart.

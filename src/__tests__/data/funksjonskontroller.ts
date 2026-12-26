@@ -214,7 +214,6 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'les_forslag(forslag uuid)': 'rekkevidde',
   'les_forslagsko(filter text)': 'rekkevidde',
   'les_historikk(objekt uuid)': 'radsikkerhet',
-  'les_interaksjoner(atc_koder text[], virkestoff_ider text[])': 'felles-lesing',
   'les_interaksjonssok(sider jsonb)': 'felles-lesing',
   // P4c: analyttkatalogen til den innloggedes arbeidskontekst (docs/fagmiljoer.md).
   'les_analyttkatalog()': 'rekkevidde',
