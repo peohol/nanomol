@@ -287,7 +287,12 @@ referansesystemet står fortsatt likt revisjonen det peker på.
 **Koblingene.** Hver sitering blir en rad i `referansekoblinger`, skrevet av
 de samme funksjonene som skriver innholdet og for samme tilstand. Panel- og
 kortreferansene lagres der, ikke som JSON; inline-siteringene leses ut av
-dataene. Det er koblingene databasen håndhever reglene med:
+dataene. Er arbeidskopien den samme revisjonen som den publiserte, lagres
+koblingene bare for den publiserte (`objekttilstander.deler_koblinger`, #1285),
+og arbeidskopien får egne rader når den endres. Koblingene til en arbeidskopi
+leses derfor alltid fra visningen `gjeldende_referansekoblinger`, som gir dem
+for begge tilstandene; tabellen leses direkte bare for det publiserte. Det er
+koblingene databasen håndhever reglene med:
 
 - En kobling må peke på en referanse. I det publiserte må referansen også
   være publisert — referansen publiseres før det som siterer den.

@@ -177,7 +177,7 @@ innholdet.
 
 Den nattlige lagringstidsjobben (`gruppechat-lagringstid.yml`,
 `src/drift/tabellpakking.ts`) pakker derfor tabellene der mye er ledig: de to
-store i kurateringsgrenene over 10 MB, og ellers en tabell der både minst 5 MB
+store i kurateringsgrenene over 10 MB, og ellers en tabell der både minst 3 MB
 og minst en tredel er ledig. Kandidatene finnes i databasens egen statistikk
 uten å lese tabellene, og en tabell pakkes først når en nøyaktig måling av den
 sier det samme, så den ikke skrives på nytt natt etter natt på et anslag som
@@ -189,6 +189,24 @@ Fem tabeller hadde til sammen om lag 70 MB ledig: FEST-interaksjonene,
 pakningene, merkevarene, endringsloggen for kildene og analysene fra
 Farmakologiportalen. Hoppet til 513 MB dagen før var en FEST-henting som ble
 avbrutt på tidsgrensen; radene den la i mellomlageret, ble borte ved neste synk.
+
+## Vurdert og latt være (26.12.2026, #1285)
+
+Dette tar plass, men gir for lite igjen for det det koster. Se her før noen av
+dem foreslås på nytt:
+
+- **Én rad i stedet for to for like arbeidskopier i `innholdselementer`** (om lag
+  13 MB), slik koblingene er lagret. De unike indeksene håndhever regler i
+  arbeidskopien (som at et kort bare står én gang på siden), og reglene måtte da
+  vært bygget på nytt i funksjonene som skriver. Det samme for `referanser` og
+  `objekttilstander` (om lag 2 MB hver).
+- **Eldre revisjoner av fagsidene ut til arkivet** (om lag 4 MB). Historikken og
+  sammenligningen av versjoner leser dem, og den siste revisjonen må uansett stå.
+- **Kommentarene og hendelsene i avsluttede kurateringer til arkivet** (om lag
+  14 MB). De er sporet etter faglige vurderinger og søkes i på tvers av
+  kurateringene. Kan tas senere om plassen trengs.
+- **Bivirkningstabellene** beholdes; bare de unike indeksene er gjort mindre
+  (en hash av teksten i stedet for hele teksten).
 
 ## Hva som belaster disken (målt 25.12.2026, #1280)
 

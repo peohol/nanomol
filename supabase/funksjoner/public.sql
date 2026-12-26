@@ -6361,7 +6361,7 @@ begin
     siterte as (
       select distinct o.side, k.referanse_id as objekt
       from objekter o
-      join public.referansekoblinger k on k.objekt_id = o.objekt and k.tilstand = sidetilstand
+      join public.gjeldende_referansekoblinger k on k.objekt_id = o.objekt and k.tilstand = sidetilstand
     ),
     deler as (
       select o.side, o.objekt, 'o' as del from objekter o
@@ -14263,11 +14263,11 @@ begin
     siteringer as (
       select v.objekt_id as infoside_id, k.referanse_id
       from valgte v
-      join public.referansekoblinger k on k.objekt_id = v.objekt_id and k.tilstand = sidetilstand
+      join public.gjeldende_referansekoblinger k on k.objekt_id = v.objekt_id and k.tilstand = sidetilstand
       union
       select e.infoside_id, k.referanse_id
       from elementer e
-      join public.referansekoblinger k on k.objekt_id = e.objekt_id and k.tilstand = sidetilstand
+      join public.gjeldende_referansekoblinger k on k.objekt_id = e.objekt_id and k.tilstand = sidetilstand
     ),
     referanser_per_side as (
       select s.infoside_id, jsonb_agg(s.referanse_id order by s.referanse_id) as referanser

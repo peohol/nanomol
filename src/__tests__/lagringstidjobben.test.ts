@@ -194,14 +194,14 @@ describe('plassen i tabellene', () => {
   })
 
   it('pakker ikke bare på anslaget: den nøyaktige målingen må si at både nok og en stor nok del er ledig', async () => {
-    const { kall, kjor } = falsk({ ...fulle(), 'a.liten': [maling(9 * MB, 5 * MB)], 'a.stor': [maling(60 * MB, 50 * MB)] }, [
+    const { kall, kjor } = falsk({ ...fulle(), 'a.liten': [maling(5 * MB, 3 * MB)], 'a.stor': [maling(60 * MB, 50 * MB)] }, [
       { tabell: 'a.liten', kolonner: ['x'] },
       { tabell: 'a.stor', kolonner: ['x'] },
     ])
     const { ok, rapport } = pakkerapport(await pakkVedBehov(kjor))
     expect(kall.some((k) => k.valg?.skriver)).toBe(false)
     expect(ok).toBe(true)
-    expect(rapport).toContain('`a.liten`: 9,0 MB, 4,0 MB ledig. Ikke pakket (grensen er 5,0 MB).')
+    expect(rapport).toContain('`a.liten`: 5,0 MB, 2,0 MB ledig. Ikke pakket (grensen er 3,0 MB).')
     expect(rapport).toContain('`a.stor`: 60,0 MB, 10,0 MB ledig. Ikke pakket (grensen er 20,0 MB).')
   })
 

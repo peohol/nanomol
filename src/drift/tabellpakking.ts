@@ -40,7 +40,7 @@ export const FASTE: readonly Pakketabell[] = [
 ]
 
 /** De andre tabellene pakkes når minst så mye av dem er ledig: så mye at det monner, og en så stor del at det ikke bare er vanlig slingringsmonn. */
-export const KANDIDATGRENSE_BYTE = 5 * MB
+export const KANDIDATGRENSE_BYTE = 3 * MB
 export const KANDIDATANDEL = 1 / 3
 
 /** Det en rad bruker utenom kolonnene: radhodet og pekeren til raden. */
