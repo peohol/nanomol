@@ -16,8 +16,9 @@
  *   `track_functions`, så prøven er uavhengig av hvor rask maskinen er).
  */
 import { STATUS_IDS as S_ID, withMultipleStatuses } from '@delt/personal/catalog'
-import { addDays, weekdayIndex } from '@delt/personal/dates'
+import { addDays, eachDay, weekdayIndex } from '@delt/personal/dates'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { erFridag, helligdag } from './arbeidsdager'
 import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, nyOppsettversjon, PILOT, settPublisertTil, type Personaldatabase } from './database'
 
 let p: Personaldatabase
@@ -40,8 +41,12 @@ interface Forlop {
   til: string
 }
 
-/** Den første datoen på eller etter `dato` med ukedagen (0 = mandag). */
-const forste = (dato: string, ukedag: number) => addDays(dato, (ukedag - weekdayIndex(dato) + 7) % 7)
+/** Den første torsdagen minst `n` dager etter i dag uten helligdager til og med tirsdagen etter. */
+function torsdagUtenHelligdager(n: number): string {
+  let d = addDays(iDag, n)
+  while (weekdayIndex(d) !== 3 || eachDay(d, addDays(d, 5)).some(helligdag)) d = addDays(d, 1)
+  return d
+}
 
 /** En ny versjon av oppsettet som gjelder fra `dager` etter i dag. */
 const versjonFra = (dager: number, regler: Record<string, unknown>) =>
@@ -64,16 +69,25 @@ const registrer = (medarbeider: string, status: string, datoer: readonly string[
     ),
   )
 
-/** Hjemmekontor hver fjerde arbeidsdag for alle, forskjøvet per medarbeider, i dagene `fra`–`til` etter i dag. Gir antallet. */
+/**
+ * Hjemmekontor hver fjerde arbeidsdag for alle, forskjøvet per medarbeider, i dagene `fra`–`til` etter i dag. Gir
+ * antallet. Arbeidsdagene telles alltid fra `FYLT_FRA`, så det er tre arbeidsdager mellom to registreringer også
+ * der to utfyllinger møtes og over helligdager. Et hull med bare fridager slås opp dag for dag (`kjeden_bindes`),
+ * og ville gjort antall oppslag avhengig av datoen testen kjøres.
+ */
 async function fyll(fra: number, til: number): Promise<number> {
+  const dager = eachDay(addDays(iDag, FYLT_FRA), addDays(iDag, til))
+    .filter((d) => !erFridag(d))
+    .map((dato, nr) => ({ dato, nr }))
+    .filter(({ dato }) => dato >= addDays(iDag, fra))
   return p.somServer(async (tx) => {
     const svar = await tx.query(
       `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon)
-       select $1, m.id, x.d::date, $4, (personal.oppsett_for($1, x.d::date)).versjon
+       select $1, m.id, x.dato, $4, (personal.oppsett_for($1, x.dato)).versjon
        from (select id, row_number() over (order by id) as i from personal.medarbeidere where fagmiljo_id = $1) m
-       cross join (select d, row_number() over (order by d) as k from generate_series($2::date, $3::date, interval '1 day') d where extract(isodow from d) < 6) x
-       where (m.i * 5 + x.k) % 4 = 0`,
-      [p.S, addDays(iDag, fra), addDays(iDag, til), S_ID.homeOffice],
+       cross join unnest($2::date[], $3::integer[]) as x (dato, nr)
+       where (m.i + x.nr) % 4 = 0`,
+      [p.S, dager.map((d) => d.dato), dager.map((d) => d.nr), S_ID.homeOffice],
     )
     return svar.affectedRows ?? 0
   })
@@ -159,10 +173,10 @@ describe('personal_forlop', () => {
     const [hvem] = medarbeidere
     // Torsdag–fredag og mandag–tirsdag med Opplæring: to arbeidsdager på hver side av helgen (#951).
     const dager = (torsdag: string) => [torsdag, addDays(torsdag, 1), addDays(torsdag, 4), addDays(torsdag, 5)]
-    const vanligUke = forste(addDays(iDag, 14), 3)
-    const lordagsuke = forste(addDays(iDag, LORDAG_FRA + 7), 3)
+    const vanligUke = torsdagUtenHelligdager(14)
+    const lordagsuke = torsdagUtenHelligdager(LORDAG_FRA + 1)
     await registrer(hvem!, S_ID.training, [...dager(vanligUke), ...dager(lordagsuke)])
-    const forlop = (await p.kall<Forlop[]>('arkitektB', FORLOP, [p.S, iDag, addDays(iDag, 120)]))
+    const forlop = (await p.kall<Forlop[]>('arkitektB', FORLOP, [p.S, iDag, addDays(iDag, SISTE_VERSJON_FRA - 1)]))
       .filter((f) => f.medarbeider === hvem && f.status === S_ID.training)
       .map((f) => [f.fra, f.til])
     expect(forlop).toEqual([
