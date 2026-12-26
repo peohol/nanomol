@@ -26,7 +26,7 @@ export const NOKKELFUNKSJONER = ['les_stoff', 'les_stoffer'] as const
  * (#696, #695), så virkningen av byttet kan leses. En funksjon som ikke
  * finnes ennå eller er fjernet, har ingen kall og vises ikke.
  */
-export const FASTE_FUNKSJONER: readonly string[] = [...NOKKELFUNKSJONER, 'les_stoffsideversjoner', 'les_stoffer_utvalg', 'les_interaksjoner', 'les_sideinteraksjoner']
+export const FASTE_FUNKSJONER: readonly string[] = [...NOKKELFUNKSJONER, 'les_stoffsideversjoner', 'les_stoffer_utvalg', 'les_sideinteraksjoner']
 
 /** Funksjonstabellen sammenligner de siste døgnene med like mange døgn før dem. */
 export const FUNKSJONSVINDU_DOGN = 7

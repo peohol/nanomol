@@ -1,9 +1,10 @@
 /**
- * Byttet av et FEST-uttrekk (`legemiddeldata_fullfor_synk`) etter migrasjonen
- * `fest_bytter_bare_endrede_rader`: det gir de samme radene, verdiene og
- * tellingene som utgaven før, også i oppslaget utløseren bygger for
- * interaksjonene, men skriver bare radene som er nye, endret, utgått eller
- * kommer tilbake. Uttrekkene er syntetiske.
+ * Byttet av et FEST-uttrekk (`legemiddeldata_fullfor_synk`) etter migrasjonene
+ * som endret det: det gir de samme radene, verdiene og tellingene som utgaven
+ * før. `fest_bytter_bare_endrede_rader` skriver bare radene som er nye,
+ * endret, utgått eller kommer tilbake, og `fest_mindre_lagring` lagrer hver
+ * substansgruppe én gang og laster bare inn postene som er endret.
+ * Uttrekkene er syntetiske.
  *
  * Med `MAAL_FESTBYTTE=1` måles også hvor mye selve byttet skriver (rader og
  * WAL) og hvor lang tid det tar når en uendret fil i FESTs størrelse byttes
@@ -14,6 +15,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { kjorMigrasjoner, migrasjonsfiler, nyDatabase } from './hjelp/testdatabase'
 
 const ENDRINGEN = migrasjonsfiler().find((f) => f.endsWith('_fest_bytter_bare_endrede_rader.sql'))!
+const MINDRE_LAGRING = migrasjonsfiler().find((f) => f.endsWith('_fest_mindre_lagring.sql'))!
 
 const ENTITETER = [
   'byttegruppe',
@@ -83,14 +85,20 @@ function uttrekk(fra: number, til: number): Uttrekk {
   ) as Uttrekk
 }
 
-/** En kjøring: start, last inn og bytt inn. Gir tellingen og hvor mange rader hver type fikk skrevet. */
-async function synkroniser(db: PGlite, ut: Uttrekk) {
+/** Starter en kjøring og laster inn uttrekket, uten å bytte det inn. */
+async function lastInn(db: PGlite, ut: Uttrekk): Promise<number> {
   const synk = Number((await db.query<{ id: string }>(`select public.legemiddeldata_start_synk('FEST') as id`)).rows[0]!.id)
   for (const e of ENTITETER) {
     for (let i = 0; i < ut[e].length; i += 2000) {
       await db.query('select public.legemiddeldata_last_inn($1, $2, $3)', [synk, e, JSON.stringify(ut[e].slice(i, i + 2000))])
     }
   }
+  return synk
+}
+
+/** En kjøring: start, last inn og bytt inn. Gir tellingen og hvor mange rader hver type fikk skrevet. */
+async function synkroniser(db: PGlite, ut: Uttrekk) {
+  const synk = await lastInn(db, ut)
   const lsn = async () => (await db.query<{ lsn: string }>(`select pg_current_wal_lsn()::text as lsn`)).rows[0]!.lsn
   const walFor = await lsn()
   const start = performance.now()
@@ -128,17 +136,23 @@ async function skrevetI(tx: Transaction): Promise<Record<Entitet, number>> {
  * Alt i tabellene unntatt `sist_sett_synk`, med tidspunktene som nummeret på
  * kjøringen som satte dem (`tider` er `now()` i hver kjøring).
  */
-async function tilstand(db: PGlite, tider: string[]) {
+async function rader(db: PGlite, tider: string[], post = (_: Entitet) => 'data') {
   const kjoring = (t: string | null | undefined) => (t == null ? null : tider.indexOf(t))
   const ut: Record<string, unknown[]> = {}
   for (const e of ENTITETER) {
     const { rows } = await db.query<Record<string, string | null>>(
-      `select fest_id, data::text as data, hash, fest_tidspunkt::text as fest_tidspunkt,
+      `select fest_id, (${post(e)})::text as data, hash, fest_tidspunkt::text as fest_tidspunkt,
               forst_sett_kl::text as forst, sist_endret_kl::text as endret, utgatt_kl::text as utgatt
        from legemiddeldata.${e} order by fest_id`,
     )
     ut[e] = rows.map((r) => ({ ...r, forst: kjoring(r.forst), endret: kjoring(r.endret), utgatt: kjoring(r.utgatt) }))
   }
+  return ut
+}
+
+/** Radene, og oppslaget utløseren bygde for interaksjonene før gruppene ble delt. */
+async function tilstand(db: PGlite, tider: string[]) {
+  const ut = await rader(db, tider)
   ut.oppslag = (
     await db.query(`select interaksjon_id, relevans, gruppenavn from legemiddeldata.interaksjonsoppslag order by 1`)
   ).rows
@@ -204,17 +218,96 @@ describe('byttet av et FEST-uttrekk', () => {
   }, 120_000)
 
   it('avviser fortsatt et uttrekk som er for lite, og endrer da ingenting', async () => {
-    const for_lite = uttrekk(1, 10)
-    const synk = Number((await ny.query<{ id: string }>(`select public.legemiddeldata_start_synk('FEST') as id`)).rows[0]!.id)
-    for (const e of ENTITETER) {
-      await ny.query('select public.legemiddeldata_last_inn($1, $2, $3)', [synk, e, JSON.stringify(for_lite[e])])
-    }
+    const synk = await lastInn(ny, uttrekk(1, 10))
     const for_ = await tilstand(ny, [])
     await expect(ny.query(`select public.legemiddeldata_fullfor_synk($1, '{}')`, [synk])).rejects.toThrow(
       /Uttrekket ser ufullstendig ut/,
     )
     await ny.query(`select public.legemiddeldata_avbryt_synk($1, 'for lite')`, [synk])
     expect(await tilstand(ny, [])).toEqual(for_)
+  })
+})
+
+describe('delte substansgrupper og et lettere mellomlager', () => {
+  let gammel: PGlite
+  let ny: PGlite
+  const tider = { gammel: [] as string[], ny: [] as string[] }
+
+  /** Radene med interaksjonene satt sammen igjen av posten og gruppene. */
+  const samlet = (db: PGlite, t: string[]) =>
+    rader(db, t, (e) =>
+      e === 'interaksjon'
+        ? `data || jsonb_build_object('substansgrupper', (
+             select jsonb_agg(g.data order by u.n) from unnest(grupper) with ordinality as u(id, n)
+             join legemiddeldata.substansgruppe g on g.id = u.id))`
+        : 'data',
+    )
+  const mellomlageret = async (db: PGlite) =>
+    (
+      await db.query<{ rader: number; poster: number }>(
+        'select count(*)::int as rader, count(data)::int as poster from legemiddeldata.innlasting',
+      )
+    ).rows[0]!
+  const ALLE = ENTITETER.length
+
+  beforeAll(async () => {
+    ;[gammel, ny] = await Promise.all([nyDatabase({ til: MINDRE_LAGRING }), nyDatabase({ til: MINDRE_LAGRING })])
+    // Radene som finnes når migrasjonen kjøres, også utgåtte.
+    for (const ut of [forlop()[0]!, forlop()[2]!]) {
+      tider.gammel.push((await synkroniser(gammel, ut)).naa)
+      tider.ny.push((await synkroniser(ny, ut)).naa)
+    }
+    await kjorMigrasjoner(ny, { bare: [MINDRE_LAGRING] })
+  }, 300_000)
+
+  it('gir de samme radene, verdiene, tellingene og skrivingene som før', async () => {
+    expect(await samlet(ny, tider.ny)).toEqual(await rader(gammel, tider.gammel))
+    for (const ut of forlop()) {
+      const [a, b] = [await synkroniser(gammel, ut), await synkroniser(ny, ut)]
+      expect(b.opptelling).toEqual(a.opptelling)
+      expect(b.skrevet).toEqual(a.skrevet)
+      tider.gammel.push(a.naa)
+      tider.ny.push(b.naa)
+      expect(await samlet(ny, tider.ny)).toEqual(await rader(gammel, tider.gammel))
+      expect(await mellomlageret(ny)).toEqual({ rader: 0, poster: 0 })
+    }
+    // Interaksjonene har ikke gruppene selv, og ingen gruppe står uten interaksjon.
+    const { rows } = await ny.query(
+      `select (select count(*)::int from legemiddeldata.interaksjon where data ? 'substansgrupper') as udelte,
+              (select count(*)::int from legemiddeldata.substansgruppe g
+               where not exists (select 1 from legemiddeldata.interaksjon i where g.id = any (i.grupper))) as ubrukte`,
+    )
+    expect(rows).toEqual([{ udelte: 0, ubrukte: 0 }])
+  }, 120_000)
+
+  it('laster bare inn postene som er endret, og rydder etter en avbrutt kjøring', async () => {
+    const uendret = forlop().at(-1)!
+    // Avbrutt før byttet: bare ID-ene ligger igjen, og neste kjøring rydder dem.
+    await lastInn(ny, uendret)
+    expect(await mellomlageret(ny)).toEqual({ rader: 32 * ALLE, poster: 0 })
+    await ny.query(`update legemiddeldata.synkroniseringer set startet_kl = now() - interval '1 day' where status = 'pagar'`)
+
+    const endret = { ...uendret, pakning: uendret.pakning.map((r, i) => (i === 0 ? { ...r, data: post('pakning', 1, 7) } : r)) }
+    const synk = await lastInn(ny, endret)
+    expect(await mellomlageret(ny)).toEqual({ rader: 32 * ALLE, poster: 1 })
+    await ny.query(`select public.legemiddeldata_avbryt_synk($1, 'avbrutt')`, [synk])
+    expect(await mellomlageret(ny)).toEqual({ rader: 0, poster: 0 })
+  })
+
+  it('avviser et uttrekk med samme ID to ganger, og en rad uten ID eller post', async () => {
+    const uendret = forlop().at(-1)!
+    const for_ = await samlet(ny, [])
+    const synk = await lastInn(ny, { ...uendret, merkevare: [...uendret.merkevare, uendret.merkevare[0]!] })
+    await expect(ny.query(`select public.legemiddeldata_fullfor_synk($1, '{}')`, [synk])).rejects.toThrow(
+      /samme ID flere ganger for typen merkevare/,
+    )
+    for (const rad of [{ fest_id: 'x' }, { data: {} }]) {
+      await expect(
+        ny.query('select public.legemiddeldata_last_inn($1, $2, $3)', [synk, 'pakning', JSON.stringify([rad])]),
+      ).rejects.toThrow(/mangler ID-en eller posten/)
+    }
+    await ny.query(`select public.legemiddeldata_avbryt_synk($1, 'dobbel')`, [synk])
+    expect(await samlet(ny, [])).toEqual(for_)
   })
 })
 
