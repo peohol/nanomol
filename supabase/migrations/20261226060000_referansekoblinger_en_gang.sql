@@ -20,16 +20,17 @@ alter table public.objekttilstander add column deler_koblinger boolean not null 
 comment on column public.objekttilstander.deler_koblinger is
   'Utkastet er den samme revisjonen som det publiserte og har ikke egne rader i referansekoblinger; de publiserte gjelder for begge (gjeldende_referansekoblinger).';
 
+-- Én enkel join, uten `union all`: da kan Postgres slå opp på ett objekt også når
+-- visningen står i en join (som i `stoffsider_som_json`), i stedet for å lese alle
+-- koblingene.
 create view public.gjeldende_referansekoblinger
 with (security_invoker = true)
 as
-select k.objekt_id, k.tilstand, k.nr, k.niva, k.panel, k.referanse_id
-from public.referansekoblinger k
-union all
-select k.objekt_id, u.tilstand, k.nr, k.niva, k.panel, k.referanse_id
-from public.objekttilstander u
-join public.referansekoblinger k on k.objekt_id = u.objekt_id and k.tilstand = 'publisert'
-where u.tilstand = 'utkast' and u.deler_koblinger;
+select k.objekt_id, t.tilstand, k.nr, k.niva, k.panel, k.referanse_id
+from public.objekttilstander t
+join public.referansekoblinger k
+  on k.objekt_id = t.objekt_id
+  and k.tilstand = case when t.deler_koblinger then 'publisert'::public.objekttilstand else t.tilstand end;
 
 comment on view public.gjeldende_referansekoblinger is
   'Kildekoblingene i hver tilstand. Et utkast som er likt det publiserte, har ikke egne rader i referansekoblinger; her står de for begge. Radsikkerheten gjelder.';
@@ -427,10 +428,15 @@ begin
       where e.tilstand = sidetilstand and e.infoside_id in (select s.objekt_id from sidene s)
     ),
     -- Referansene siden siterer: fra panelene (på siden), kortene og teksten.
+    -- Et utkast som deler koblingene, har dem i den publiserte tilstanden (som
+    -- `gjeldende_referansekoblinger`); for det publiserte faller oppslaget bort.
     siterte as (
       select distinct o.side, k.referanse_id as objekt
       from objekter o
-      join public.gjeldende_referansekoblinger k on k.objekt_id = o.objekt and k.tilstand = sidetilstand
+      left join public.objekttilstander d
+        on sidetilstand <> 'publisert' and d.objekt_id = o.objekt and d.tilstand = sidetilstand and d.deler_koblinger
+      join public.referansekoblinger k
+        on k.objekt_id = o.objekt and k.tilstand = case when d.deler_koblinger then 'publisert' else sidetilstand end
     ),
     deler as (
       select o.side, o.objekt, 'o' as del from objekter o
@@ -485,14 +491,19 @@ begin
       join public.innholdselementer e on e.infoside_id = v.objekt_id and e.tilstand = sidetilstand
     ),
     -- Referansene siden siterer: fra panelene (på siden), kortene og teksten.
+    -- Et utkast som deler koblingene, har dem i den publiserte tilstanden (som
+    -- `gjeldende_referansekoblinger`); for det publiserte faller oppslaget bort.
     siteringer as (
-      select v.objekt_id as infoside_id, k.referanse_id
-      from valgte v
-      join public.gjeldende_referansekoblinger k on k.objekt_id = v.objekt_id and k.tilstand = sidetilstand
-      union
-      select e.infoside_id, k.referanse_id
-      from elementer e
-      join public.gjeldende_referansekoblinger k on k.objekt_id = e.objekt_id and k.tilstand = sidetilstand
+      select distinct o.infoside_id, k.referanse_id
+      from (
+        select v.objekt_id as infoside_id, v.objekt_id from valgte v
+        union all
+        select e.infoside_id, e.objekt_id from elementer e
+      ) o
+      left join public.objekttilstander d
+        on sidetilstand <> 'publisert' and d.objekt_id = o.objekt_id and d.tilstand = sidetilstand and d.deler_koblinger
+      join public.referansekoblinger k
+        on k.objekt_id = o.objekt_id and k.tilstand = case when d.deler_koblinger then 'publisert' else sidetilstand end
     ),
     referanser_per_side as (
       select s.infoside_id, jsonb_agg(s.referanse_id order by s.referanse_id) as referanser

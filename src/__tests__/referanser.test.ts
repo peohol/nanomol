@@ -513,6 +513,23 @@ describe('utkast og publisering', () => {
     await forventSamsvar(kort.id)
   })
 
+  it('slår opp koblingene på objektet når visningen står i en join, i stedet for å lese alle', async () => {
+    // Uten hel lesing og hashing viser planen om et oppslag på objektet er mulig i det hele tatt.
+    const plan = await db.transaction(async (tx) => {
+      for (const valg of ['seqscan', 'hashjoin', 'mergejoin', 'bitmapscan']) await tx.exec(`set local enable_${valg} = off`)
+      return (
+        await tx.query<{ 'QUERY PLAN': string }>(
+          `explain (costs off) select k.referanse_id from unnest(array[gen_random_uuid()]) as s (id)
+           join public.gjeldende_referansekoblinger k on k.objekt_id = s.id and k.tilstand = 'utkast'`,
+        )
+      ).rows.map((r) => r['QUERY PLAN'])
+    })
+    const lesninger = plan.filter((l) => / on (objekttilstander|referansekoblinger)\b/.test(l))
+    const oppslag = plan.filter((l) => /Index Cond: .*objekt_id = /.test(l))
+    expect(lesninger).toHaveLength(2)
+    expect(oppslag).toHaveLength(2)
+  })
+
   it('lar det publiserte stå urørt mens referansen endres i utkastet', async () => {
     const ref = await nyReferanse('Publisert tittel')
     await publiser(ref.id, 1)

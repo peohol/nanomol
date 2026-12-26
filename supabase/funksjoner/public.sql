@@ -6358,10 +6358,15 @@ begin
       where e.tilstand = sidetilstand and e.infoside_id in (select s.objekt_id from sidene s)
     ),
     -- Referansene siden siterer: fra panelene (på siden), kortene og teksten.
+    -- Et utkast som deler koblingene, har dem i den publiserte tilstanden (som
+    -- `gjeldende_referansekoblinger`); for det publiserte faller oppslaget bort.
     siterte as (
       select distinct o.side, k.referanse_id as objekt
       from objekter o
-      join public.gjeldende_referansekoblinger k on k.objekt_id = o.objekt and k.tilstand = sidetilstand
+      left join public.objekttilstander d
+        on sidetilstand <> 'publisert' and d.objekt_id = o.objekt and d.tilstand = sidetilstand and d.deler_koblinger
+      join public.referansekoblinger k
+        on k.objekt_id = o.objekt and k.tilstand = case when d.deler_koblinger then 'publisert' else sidetilstand end
     ),
     deler as (
       select o.side, o.objekt, 'o' as del from objekter o
@@ -14260,14 +14265,19 @@ begin
       join public.innholdselementer e on e.infoside_id = v.objekt_id and e.tilstand = sidetilstand
     ),
     -- Referansene siden siterer: fra panelene (på siden), kortene og teksten.
+    -- Et utkast som deler koblingene, har dem i den publiserte tilstanden (som
+    -- `gjeldende_referansekoblinger`); for det publiserte faller oppslaget bort.
     siteringer as (
-      select v.objekt_id as infoside_id, k.referanse_id
-      from valgte v
-      join public.gjeldende_referansekoblinger k on k.objekt_id = v.objekt_id and k.tilstand = sidetilstand
-      union
-      select e.infoside_id, k.referanse_id
-      from elementer e
-      join public.gjeldende_referansekoblinger k on k.objekt_id = e.objekt_id and k.tilstand = sidetilstand
+      select distinct o.infoside_id, k.referanse_id
+      from (
+        select v.objekt_id as infoside_id, v.objekt_id from valgte v
+        union all
+        select e.infoside_id, e.objekt_id from elementer e
+      ) o
+      left join public.objekttilstander d
+        on sidetilstand <> 'publisert' and d.objekt_id = o.objekt_id and d.tilstand = sidetilstand and d.deler_koblinger
+      join public.referansekoblinger k
+        on k.objekt_id = o.objekt_id and k.tilstand = case when d.deler_koblinger then 'publisert' else sidetilstand end
     ),
     referanser_per_side as (
       select s.infoside_id, jsonb_agg(s.referanse_id order by s.referanse_id) as referanser

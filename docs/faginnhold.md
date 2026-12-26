@@ -290,9 +290,10 @@ kortreferansene lagres der, ikke som JSON; inline-siteringene leses ut av
 dataene. Er arbeidskopien den samme revisjonen som den publiserte, lagres
 koblingene bare for den publiserte (`objekttilstander.deler_koblinger`, #1285),
 og arbeidskopien får egne rader når den endres. Koblingene til en arbeidskopi
-leses derfor alltid fra visningen `gjeldende_referansekoblinger`, som gir dem
-for begge tilstandene; tabellen leses direkte bare for det publiserte. Det er
-koblingene databasen håndhever reglene med:
+leses derfor fra visningen `gjeldende_referansekoblinger`, som gir dem for begge
+tilstandene; tabellen leses direkte bare for det publiserte. Unntaket er
+`stoffsider_som_json` og `les_stoffsideversjoner`, som av hensyn til farten
+følger `deler_koblinger` selv. Det er koblingene databasen håndhever reglene med:
 
 - En kobling må peke på en referanse. I det publiserte må referansen også
   være publisert — referansen publiseres før det som siterer den.
