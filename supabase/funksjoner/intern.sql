@@ -8389,10 +8389,14 @@ AS $function$ select interval '90 days' $function$;
 
 CREATE OR REPLACE FUNCTION intern.okt_sist_brukt(opprettet timestamp with time zone, endret timestamp with time zone, fornyet timestamp without time zone)
  RETURNS timestamp with time zone
- LANGUAGE sql
+ LANGUAGE plpgsql
  IMMUTABLE
  SET search_path TO ''
-AS $function$ select greatest(opprettet, endret, fornyet at time zone 'utc') $function$;
+AS $function$
+begin
+  return greatest(opprettet, endret, fornyet at time zone 'utc');
+end;
+$function$;
 
 CREATE OR REPLACE FUNCTION intern.oppgave_kort(ide uuid)
  RETURNS jsonb

@@ -15,12 +15,17 @@ set search_path = ''
 as $$ select interval '90 days' $$;
 
 -- Når økten sist var i bruk. Auth fører fornyelsen i UTC uten tidssone.
+-- plpgsql, siden den kalles per rad (supabase/AGENTS.md).
 create function intern.okt_sist_brukt(opprettet timestamptz, endret timestamptz, fornyet timestamp)
 returns timestamptz
-language sql
+language plpgsql
 immutable
 set search_path = ''
-as $$ select greatest(opprettet, endret, fornyet at time zone 'utc') $$;
+as $$
+begin
+  return greatest(opprettet, endret, fornyet at time zone 'utc');
+end;
+$$;
 
 create function intern.rydd_okter()
 returns integer
