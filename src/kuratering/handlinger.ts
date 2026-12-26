@@ -41,7 +41,7 @@ export const AGENTHANDLINGER: readonly Agenthandling[] = [
   {
     navn: 'les',
     beskrivelse:
-      'Hele grenen: revisjonen (tilstanden, prøvepubliseringen og forhåndsvisningen av siden slik den ville blitt publisert), grunnversjonen den bygger på, vurderingene, hendelsene og dokumentene. Når grenen er avsluttet, slettes tilstanden og forhåndsvisningen i mellomrevisjonene (`teknisk.tilstand_fjernet` har datoen); tilstanden i den siste revisjonen og i de som er vurdert eller sendt til kontroll, står. I en publisert gren slettes også forhåndsvisningen i dem (`teknisk.forhandsvisning_fjernet`): siden står da som versjonen `publisert_versjon`. Svaret er stort og tungt å hente: les det én gang og se på flere deler av det samme svaret, og hent det på nytt bare når status viser en endring.',
+      'Hele grenen: revisjonen (tilstanden, prøvepubliseringen og forhåndsvisningen av siden slik den ville blitt publisert), grunnversjonen den bygger på, vurderingene, hendelsene og dokumentene. Når grenen er avsluttet, slettes tilstanden og forhåndsvisningen i mellomrevisjonene (`teknisk.tilstand_fjernet` har datoen); tilstanden i den siste revisjonen og i de som er vurdert eller sendt til kontroll, står. I en publisert gren slettes også forhåndsvisningen i dem (`teknisk.forhandsvisning_fjernet`): siden står da som versjonen `publisert_versjon`. En avsluttet gren er arkivert etter noen døgn; svaret er det samme. Svaret er stort og tungt å hente: les det én gang og se på flere deler av det samme svaret, og hent det på nytt bare når status viser en endring.',
     argumenter: objekt({ gren, revisjon: heltall('En bestemt revisjon; den siste når den ikke oppgis') }, ['gren']),
     leser: true,
   },

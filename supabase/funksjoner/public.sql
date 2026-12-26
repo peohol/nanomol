@@ -4059,6 +4059,96 @@ AS $function$
   );
 $function$;
 
+CREATE OR REPLACE FUNCTION public.kuratering_arkiv_neste(antall integer)
+ RETURNS uuid[]
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select coalesce(array_agg(v.id order by v.ryddet_kl, v.id), '{}')
+  from (
+    select x.id, x.ryddet_kl from kuratering.arkivering_venter x order by x.ryddet_kl, x.id
+    limit least(greatest(coalesce(antall, 1), 1), 100)
+  ) v
+$function$;
+
+CREATE OR REPLACE FUNCTION public.kuratering_arkiv_ny_kopi(grener uuid[], kopi text)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  n integer;
+begin
+  perform set_config('kuratering.arkiverer', 'kopi', true);
+  update kuratering.arkiv a set kopi = kuratering_arkiv_ny_kopi.kopi where a.gren = any (grener);
+  get diagnostics n = row_count;
+  perform set_config('kuratering.arkiverer', '', true);
+  return n;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.kuratering_arkiv_status()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select jsonb_build_object(
+    'arkivert', (select count(*) from kuratering.arkiv),
+    'bytes', (select coalesce(sum(a.bytes), 0) from kuratering.arkiv a),
+    'venter', (select count(*) from kuratering.arkivering_venter),
+    'uten_fil', (
+      select count(*) from kuratering.arkiv a
+      where not exists (
+        select 1 from storage.objects o
+        where o.bucket_id = 'kurateringsarkiv' and o.name = a.sti and (o.metadata ->> 'size')::bigint = a.bytes
+      )
+    ),
+    'uten_gren', (
+      select count(*) from storage.objects o
+      where o.bucket_id = 'kurateringsarkiv' and not exists (select 1 from kuratering.arkiv a where a.sti = o.name)
+    )
+  )
+$function$;
+
+CREATE OR REPLACE FUNCTION public.kuratering_arkiv_tekst(gren uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select jsonb_build_object('tekst', t.tekst, 'sha256', kuratering.arkivsum(t.tekst))
+  from (select kuratering.arkivtekst(kuratering_arkiv_tekst.gren) as tekst) t
+$function$;
+
+CREATE OR REPLACE FUNCTION public.kuratering_arkiv_uten_kopi(gyldige text[], antall integer)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select coalesce(jsonb_agg(jsonb_build_object('gren', v.gren, 'sti', v.sti, 'sha256', v.sha256)), '[]'::jsonb)
+  from (
+    select a.gren, a.sti, a.sha256 from kuratering.arkiv a
+    where a.kopi <> all (gyldige)
+    order by a.arkivert_kl, a.gren
+    limit least(greatest(coalesce(antall, 1), 1), 100)
+  ) v
+$function$;
+
+CREATE OR REPLACE FUNCTION public.kuratering_arkiver(gren uuid, sha256 text, fil_sha256 text, bytes bigint, kopi text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  return kuratering.arkiver(gren, sha256, fil_sha256, bytes, kopi);
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.kuratering_kostatus()
  RETURNS jsonb
  LANGUAGE sql

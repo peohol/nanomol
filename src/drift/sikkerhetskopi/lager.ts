@@ -24,7 +24,7 @@ import { OffentligStopp, Stopp } from './feil'
 import { feiltekst, lagLogg } from './logg'
 import { lesSignatur, sammeMottakere, type Delfil, type Signatur } from './signatur'
 import { S3, S3Feil, type Klasse, type Versjon } from './s3'
-import { KVOTER, LAGER, MAKS_ALDER_TIMER, NOKKELBYTTE, OPPBEVARING_DOGN, PREFIKS, PROVE_LAS_TIMER, RETTIGHETER, URORT_DOGN } from './drift'
+import { ARKIV, KVOTER, LAGER, MAKS_ALDER_TIMER, NOKKELBYTTE, OPPBEVARING_DOGN, PREFIKS, PROVE_LAS_TIMER, RETTIGHETER, URORT_DOGN } from './drift'
 
 const logg = lagLogg('kopilageret')
 const DOGN = 24 * 3600 * 1000
@@ -32,6 +32,12 @@ const DOGN = 24 * 3600 * 1000
 export const kopinavn = (fil: string) => `${PREFIKS.kopier}${fil}`
 export const signaturnavn = (fil: string) => `${PREFIKS.kopier}${fil}.sig`
 export const delnavn = (identitet: string) => `${PREFIKS.deler}${identitet}.age`
+
+export const arkivnavn = (pakke: string) => `${ARKIV.prefiks}${pakke}`
+/** Mappen arkivpakkene ligger i ved siden av en hentet kopi. */
+export const arkivmappe = (ut: string) => join(ut, 'arkiv')
+/** Pakkene med kurateringsarkivet, den siste versjonen av hver. */
+export const arkivpakker = (versjoner: readonly Versjon[]) => versjoner.filter((v) => v.navn.startsWith(ARKIV.prefiks) && v.siste && !v.slettemerke && v.bytes > 0)
 
 /** Tidspunktet låsen skal vare til for en kopi laget `laget`. */
 export const lasTil = (laget: string | Date, dogn = OPPBEVARING_DOGN) => new Date(new Date(laget).getTime() + dogn * DOGN).toISOString()
@@ -258,7 +264,7 @@ export interface Oppryddingsplan {
  * Hva som kan slettes, uten å røre lageret. Ingenting slettes uten en hel
  * kopi som er ny nok; den nyeste hele kopien og alt kopiene i
  * oppbevaringstiden viser til, beholdes alltid, og det samme gjør alt som er
- * yngre enn `URORT_DOGN` og alt utenfor kopiens mapper. Låste versjoner står
+ * yngre enn `URORT_DOGN` og alt utenfor kopiens mapper, som kurateringsarkivet. Låste versjoner står
  * på lista, men lageret nekter å slette dem til låsen er ute.
  *
  * En signatur jobben ikke kan kontrollere (for eksempel fra før
@@ -268,7 +274,7 @@ export interface Oppryddingsplan {
  */
 export function oppryddingsplan(innhold: Lagerinnhold, naa: Date): Oppryddingsplan {
   const mapper = Object.values(PREFIKS)
-  const ukjente = innhold.versjoner.filter((v) => !mapper.some((m) => v.navn.startsWith(m)))
+  const ukjente = innhold.versjoner.filter((v) => ![...mapper, ARKIV.prefiks].some((m) => v.navn.startsWith(m)))
   const hele = innhold.kopier.filter((k) => k.hel)
   const nyeste = hele[0]
   if (!nyeste || naa.getTime() - new Date(nyeste.signatur.laget).getTime() > MAKS_ALDER_TIMER * 3600 * 1000) {
@@ -509,7 +515,8 @@ export async function ryddProver(s3: S3, naa = new Date()): Promise<number> {
 
 /**
  * Henter en hel kopi fra lageret til en mappe, klar for `gjenopprett`:
- * kopien, signaturen og bitene i `deler/`, hver kontrollert mot signaturen.
+ * kopien, signaturen og bitene i `deler/`, hver kontrollert mot signaturen, og
+ * pakkene med kurateringsarkivet i `arkiv/`.
  * Uten `fil` hentes den nyeste hele kopien.
  */
 export async function hentKopi(
@@ -534,6 +541,10 @@ export async function hentKopi(
     if ((await summerAv(lokal)).sha256 !== forventet.get(v.navn)) throw new Stopp(`${v.navn} har et annet innhold enn signaturen sier.`)
   }
   await s3.hent(k.sigVersjon.navn, k.sigVersjon.versjon, join(ut, `${k.signatur.fil}.sig`))
-  logg(`hentet ${k.signatur.fil} med ${k.signatur.deler?.length ?? 0} biter til ${ut}`)
+  // Pakkene med kurateringsarkivet; gjenopprettingen kontrollerer filene i dem mot manifestet.
+  const pakker = arkivpakker(innhold.versjoner)
+  mkdirSync(arkivmappe(ut), { recursive: true, mode: 0o700 })
+  for (const v of pakker) await s3.hent(v.navn, v.versjon, join(arkivmappe(ut), basename(v.navn)))
+  logg(`hentet ${k.signatur.fil} med ${k.signatur.deler?.length ?? 0} biter og ${pakker.length} arkivpakker til ${ut}`)
   return { kopi: join(ut, k.signatur.fil), laget: k.signatur.laget }
 }

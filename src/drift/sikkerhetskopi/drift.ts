@@ -32,8 +32,23 @@ export const MAKS_ALDER_TIMER = 26
 /** Prøvefilene fra kontrollen av lageret låses så lenge. */
 export const PROVE_LAS_TIMER = 24
 
-/** Mappene i bøtta. Det som ligger utenfor dem, røres aldri. */
+/** Mappene til kopiene i bøtta. Det som ligger utenfor dem, røres aldri av oppryddingen. */
 export const PREFIKS = { kopier: 'kopier/', deler: 'deler/', prove: 'prove/' } as const
+
+/**
+ * Kopiene av kurateringsarkivet (`src/drift/kurateringsarkiv.ts`): en egen
+ * mappe, atskilt fra de nattlige kopiene. Pakkene legges inn én gang og ryddes
+ * aldri, for de er sikkerhetskopien av innhold databasen ikke har lenger.
+ */
+export const ARKIV = {
+  prefiks: 'arkiv/',
+  /** Hvor lenge en pakke er låst mot sletting (Governance). */
+  lasDogn: 365,
+  /** Så mange kurateringer i hver pakke, så en gjenoppretting henter få filer. */
+  perPakke: 40,
+  /** Så lenge får arkiveringen holde på om natten; resten tas neste natt. */
+  maksMinutter: 40,
+} as const
 
 /**
  * Gratiskvotene kopiene skal holde seg innenfor (27.11.2026), og når det
@@ -45,7 +60,9 @@ export const KVOTER = {
   lagerBytes: 10 * 1000 ** 3,
   /** Supabase gratisplan: 5 GB trafikk ut i måneden, delt med appen. */
   trafikkBytesManed: 5 * 1000 ** 3,
-  /** Varsle når lageret har nådd denne andelen. */
+  /** Supabase gratisplan: 1 GB i filområdet (Storage), der kurateringsarkivet ligger. */
+  filomradeBytes: 1000 ** 3,
+  /** Varsle når lageret eller filområdet har nådd denne andelen. */
   lagerVarsel: 0.7,
   /** Varsle når kopiene alene ville brukt denne andelen av trafikken i måneden, regnet fra snittet over `trafikkDogn` (`trafikkSnitt`). */
   trafikkVarsel: 0.3,

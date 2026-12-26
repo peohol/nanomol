@@ -649,6 +649,41 @@ og bare for å tømme nettopp dette innholdet. Den nattlige lagringstidsjobben
 skrivebeskyttet at ingenting står igjen, og blir rød ellers. Den samme jobben
 måler hvor mye som er ledig inne i tabellene, og pakker en tabell
 (`vacuum full`) når mye er ledig, så databasen faktisk blir mindre
-([db-maling.md](db-maling.md), «Ledig plass»). For de to tabellene her skjedde
-det etter den første ryddingen; siden bruker nye revisjoner plassen som blir
-ledig hver natt.
+([db-maling.md](db-maling.md), «Ledig plass»).
+
+### Arkivet
+
+Det som står igjen etter ryddingen, flyttes ut av databasen (Peder 26.12.2026,
+#1284: den skal romme 300 fagsider innenfor gratiskvoten). Ingenting av det
+slettes. En kuratering som er ryddet, arkiveres den samme eller neste natt:
+tilstandene og forhåndsvisningene i revisjonene og innholdet i
+arbeidsdokumentene legges komprimert i én fil i den private bøtta
+`kurateringsarkiv` i Supabase Storage, og radene i databasen beholder alt
+annet: fingeravtrykket, meldingen, hvem og når, og resultatet av
+prøvepubliseringen. Vurderingene med begrunnelsene, kommentarene og hendelsene
+står i databasen. En åpen gren berøres aldri, og en avsluttet gren åpnes ikke
+igjen.
+
+**Den som leser, trenger ikke vite om arkivet.** `les`, `les_dokument` og
+kurateringssiden i appen gir det samme svaret som før. Databasen gir en
+henvisning (`arkiv` med `sti` og `sha256`), og serveren eller appen henter
+fila, kontrollerer den mot summen og setter innholdet inn (`medArkivet` i
+`src/kuratering/arkiv.ts`). Er Storage nede, svarer endepunktet med 503 og
+koden `arkiv`, aldri med tomt innhold; prøv igjen senere. Ny kode som leser
+`grenrevisjoner.innhold`, `forhandsvisning` eller `dokumenter.innhold` i
+avsluttede grener direkte i databasen, må regne med at de er tomme når
+`kuratering.arkiv` har en rad for grenen.
+
+**Innholdet tas ikke ut av databasen før det er bevist at det finnes to andre
+steder.** `src/drift/kurateringsarkiv.ts` legger fila i bøtta og leser den
+tilbake, legger de samme filene i en kryptert og låst pakke i kopilageret og
+henter også den tilbake, og først da tømmer `kuratering.arkiver` innholdet,
+etter å ha regnet ut den samme summen av det som står i databasen. Stopper det
+underveis, står innholdet der det sto, og neste natt prøver på nytt. Fila kan
+ikke endres eller slettes gjennom appen, og raden i `kuratering.arkiv` kan ikke
+endres. Bare systemarkitektene og tjenerens egen nøkkel kan lese bøtta.
+
+Bøtta er arkivet i daglig bruk; pakkene i kopilageret er sikkerhetskopien av
+den ([drift-gjenoppretting.md](drift-gjenoppretting.md),
+«Kurateringsarkivet»). Arkivfilene har ingen slettefrist: de er dokumentasjonen
+av hvorfor en fagside ble som den ble.

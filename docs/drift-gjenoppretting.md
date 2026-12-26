@@ -30,6 +30,7 @@ i repoet og aldri ukryptert. Ved siden av ligger signaturen,
 | Migrasjonshistorikken | `supabase_migrations` for seg, og gjenopprettet som data, slik den står i kilden. Selve listen over migrasjoner (`supabase_migrations.schema_migrations`, over 7 MB tekst 16.12.2026) deles i biter som OUSFARs egne tabeller (`DELT_HISTORIKK` i `manifest.ts`), så bare nye migrasjoner hentes |
 | OUSFARs tilpasninger i `auth` og `storage` | `tilpasninger.sql`, se under |
 | Filene i Storage (profilbildene) | Hentet med Storage-API-et, med sjekksum per fil |
+| Kurateringsarkivet | Bare navnet, summen og pakken filene ligger i. Filene endres aldri og kopieres én gang, i egne pakker (se «Kurateringsarkivet») |
 | Auth-innstillingene | Fra Management API-et, uten felt som kan være hemmelige (bare med `--prosjekt`) |
 | Navnene på Edge-hemmelighetene | Bare navnene, aldri verdiene (bare med `--prosjekt`) |
 | `manifest.json` | Radtall og kontrollsum per tabell, filene, versjonene av Auth og Storage, referansen og tilpasningene, og bitene og sekvensene (se «Bare det som er endret») |
@@ -75,9 +76,9 @@ gjennom kryptering og tilbake og krever at minnet ikke vokser med den.
 
 ## Tofaktor etter en gjenoppretting
 
-Tofaktorfaktorene (`auth.mfa_factors`) følger med kopien. En nøkkel Auth har
-lagret som vanlig base32 virker som før: prøven viser at en administrator når
-tofaktornivået (`aal2`) med koden fra sin gamle autentiseringsapp.
+Tofaktorfaktorene (`auth.mfa_factors`) følger med kopien, med den samme
+nøkkelen når Auth har lagret den som vanlig base32. Nanomol bruker ikke tofaktor
+nå: kroken før hvert innloggingstoken avviser den (`tilgangstoken_hook`).
 
 Har plattformen slått på kryptering av nøklene, lagres de som
 `{"key_id":…,"alg":…}`, kryptert med en nøkkel som bare plattformen har og som
@@ -420,7 +421,8 @@ Først når den nye kopien er hel og kontrollert, ryddes det (`oppryddingsplan`)
 - Den nyeste hele kopien beholdes alltid, uansett alder, med alle bitene den
   bruker. Det samme gjør hver hel kopi fra de siste 7 døgnene.
 - Det som er yngre enn 2 døgn, røres ikke (en kopi under arbeid, en prøve).
-- Ingenting utenfor mappene `kopier/`, `deler/` og `prove/` røres.
+- Ingenting utenfor mappene `kopier/`, `deler/` og `prove/` røres, heller ikke
+  pakkene med kurateringsarkivet (`arkiv/`).
 - En fil som fortsatt er låst, står til neste natt.
 - Finnes det en signatur fra de siste 7 døgnene som jobben ikke kan
   kontrollere (for eksempel fordi signeringsnøkkelen er byttet), ryddes
@@ -536,6 +538,38 @@ filsti, en SQL- og en HTTP-feil, utskrift fra `psql`, en hemmelighet) og
 krever at ingen av dem når loggen eller oppsummeringen. Lokalt, og ved en
 gjenoppretting, skrives hele feilen som før.
 
+### Kurateringsarkivet
+
+Det store innholdet i avsluttede kurateringer ligger i Storage-bøtta
+`kurateringsarkiv`, ikke i databasen
+([kurateringsgrener.md](kurateringsgrener.md), «Arkivet»). Bøtta er arkivet;
+sikkerhetskopien av den er pakkene under `arkiv/` i kopilageret. De to
+forveksles ikke: appen leser aldri pakkene, og pakkene ryddes aldri.
+
+- Jobben som tar nattkopien, arkiverer rett etterpå, på den samme maskinen i
+  Stockholm (`src/drift/kurateringsarkiv.ts`). Hver pakke har filene til opptil
+  40 kurateringer, er kryptert til de samme nøklene som kopiene og låst i 365
+  døgn. Etter låsen står den til noen fjerner den bevisst.
+- Den nattlige kopien viser til pakkene i stedet for å hente filene på nytt, så
+  arkivet koster verken trafikk eller plass per natt. `hent` laster ned
+  pakkene kopien trenger, og `gjenopprett --arkiv` legger filene i den nye
+  bøtta og kontrollerer hver av dem mot summen i databasen.
+- `gjenopprett` stopper hvis kopien har arkiverte kurateringer og `--arkiv`
+  mangler. `--uten-arkiv` gjenoppretter alt annet først, for eksempel for å få
+  appen opp raskt; til filene er lagt inn, svarer appen at arkivet ikke er
+  tilgjengelig for de kurateringene.
+- Mangler en fil i bøtta, varsler nattjobben. Fila ligger i pakken raden i
+  `kuratering.arkiv` peker på (`kopi`), med det samme navnet som i bøtta
+  (`<gren>/<sum>.json.gz`): pakk den ut med `age -d -i <nøkkelfila> <pakke> | tar x`
+  og last den opp igjen under det navnet. En feil fil slipper ikke gjennom;
+  hver lesing kontrollerer summen.
+- Er en pakke borte, eller er nøklene byttet, lager jobben neste natt nye pakker
+  av filene i bøtta. **Den gamle nøkkelfila beholdes derfor til det har gått 7
+  døgn etter at jobben har meldt om ny kopi av hele arkivet**; kopien fra natten
+  nøklene ble byttet, viser fortsatt til de gamle pakkene.
+- Jobben varsler når arkivet nærmer seg 70 % av den gratis lagringen i Storage
+  (1 GB). Pakkene teller med i lageret som vanlig.
+
 ### Nøklene
 
 Den private `age`-nøkkelen og den offentlige signeringsnøkkelen ligger
@@ -575,7 +609,7 @@ B2_KEY_ID=… B2_APPLICATION_KEY=… npm run sikkerhetskopi -- hent --avsender <
 
 # Gjenoppretter til et nytt, tomt prosjekt; bitene leses fra <mappe>/deler
 KOPI_SECRET_KEY=… npm run sikkerhetskopi -- gjenopprett --kopi <mappe>/<fil.tar.age> \
-  --identitet <nøkkelfila> --avsender <nøkkelfila> --db-url <mål> --api-url <mål>
+  --identitet <nøkkelfila> --avsender <nøkkelfila> --db-url <mål> --api-url <mål> --arkiv <mappe>/arkiv
 ```
 
 Resten er som under «Bruk». Etter en gjenoppretting må det som var slettet
@@ -609,7 +643,7 @@ punktene i planens §3.2:
    fjernes, en annens kan ikke;
 8. tiden gjenopprettingen tok;
 
-og dessuten at administratoren når tofaktornivået med sin gamle nøkkel, at
+og dessuten at administratorens tofaktorfaktor er med uendret, at
 gjenopprettingen ikke begynner med en kryptert tofaktornøkkel uten valget og
 lar målet være urørt, og at faktoren med valget fjernes etter kontrollen og
 brukeren logger inn med passordet; og at to forfalskede kopier, kryptert til
@@ -630,7 +664,9 @@ nøkkelen og lar den forrige stå låst. Kopiene fra natt 1, 2 og 4 hentes fra
 lageret og gjenopprettes hver i sin nye, rene Supabase, natt 4 med bare den
 nye nøkkelen og etter oppryddingen: signaturen, tabellene, kontrollsummene,
 filene og tilpasningene, innloggingen, profilbildet og radene slik de var da
-kopien ble tatt. Ingen fil i natt 4 kan åpnes med den gamle nøkkelen.
+kopien ble tatt. En avsluttet kuratering arkiveres før den første kopien, får ny
+pakke etter nøkkelbyttet, og leses med hele innholdet etter hver
+gjenoppretting. Ingen fil i natt 4 kan åpnes med den gamle nøkkelen.
 
 Kilden har en direktemelding med en kjent tekst. Alt kopiene har (kopifila og
 hver bit) dekrypteres og letes gjennom: teksten finnes ikke. Etter hver
@@ -642,6 +678,7 @@ meldingen. En innloggingsrolle slik Management API-et lager den
 
 | Dato | Miljø | Resultat | Tid |
 | --- | --- | --- | --- |
+| 26.12.2026, kurateringsarkivet (#1284) | Som under, med en avsluttet kuratering arkivert før den første kopien | Alle punktene i orden: 210 tabeller, 51 biter. Den arkiverte kurateringen var ute av databasen og ble lest likt fra arkivet, fikk ny pakke etter nøkkelbyttet, og ble lest likt etter alle de fire gjenopprettingene. Tofaktorfaktoren legges nå rett i tabellen, fordi appen ikke lenger godtar slik innlogging | 5 s for gjenopprettingen |
 | 28.11.2026, kopiene i drift (PR #617) | Det lokale testmiljøet (Supabase-CLI 2.120.0), syntetiske brukere, falskt lager med versjoner og Object Lock | Alle 49 punktene i orden. Den direkte kopien som før: 153 tabeller og 1 fil like kilden, 264 skrivinger i kopien og 472 i kilden, to forsøk, begge forfalskninger avvist. Natt 1: 34 biter. Natt 2: 1 av 34 nye etter én endret rad. Natt 3, ny mottakernøkkel: 34 av 34 nye, og tilsynet godtar bare den nye. Natt 4, etter 10 døgn: 39 filer ryddet, den forrige kopien sto låst, 0 nye biter, og ingen fil kunne åpnes med den gamle nøkkelen. Natt 1, 2 og 4 hentet fra lageret og gjenopprettet hver i sin rene Supabase (natt 4 med bare den nye nøkkelen): like kopien, gammel innlogging, profilbildet og radene som da kopien ble tatt. Teksten i direktemeldingen fantes ikke i noen av kopiene; samtalen, lest-statusen, begge valgene og blokkeringen sto. Innloggingsrollen ble ikke en tilpasning (10 tilpasninger, som uten den). Punkt 6 som under | 12 s for gjenopprettingen |
 | 15.11.2026, etter andre kontroll | Som under, med et like stort profilbilde uten md5-eTag og to forfalskede kopier | Alle punktene 1–8 i orden: 147 tabeller og 1 fil like kilden, 207 skrivinger i kopien og 360 i kilden da skrivingen stoppet; byttet av det like store bildet ble avslørt av versjonen, og kopien tatt på nytt; begge forfalskede kopier avvist før noe ble åpnet, med målet urørt; tofaktor som under. Punkt 6 som over | 13 s for gjenopprettingen |
 | 15.11.2026, etter kontrollen | Som over, med samtidig skriving, et byttet profilbilde og tofaktor | Alle punktene 1–8 i orden: 147 tabeller og 1 fil like kilden, 206 skrivinger i kopien og 362 i kilden da skrivingen stoppet (ett sammenhengende punkt), første forsøk forkastet og kopien tatt på nytt med det nye bildet, kopien pakket ut og prøvd før den ble godtatt. Administratoren nådde `aal2` med sin gamle nøkkel; uten valget ble gjenopprettingen stoppet med målet urørt, med valget ble den krypterte faktoren fjernet og brukeren listet. Punkt 6 som over | 13 s for gjenopprettingen |

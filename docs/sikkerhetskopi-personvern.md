@@ -27,6 +27,12 @@ er kontrollert hel i lageret, ble laget samme dag.
 | Styringen | GitHub Actions (nattjobben) | Ingen data: jobben bygger referansen (en ren Supabase uten data), ber appen starte maskinen, sender nøklene til lageret og signeringen med, og viser den trygge loggen (tall, tider og filnavn) |
 | Nøkkelen | Hos nøkkeleieren, to uavhengige steder | Den eneste nøkkelen som kan åpne kopiene. Aldri i GitHub, Vercel, Backblaze eller hos Claude |
 
+Innholdet i avsluttede kurateringer (faglige utkast, kildevurderinger og
+kontrollrunder, ingen opplysninger om brukere eller pasienter) ligger i en
+privat bøtte i Supabase Storage i Stockholm og kopieres i egne krypterte
+pakker, låst i 365 døgn
+([drift-gjenoppretting.md](drift-gjenoppretting.md), «Kurateringsarkivet»).
+
 Ingenting av innholdet skrives til loggen, lastes opp som artefakt eller
 legges i en cache, og bare koden på `main` kjører med hemmelighetene.
 

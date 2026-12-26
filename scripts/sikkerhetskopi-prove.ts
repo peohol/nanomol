@@ -32,6 +32,9 @@
  *    Kilden har en direktemelding med en kjent tekst: den finnes ikke i noe
  *    kopien har (alt dekrypteres og letes gjennom), mens samtalen,
  *    lest-statusen, valgene og blokkeringen står etter gjenopprettingen.
+ *    Kilden har også en avsluttet kuratering, som arkiveres før kopien tas:
+ *    innholdet er da ute av databasen, kopien henter ikke fila på nytt, og
+ *    gjenopprettingen legger den tilbake fra pakken i lageret.
  *    Den midlertidige innloggingsrollen (`cli_login_…`) blir ikke en tilpasning.
  *
  * Ingen produksjonsdata er med. Alt ligger i en midlertidig mappe som
@@ -39,7 +42,7 @@
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { execFileSync, spawn } from 'node:child_process'
-import { createHash, createHmac, randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -51,7 +54,9 @@ import { Stopp, fingeravtrykk, filsum, gjenopprett, lagReferanse, pakk, summerAv
 import { lagSigneringsnokler, signer } from '../src/drift/sikkerhetskopi/signatur'
 import { forskjell } from '../src/drift/sikkerhetskopi/tilpasninger'
 import { kjorNatt, type Nattrapport } from '../src/drift/sikkerhetskopi/natt'
-import { hentKopi, lesLageret, tilsyn } from '../src/drift/sikkerhetskopi/lager'
+import { arkiverKurateringer, arkivklient } from '../src/drift/kurateringsarkiv'
+import { medArkivet } from '../src/kuratering/arkiv'
+import { arkivmappe, hentKopi, lesLageret, tilsyn } from '../src/drift/sikkerhetskopi/lager'
 import { S3 } from '../src/drift/sikkerhetskopi/s3'
 import { FalskS3 } from '../src/__tests__/hjelp/falskS3'
 import { lokaltOppsett, sikreDocker, UTELATT, valgteMigrasjoner } from '../src/__tests__/qa/lokalmiljo'
@@ -97,7 +102,7 @@ async function start(migrasjoner: readonly string[]): Promise<Status> {
   rmSync(join(MILJO, 'supabase'), { recursive: true, force: true })
   mkdirSync(join(MILJO, 'supabase/migrations'), { recursive: true })
   writeFileSync(join(MILJO, 'supabase/config.toml'), oppsett(migrasjoner.length === 0))
-  cpSync(join(REPO, 'supabase/functions'), join(MILJO, 'supabase/functions'), { recursive: true })
+  for (const m of ['functions', 'templates']) cpSync(join(REPO, 'supabase', m), join(MILJO, 'supabase', m), { recursive: true })
   for (const f of migrasjoner) cpSync(join(REPO, 'supabase/migrations', f), join(MILJO, 'supabase/migrations', f))
   supabase('start', '-x', UTEN)
   const status = JSON.parse(supabase('status', '-o', 'json')) as Status
@@ -169,36 +174,13 @@ const BILDE = Buffer.from('UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAQAcJaQAA3AA/
 const NYTT_BILDE = Buffer.from(BILDE.map((b, i) => (i === BILDE.length - 2 ? b ^ 0xff : b)))
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex')
 
-/** Koden en autentiseringsapp viser nå for en base32-nøkkel (RFC 6238: SHA-1, 30 s, 6 sifre). */
-function totp(nokkel: string, tid = Date.now()): string {
-  const alfabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
-  const biter = [...nokkel.replace(/=+$/, '').toUpperCase()].map((c) => alfabet.indexOf(c).toString(2).padStart(5, '0')).join('')
-  const k = Buffer.from(biter.match(/.{8}/g)!.map((b) => parseInt(b, 2)))
-  const teller = Buffer.alloc(8)
-  teller.writeBigUInt64BE(BigInt(Math.floor(tid / 30_000)))
-  const h = createHmac('sha1', k).update(teller).digest()
-  return String((h.readUInt32BE(h[h.length - 1]! & 15) & 0x7fffffff) % 1_000_000).padStart(6, '0')
-}
+/** Nøkkelen i en tofaktorfaktor Auth ikke har kryptert. Appen bruker ikke tofaktor (kroken før tokenet avviser den), men faktorene er med i kopien. */
+const TOFAKTORNOKKEL = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'
 
-/** Melder inn og bekrefter tofaktor for den innloggede, og gir nøkkelen. */
-async function meldInnTofaktor(k: SupabaseClient): Promise<string> {
-  const { data, error } = await k.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'prove' })
-  if (error) throw error
-  const { error: bekreftet } = await k.auth.mfa.challengeAndVerify({ factorId: data.id, code: totp(data.totp.secret) })
-  if (bekreftet) throw bekreftet
-  return data.totp.secret
-}
-
-/** Logger inn med tofaktor, og gir innloggingsnivået etterpå. */
-async function medTofaktor(k: SupabaseClient, nokkel: string): Promise<string> {
-  const { data: faktorer, error } = await k.auth.mfa.listFactors()
-  if (error) throw error
-  const faktor = faktorer.totp[0]
-  if (!faktor) return 'ingen faktor'
-  const { error: feil } = await k.auth.mfa.challengeAndVerify({ factorId: faktor.id, code: totp(nokkel) })
-  if (feil) return feil.message
-  return (await k.auth.mfa.getAuthenticatorAssuranceLevel()).data?.currentLevel ?? 'ukjent'
-}
+/** Legger inn en bekreftet tofaktorfaktor rett i tabellen. */
+const leggInnFaktor = (dbUrl: string, bruker: string, navn: string, nokkel: string) =>
+  psql(dbUrl, `insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+    values (gen_random_uuid(), '${bruker}', '${navn}', 'totp', 'verified', now(), now(), '${nokkel}')`)
 
 const KRYPTERT_NOKKEL = JSON.stringify({ key_id: 'plattformen', alg: 'aes-gcm-hkdf', data: randomBytes(32).toString('base64'), nonce: randomBytes(12).toString('base64') })
 
@@ -282,6 +264,28 @@ function stengtFor(kopi: string, identitet: string): boolean {
   })
 }
 
+/** Innholdet i det ene dokumentet i den avsluttede kurateringen i kilden. */
+const DOKUMENT = { tittel: 'Syntetisk selvtest', punkter: Array.from({ length: 200 }, (_, i) => ({ nr: i, tekst: `æøå ${randomBytes(12).toString('hex')}` })) }
+const GREN = '00000000-0000-4000-8000-00000000a4c1'
+
+/** En avsluttet og ryddet kuratering med ett dokument, lagt rett i tabellene uten siden den gjelder. */
+const leggInnKuratering = (dbUrl: string) =>
+  psql(dbUrl, `
+    begin;
+    set local session_replication_role = replica;
+    insert into kuratering.grener (id, infoside, stoff, art, formaal, kurator, grunnversjon, status, ryddet_kl)
+    select '${GREN}', '${GREN}', 'syntetisk', 'kuratering', 'Syntetisk', a.id, 1, 'arkivert', now() from kuratering.agenter a limit 1;
+    insert into kuratering.dokumenter (gren, infoside, art, versjon, innhold)
+    values ('${GREN}', '${GREN}', 'selvtest', 1, '${JSON.stringify(DOKUMENT)}');
+    commit;`)
+
+/** Dokumentet slik serveren leser det: fra databasen, og innholdet fra arkivet. */
+async function lestDokument(s: Status): Promise<{ iDatabasen: boolean; likt: boolean }> {
+  const rad = JSON.parse(psql(s.DB_URL, `select jsonb_build_object('art', d.art, 'versjon', d.versjon, 'innhold', d.innhold, 'arkiv', kuratering.arkivhenvisning(d.gren)) from kuratering.dokumenter d where d.gren = '${GREN}'`)) as { innhold: unknown }
+  const lest = await medArkivet(klient(s, s.SECRET_KEY), rad).catch(() => null)
+  return { iDatabasen: rad.innhold !== null, likt: JSON.stringify(lest?.innhold) === JSON.stringify(DOKUMENT) }
+}
+
 const DOGN = 24 * 3600 * 1000
 
 const punkter: { punkt: string; ok: boolean; detalj?: string }[] = []
@@ -312,11 +316,9 @@ async function prove(): Promise<void> {
   const adminId = await lagKonto(kilde, 'kopi-admin', adminPassord)
   const { error: rolle } = await klient(kilde, kilde.SECRET_KEY).rpc('kontooperasjon_forste_administrator', { bruker: adminId })
   if (rolle) throw rolle
-  const adminNokkel = await meldInnTofaktor(await innlogget(kilde, 'kopi-admin', adminPassord))
+  leggInnFaktor(kilde.DB_URL, adminId, 'prove', TOFAKTORNOKKEL)
   const brukerId = await lagKonto(kilde, 'kopi-bruker', brukerPassord)
-  execFileSync('psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '--dbname', kilde.DB_URL, '-c',
-    `insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
-     values (gen_random_uuid(), '${brukerId}', 'kryptert', 'totp', 'verified', now(), now(), '${KRYPTERT_NOKKEL}')`])
+  leggInnFaktor(kilde.DB_URL, brukerId, 'kryptert', KRYPTERT_NOKKEL)
   const bruker = await innlogget(kilde, 'kopi-bruker', brukerPassord)
   const opplasting = await bruker.storage.from('avatarer').upload(`${brukerId}/avatar.webp`, BILDE, { contentType: 'image/webp' })
   if (opplasting.error) throw opplasting.error
@@ -333,6 +335,17 @@ async function prove(): Promise<void> {
     `create role cli_login_kopiprove login noinherit; grant postgres to cli_login_kopiprove; alter role cli_login_kopiprove set statement_timeout = '1min';`], { stdio: ['ignore', 'ignore', 'pipe'] })
   const midlertidig = forskjell(fingeravtrykk(kilde.DB_URL), referanse).tilpasninger.filter((o) => o.nokkel.includes('cli_login'))
   sjekk('den midlertidige innloggingsrollen, medlemskapet og innstillingen er ikke tilpasninger', midlertidig.length === 0, midlertidig.map((o) => `${o.art} ${o.nokkel}`).join(', ') || undefined)
+  const lager = await new FalskS3().start()
+  const s3 = new S3({ ...lager.oppsett(), naa: () => lager.naa })
+  const arkiver = (mottakere: string[]) => arkiverKurateringer({ s3, klient: arkivklient(kilde.API_URL, kilde.SECRET_KEY), mottakere, naa: () => lager.naa })
+  leggInnKuratering(kilde.DB_URL)
+  const arkivert = await arkiver([mottaker])
+  const etterArkivering = await lestDokument(kilde)
+  sjekk(
+    'arkivet: innholdet i en avsluttet kuratering er ute av databasen og leses likt fra arkivet',
+    arkivert.arkivert === 1 && !arkivert.varsler.length && arkivert.status.uten_fil === 0 && !etterArkivering.iDatabasen && etterArkivering.likt,
+    `${arkivert.status.arkivert} arkivert, ${arkivert.status.bytes} byte`,
+  )
   // pg_dump må ha minst serverens versjon; Postgres-bildet til miljøet har den.
   process.env.KOPI_PG_BILDE ??= execFileSync('docker', ['inspect', '--format', '{{.Config.Image}}', 'supabase_db_ousfar-kopiprove'], { encoding: 'utf8' }).trim()
   const skriver = samtidigSkriver(kilde.DB_URL)
@@ -357,11 +370,11 @@ async function prove(): Promise<void> {
   await skriver.stopp()
   const iKilden = tellinger(kilde.DB_URL)
   const kopi = fraKilden.fil
+  mkdirSync(arkivmappe(dirname(kopi)))
+  for (const v of await s3.versjoner('arkiv/')) await s3.hent(v.navn, v.versjon, join(arkivmappe(dirname(kopi)), basename(v.navn)))
   sjekk('direktemeldingene: teksten finnes ikke i noe kopien har', !harTekst(kopi, join(MAPPE, 'nokkel.txt'), DM_TEKST))
 
   logg('5. nattens kopi mot et lager med lås: fire netter, nøkkelbytte og opprydding')
-  const lager = await new FalskS3().start()
-  const s3 = new S3({ ...lager.oppsett(), naa: () => lager.naa })
   const start0 = Date.now()
   const natt = (dogn: number, mottakere: string[]): Promise<Nattrapport> => {
     lager.naa = new Date(start0 + dogn * DOGN)
@@ -384,6 +397,8 @@ async function prove(): Promise<void> {
     const n2 = await natt(1, [mottaker])
     sjekk('natt 2: bare bitene med endrede rader hentes; resten gjenbrukes fra natt 1', !n2.forste && !n2.nyeMottakere && n2.nye >= 1 && n2.nye < n2.biter, `${n2.nye} av ${n2.biter} biter nye`)
     await hent('natt2', n2.kopi)
+    lager.naa = new Date(start0 + 1.5 * DOGN)
+    sjekk('arkivet: med ny mottakernøkkel får den arkiverte kurateringen en ny kopi', (await arkiver([nyMottaker])).nyKopi === 1)
     const n3 = await natt(2, [nyMottaker])
     sjekk('natt 3: med ny mottakernøkkel krypteres alle bitene på nytt, ingen gjenbrukes', n3.nyeMottakere && n3.nye === n3.biter, `${n3.nye} av ${n3.biter} biter nye`)
     const etterBytte = await lesLageret(s3, jobben.offentlig)
@@ -448,6 +463,7 @@ async function prove(): Promise<void> {
   )
   const r = await gjenopprett({ ...malValg, krypterteFaktorer: 'fjern' })
   sjekk('1–3, 5: tabeller, kontrollsummer, filer, migrasjonshistorikk og tilpasninger er like kilden', r.avvik.length === 0, r.avvik.join('; ') || undefined)
+  sjekk('arkivet: den arkiverte kurateringen leses likt etter gjenopprettingen', (await lestDokument(mal)).likt)
   const iKopien = tellinger(mal.DB_URL)
   sjekk(
     'samtidig skriving: kopien er ett sammenhengende punkt, og skrivingen fortsatte etter det',
@@ -465,8 +481,8 @@ async function prove(): Promise<void> {
   const admin = await innlogget(mal, 'kopi-admin', adminPassord).catch((e: Error) => e)
   sjekk('4: administratoren logger inn med sitt gamle passord', !(admin instanceof Error), admin instanceof Error ? admin.message : undefined)
   if (admin instanceof Error) return
-  const niva = await medTofaktor(admin, adminNokkel)
-  sjekk('4: administratoren når tofaktornivået (aal2) med koden fra sin gamle autentiseringsapp', niva === 'aal2', niva)
+  const faktor = psql(mal.DB_URL, `select secret from auth.mfa_factors where user_id = '${adminId}' and status = 'verified'`)
+  sjekk('4: administratorens tofaktorfaktor er med, med den samme nøkkelen', faktor === TOFAKTORNOKKEL)
   const { data: profil } = await admin.from('profiles').select('username').eq('id', adminId).maybeSingle()
   sjekk('4: profilen kan leses som innlogget', profil?.username === 'kopi-admin')
 
@@ -482,7 +498,7 @@ async function prove(): Promise<void> {
 
   const brukerMal = await innlogget(mal, 'kopi-bruker', brukerPassord)
   const brukersFaktorer = (await brukerMal.auth.mfa.listFactors()).data?.all.length
-  sjekk('4: brukeren med den fjernede faktoren logger inn med passordet og kan melde inn tofaktor på nytt', brukersFaktorer === 0)
+  sjekk('4: brukeren med den fjernede faktoren logger inn med passordet, uten faktoren', brukersFaktorer === 0)
   const uten = await opprettGjennomAdminflyten(mal, brukerMal, brukerId, 'kopi-uten')
   const { data: utenProfil } = await service.from('profiles').select('id').eq('username', 'kopi-uten').maybeSingle()
   sjekk('6: en bruker uten myndighet avvises', uten.avvist && !utenProfil, [uten.vei, uten.feil].filter(Boolean).join(': '))
@@ -527,6 +543,7 @@ async function prove(): Promise<void> {
       continue
     }
     sjekk(`${navn}: signaturen holder, og tabeller, kontrollsummer, filer og tilpasninger er like kopien`, svar.avvik.length === 0, svar.avvik.join('; ') || undefined)
+    sjekk(`${navn}: den arkiverte kurateringen leses likt`, (await lestDokument(nyttMal)).likt)
     const inn = await innlogget(nyttMal, 'kopi-admin', adminPassord).catch((e: Error) => e)
     sjekk(`${navn}: administratoren logger inn med sitt gamle passord`, !(inn instanceof Error))
     const brukerInn = await innlogget(nyttMal, 'kopi-bruker', brukerPassord)

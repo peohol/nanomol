@@ -24,6 +24,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Greninfo } from '../kurateringsko/modell.js'
 import { bearer, erSystemarkitekt, hvem, serverklient, svar, type Arkitektsjekk, type Githubsjekk, type Miljo } from '../server/tilgang.js'
 import { harFigurer, rensFigurer } from '../faginnhold/svg.js'
+import { Arkivfeil, medArkivet } from './arkiv.js'
 import { AGENTHANDLINGER, AGENTHANDLINGSNAVN, KLIENT_ID } from './handlinger.js'
 import { REPO } from '../../supabase/functions/_delt/identitet.js'
 
@@ -71,7 +72,13 @@ export async function utforHandling(klient: SupabaseClient, nokkel: string, hand
     const detaljer = Object.fromEntries(Object.entries(resten).filter(([, verdi]) => verdi !== null && verdi !== undefined))
     return feilutfall(kode, feil, 'Publiseringen feilet, og grunnen står i grenen.', detaljer)
   }
-  return { ok: true, data: svaret }
+  // Innholdet i en arkivert gren ligger ikke i databasen (`arkiv.ts`).
+  try {
+    return { ok: true, data: await medArkivet(klient, svaret) }
+  } catch (e) {
+    if (!(e instanceof Arkivfeil)) throw e
+    return { ok: false, status: 503, kode: 'arkiv', feil: e.message }
+  }
 }
 
 const erAvvist = (svaret: unknown): svaret is { ok: false; kode?: string; feil?: string } & Record<string, unknown> =>

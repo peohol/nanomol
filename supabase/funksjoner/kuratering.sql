@@ -292,6 +292,84 @@ AS $function$
   select case when p_gren.runde > 0 then 'retting' else 'arbeid' end
 $function$;
 
+CREATE OR REPLACE FUNCTION kuratering.arkiver(p_gren uuid, p_sha256 text, p_fil_sha256 text, p_bytes bigint, p_kopi text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  g kuratering.grener;
+  tidligere text;
+  sti constant text := p_gren::text || '/' || p_sha256 || '.json.gz';
+begin
+  select x.* into g from kuratering.grener x where x.id = p_gren for update;
+  if g.id is null then
+    raise exception 'Fant ikke kurateringsgrenen.' using errcode = 'PT404';
+  end if;
+  select a.sha256 into tidligere from kuratering.arkiv a where a.gren = p_gren;
+  if tidligere = p_sha256 then
+    return false;
+  elsif tidligere is not null then
+    raise exception 'Grenen er alt arkivert med et annet innhold.' using errcode = 'PT409';
+  end if;
+  if kuratering.er_aktiv(g.status) or g.ryddet_kl is null then
+    raise exception 'Bare en avsluttet og ryddet gren kan arkiveres.' using errcode = 'PT409';
+  end if;
+  if kuratering.arkivsum(kuratering.arkivtekst(p_gren)) is distinct from p_sha256 then
+    raise exception 'Arkivet er ikke likt innholdet i grenen.' using errcode = 'PT409';
+  end if;
+  if not exists (
+    select 1 from storage.objects o
+    where o.bucket_id = 'kurateringsarkiv' and o.name = sti and (o.metadata ->> 'size')::bigint = p_bytes
+  ) then
+    raise exception 'Fila finnes ikke i arkivet.' using errcode = 'PT409';
+  end if;
+
+  insert into kuratering.arkiv (gren, infoside, sha256, sti, fil_sha256, bytes, kopi)
+  values (p_gren, g.infoside, p_sha256, sti, p_fil_sha256, p_bytes, p_kopi);
+  perform set_config('kuratering.arkiverer', p_gren::text, true);
+  update kuratering.grenrevisjoner r
+  set innhold = null, forhandsvisning = null,
+      teknisk = r.teknisk || jsonb_build_object('arkivert', to_char(now() at time zone 'utc', 'YYYY-MM-DD'))
+  where r.gren = p_gren and (r.innhold is not null or r.forhandsvisning is not null);
+  update kuratering.dokumenter d
+  set innhold = null, arkivert = true
+  where d.gren = p_gren and d.innhold is not null;
+  perform set_config('kuratering.arkiverer', '', true);
+  return true;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION kuratering.arkivhenvisning(p_gren uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$ select jsonb_build_object('sti', a.sti, 'sha256', a.sha256) from kuratering.arkiv a where a.gren = p_gren $function$;
+
+CREATE OR REPLACE FUNCTION kuratering.arkivsum(p_tekst text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$ select encode(sha256(convert_to(p_tekst, 'UTF8')), 'hex') $function$;
+
+CREATE OR REPLACE FUNCTION kuratering.arkivtekst(p_gren uuid)
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+ SET "TimeZone" TO 'UTC'
+AS $function$
+  select jsonb_build_object(
+    'format', 1,
+    'gren', to_jsonb(g),
+    'revisjoner', coalesce((select jsonb_agg(to_jsonb(r) order by r.revisjon) from kuratering.grenrevisjoner r where r.gren = g.id), '[]'::jsonb),
+    'dokumenter', coalesce((select jsonb_agg(to_jsonb(d) order by d.id) from kuratering.dokumenter d where d.gren = g.id), '[]'::jsonb)
+  )::text
+  from kuratering.grener g where g.id = p_gren
+$function$;
+
 CREATE OR REPLACE FUNCTION kuratering.av_samme(p_agent uuid, p_profil uuid, p_aktor kuratering.aktor)
  RETURNS boolean
  LANGUAGE sql
@@ -339,13 +417,41 @@ begin
       end if;
     elsif tg_table_name = 'dokumenter' then
       if new.innhold is null and new.fjernet_kl is not null and old.innhold is not null
-        and (new.id, new.gren, new.infoside, new.art, new.versjon, new.agent, new.opprettet_kl)
+        and (new.id, new.gren, new.infoside, new.art, new.versjon, new.agent, new.opprettet_kl, new.arkivert)
           is not distinct from
-          (old.id, old.gren, old.infoside, old.art, old.versjon, old.agent, old.opprettet_kl)
+          (old.id, old.gren, old.infoside, old.art, old.versjon, old.agent, old.opprettet_kl, old.arkivert)
         and exists (
           select 1 from kuratering.dokumenter d
           where d.gren = old.gren and d.art = old.art and d.versjon > old.versjon
         )
+      then
+        return new;
+      end if;
+    end if;
+  end if;
+  -- En arkivert gren kan få en ny kopi i kopilageret (`kuratering_arkiv_ny_kopi`).
+  if tg_op = 'UPDATE' and tg_table_name = 'arkiv' and current_setting('kuratering.arkiverer', true) = 'kopi'
+    and to_jsonb(new) - 'kopi' = to_jsonb(old) - 'kopi'
+  then
+    return new;
+  end if;
+  -- Arkiveringen (`kuratering.arkiver`) tømmer det store innholdet i en
+  -- avsluttet gren etter at arkivet er bekreftet, og ingenting annet.
+  if tg_op = 'UPDATE' and tg_table_name in ('grenrevisjoner', 'dokumenter') then
+    if current_setting('kuratering.arkiverer', true) = old.gren::text and exists (
+      select 1 from kuratering.arkiv a join kuratering.grener g on g.id = a.gren
+      where a.gren = old.gren and not kuratering.er_aktiv(g.status)
+    )
+    then
+      if tg_table_name = 'grenrevisjoner' then
+        if new.innhold is null and new.forhandsvisning is null and new.teknisk ? 'arkivert'
+          and to_jsonb(new) - array['innhold', 'forhandsvisning', 'teknisk'] = to_jsonb(old) - array['innhold', 'forhandsvisning', 'teknisk']
+          and new.teknisk - 'arkivert' = old.teknisk
+        then
+          return new;
+        end if;
+      elsif new.innhold is null and new.arkivert and old.innhold is not null
+        and to_jsonb(new) - array['innhold', 'arkivert'] = to_jsonb(old) - array['innhold', 'arkivert']
       then
         return new;
       end if;
@@ -379,7 +485,7 @@ begin
       'av', r.profil_navn,
       'kl', r.opprettet_kl,
       'tilstand', r.innhold,
-      'teknisk', r.teknisk,
+      'teknisk', r.teknisk - 'arkivert',
       'forhandsvisning', case when p_blind then null else r.forhandsvisning end
     )) end,
     'grunnlag', case
@@ -411,7 +517,7 @@ begin
     ), '[]'::jsonb),
     'hindringer', to_jsonb(kuratering.hindringer(p_gren)),
     'manglende_dokumenter', to_jsonb(kuratering.manglende_dokumenter(p_gren))
-  );
+  ) || case when r.teknisk ? 'arkivert' then jsonb_build_object('arkiv', kuratering.arkivhenvisning(p_gren.id)) else '{}'::jsonb end;
 end;
 $function$;
 
@@ -545,7 +651,7 @@ AS $function$
   select coalesce(array_agg(f order by a.art, f.n), '{}')
   from unnest(p_arter) a(art)
   left join lateral (
-    select d.innhold from kuratering.dokumenter d
+    select d.innhold, d.arkivert from kuratering.dokumenter d
     where d.gren = p_gren.id and d.art = a.art
     order by d.versjon desc limit 1
   ) d on true
@@ -555,7 +661,8 @@ AS $function$
     order by m.versjon desc limit 1
   ) m on true
   cross join lateral unnest(
-    case when d.innhold is null then array[a.art || ' mangler.']
+    case when d.arkivert then '{}'::text[]
+      when d.innhold is null then array[a.art || ' mangler.']
       else kuratering.dokumentfeil(a.art, d.innhold)
         || case when m.innhold is null then '{}'::text[] else kuratering.selvtest_utsatte_feil(d.innhold, m.innhold) end
     end
@@ -1255,6 +1362,9 @@ begin
   order by x.versjon desc limit 1;
   if d.id is null then
     raise exception 'Grenen har ikke dokumentet.' using errcode = 'PT404';
+  end if;
+  if d.arkivert then
+    return jsonb_build_object('art', d.art, 'versjon', d.versjon, 'kl', d.opprettet_kl, 'innhold', null, 'arkiv', kuratering.arkivhenvisning(g.id));
   end if;
   if d.innhold is null then
     return jsonb_build_object(

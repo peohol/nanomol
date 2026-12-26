@@ -30,13 +30,13 @@ export interface Pakketabell {
 }
 
 /**
- * Etter den første ryddingen var det godt over grensen; siden holder den
- * daglige ryddingen det ledige langt under, og nye rader bruker det, så
- * pakkingen ikke gjentas.
+ * Rydding og arkivering (#1284) tømmer innhold her hver natt, og nye rader
+ * bruker plassen. Grensen er så høy at tabellen ikke skrives på nytt hver natt,
+ * og så lav at en travel periode ikke blir stående som tom plass.
  */
 export const FASTE: readonly Pakketabell[] = [
-  { tabell: 'kuratering.grenrevisjoner', kolonner: ['innhold', 'forhandsvisning', 'teknisk'], grense: 25 * MB },
-  { tabell: 'kuratering.dokumenter', kolonner: ['innhold'], grense: 25 * MB },
+  { tabell: 'kuratering.grenrevisjoner', kolonner: ['innhold', 'forhandsvisning', 'teknisk'], grense: 10 * MB },
+  { tabell: 'kuratering.dokumenter', kolonner: ['innhold'], grense: 10 * MB },
 ]
 
 /** De andre tabellene pakkes når minst så mye av dem er ledig: så mye at det monner, og en så stor del at det ikke bare er vanlig slingringsmonn. */
