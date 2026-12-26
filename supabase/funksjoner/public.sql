@@ -4334,18 +4334,28 @@ AS $function$
 declare
   e record;
   inn integer;
+  ulike integer;
   aktive integer;
   nye integer;
   endrede integer;
   utgatte integer;
+  uten_post integer;
   opptelling jsonb := '{}';
 begin
   perform legemiddeldata.pagaende(synk);
 
+  -- Mellomlageret er nettopp fylt og har ingen indeks: uten ferske tall leser
+  -- databasen det om igjen for hver rad i stedet for å slå det sammen én gang.
+  analyze legemiddeldata.innlasting;
+
   for e in select navn, minste_andel from legemiddeldata.entiteter order by navn loop
-    select count(*) into inn
+    select count(*), count(distinct i.fest_id) into inn, ulike
     from legemiddeldata.innlasting i
     where i.synk_id = synk and i.entitet = e.navn;
+
+    if ulike <> inn then
+      raise exception 'Uttrekket har samme ID flere ganger for typen %.', e.navn using errcode = '22023';
+    end if;
 
     execute format('select count(*) from legemiddeldata.%I where utgatt_kl is null', e.navn) into aktive;
 
@@ -4354,39 +4364,51 @@ begin
         using errcode = '22023';
     end if;
 
+    -- Radene uten post er like de lagrede (`legemiddeldata_last_inn`).
     execute format(
       $sql$
         select
           count(*) filter (where t.fest_id is null),
-          count(*) filter (where t.fest_id is not null
-                             and (t.hash <> md5(i.data::text) or t.utgatt_kl is not null))
+          count(*) filter (where i.data is not null and (t.hash <> md5(i.data::text) or t.utgatt_kl is not null)),
+          count(*) filter (where i.data is null and (t.fest_id is null or t.utgatt_kl is not null))
         from legemiddeldata.innlasting i
         left join legemiddeldata.%I t on t.fest_id = i.fest_id
         where i.synk_id = $1 and i.entitet = $2
       $sql$, e.navn)
-    into nye, endrede
+    into nye, endrede, uten_post
     using synk, e.navn;
 
+    if uten_post > 0 then
+      raise exception '% rader av typen % er endret siden uttrekket ble lastet inn.', uten_post, e.navn
+        using errcode = '22023';
+    end if;
+
+    -- Bare radene som er nye, endret eller kommer tilbake, skrives.
     execute format(
       $sql$
-        insert into legemiddeldata.%1$I as t
-          (fest_id, data, hash, fest_tidspunkt, forst_sett_kl, sist_endret_kl, sist_sett_synk)
-        select i.fest_id, i.data, md5(i.data::text), i.tidspunkt, now(), now(), $1
-        from legemiddeldata.innlasting i
-        where i.synk_id = $1 and i.entitet = $2
-        on conflict (fest_id) do update set
-          data = excluded.data,
-          hash = excluded.hash,
-          fest_tidspunkt = excluded.fest_tidspunkt,
+        update legemiddeldata.%I t set
+          data = i.data,
+          hash = md5(i.data::text),
+          fest_tidspunkt = i.tidspunkt,
           sist_endret_kl = case
-            when t.hash is distinct from excluded.hash or t.utgatt_kl is not null then now()
+            when t.hash is distinct from md5(i.data::text) or t.utgatt_kl is not null then now()
             else t.sist_endret_kl
           end,
           sist_sett_synk = $1,
           utgatt_kl = null
-        where t.hash is distinct from excluded.hash
-           or t.utgatt_kl is not null
-           or t.fest_tidspunkt is distinct from excluded.fest_tidspunkt
+        from legemiddeldata.innlasting i
+        where i.synk_id = $1 and i.entitet = $2 and i.data is not null and t.fest_id = i.fest_id
+      $sql$, e.navn)
+    using synk, e.navn;
+
+    execute format(
+      $sql$
+        insert into legemiddeldata.%1$I
+          (fest_id, data, hash, fest_tidspunkt, forst_sett_kl, sist_endret_kl, sist_sett_synk)
+        select i.fest_id, i.data, md5(i.data::text), i.tidspunkt, now(), now(), $1
+        from legemiddeldata.innlasting i
+        where i.synk_id = $1 and i.entitet = $2 and i.data is not null
+          and not exists (select 1 from legemiddeldata.%1$I t where t.fest_id = i.fest_id)
       $sql$, e.navn)
     using synk, e.navn;
 
@@ -4406,6 +4428,10 @@ begin
     opptelling := opptelling || jsonb_build_object(e.navn, jsonb_build_object(
       'inn', inn, 'nye', nye, 'endrede', endrede, 'utgatte', utgatte));
   end loop;
+
+  if (opptelling -> 'interaksjon' ->> 'endrede')::integer > 0 then
+    perform legemiddeldata.rydd_substansgrupper();
+  end if;
 
   delete from legemiddeldata.innlasting where synk_id = synk;
 
@@ -4440,10 +4466,26 @@ begin
   if jsonb_typeof(rader) <> 'array' then
     raise exception 'Radene skal være en liste.' using errcode = '22023';
   end if;
+  if exists (
+    select 1 from jsonb_array_elements(rader) r
+    where jsonb_typeof(r -> 'data') is distinct from 'object' or r ->> 'fest_id' is null
+  ) then
+    raise exception 'En rad mangler ID-en eller posten.' using errcode = '22023';
+  end if;
 
-  insert into legemiddeldata.innlasting (synk_id, entitet, fest_id, tidspunkt, data)
-  select synk, legemiddeldata_last_inn.entitet, r ->> 'fest_id', (r ->> 'tidspunkt')::timestamp, r -> 'data'
-  from jsonb_array_elements(rader) r;
+  execute format(
+    $sql$
+      insert into legemiddeldata.innlasting (synk_id, entitet, fest_id, tidspunkt, data)
+      select $1, $2, r.fest_id, r.tidspunkt,
+        case when t.hash = md5(r.data::text) and t.utgatt_kl is null and t.fest_tidspunkt is not distinct from r.tidspunkt
+          then null else r.data end
+      from (
+        select x ->> 'fest_id' as fest_id, (x ->> 'tidspunkt')::timestamp as tidspunkt, x -> 'data' as data
+        from jsonb_array_elements($3) x
+      ) r
+      left join legemiddeldata.%I t on t.fest_id = r.fest_id
+    $sql$, entitet)
+  using synk, entitet, rader;
   get diagnostics antall = row_count;
   return antall;
 end;
@@ -5195,75 +5237,6 @@ AS $function$
   )
 $function$;
 
-CREATE OR REPLACE FUNCTION public.les_interaksjoner(atc_koder text[], virkestoff_ider text[] DEFAULT '{}'::text[])
- RETURNS jsonb
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-begin
-
-  perform intern.krev_aktivt_medlemskap();
-  if coalesce(cardinality(atc_koder), 0) > 100 or coalesce(cardinality(virkestoff_ider), 0) > 100 then
-    raise exception 'For mange ATC-koder eller virkestoff.' using errcode = '22023';
-  end if;
-
-  if exists (
-    select 1
-    from unnest(coalesce(atc_koder, '{}'::text[])) a(kode)
-    where a.kode is null
-       or a.kode !~ '^[A-Z0-9]{1,7}$'
-  ) then
-    raise exception 'Ugyldig ATC-kode.' using errcode = '22023';
-  end if;
-
-  return (
-    with
-    sok_atc as (
-      select distinct left(a.kode, n.n) as kode
-      from unnest(coalesce(atc_koder, '{}'::text[])) as a(kode)
-      cross join lateral generate_series(1, length(a.kode)) as n(n)
-      where a.kode is not null and a.kode <> ''
-    ),
-    interaksjons_ider as (
-      select s.interaksjon_id as fest_id
-      from legemiddeldata.interaksjonssubstanser s
-      where s.virkestoff_id = any (coalesce(virkestoff_ider, '{}'::text[]))
-      union
-      select s.interaksjon_id
-      from sok_atc a
-      join legemiddeldata.interaksjonssubstanser s on s.atc = a.kode
-    ),
-    ikke_vurdert_ider as (
-      select distinct v.fest_id
-      from sok_atc a
-      cross join lateral (
-        select x.fest_id
-        from legemiddeldata.interaksjon_ikke_vurdert x
-        where x.utgatt_kl is null
-          and x.data @> jsonb_build_object(
-            'atc',
-            jsonb_build_array(jsonb_build_object('kode', a.kode))
-          )
-      ) v
-    )
-    select jsonb_build_object(
-      'interaksjoner', coalesce((
-        select jsonb_agg(jsonb_build_object('id', i.fest_id) || i.data order by i.fest_id)
-        from legemiddeldata.interaksjon i
-        join interaksjons_ider f on f.fest_id = i.fest_id
-        where i.utgatt_kl is null
-      ), '[]'::jsonb),
-      'ikke_vurdert', coalesce((
-        select jsonb_agg(jsonb_build_object('id', v.fest_id) || v.data order by v.fest_id)
-        from legemiddeldata.interaksjon_ikke_vurdert v
-        join ikke_vurdert_ider f on f.fest_id = v.fest_id
-      ), '[]'::jsonb)
-    )
-  );
-end;
-$function$;
-
 CREATE OR REPLACE FUNCTION public.les_interaksjonssok(sider jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5271,7 +5244,6 @@ CREATE OR REPLACE FUNCTION public.les_interaksjonssok(sider jsonb)
  SET search_path TO ''
 AS $function$
 begin
-
   perform intern.krev_aktivt_medlemskap();
   perform legemiddeldata.kontroller_sider(sider);
 
@@ -5309,35 +5281,42 @@ begin
       from atc a
       cross join lateral generate_series(1, length(a.kode)) as n(n)
     ),
+    -- Substansgruppene sidene treffer: gruppene er få, og hver står i mange interaksjoner.
     treff as (
-      select p.side, s.interaksjon_id, s.gruppe
-      from prefikser p
-      join legemiddeldata.interaksjonssubstanser s on s.atc = p.kode
+      select p.side, g.id as gruppe_id
+      from legemiddeldata.substansgruppe g
+      cross join lateral unnest(g.atc) as a(kode)
+      join prefikser p on p.kode = a.kode
       union
-      select e.side, s.interaksjon_id, s.gruppe
-      from egne e
-      join legemiddeldata.interaksjonssubstanser s on s.virkestoff_id = e.virkestoff_id
+      select e.side, g.id
+      from legemiddeldata.substansgruppe g
+      cross join lateral unnest(g.virkestoff) as v(id)
+      join egne e on e.virkestoff_id = v.id
     ),
+    -- Interaksjonene seksjonen viser, med plassen sidens gruppe har: den første av dem den treffer.
     egen as (
-      select t.side, t.interaksjon_id, min(t.gruppe) as gruppe
-      from treff t
-      group by t.side, t.interaksjon_id
+      select distinct on (t.side, i.fest_id) t.side, i.fest_id, i.relevans, i.grupper, u.n
+      from legemiddeldata.interaksjon i
+      cross join lateral unnest(i.grupper) with ordinality as u(gruppe_id, n)
+      join treff t on t.gruppe_id = u.gruppe_id
+      where i.utgatt_kl is null and i.relevans in ('1', '2')
+      order by t.side, i.fest_id, u.n
     ),
     per_side as (
       select e.side, jsonb_agg(jsonb_build_array(
-        o.interaksjon_id,
-        o.relevans,
+        e.fest_id,
+        e.relevans,
+        -- Navnet på den første av de andre gruppene.
         coalesce((
           select g.navn
-          from unnest(o.gruppenavn) with ordinality as g(navn, n)
-          where g.n <> e.gruppe
-          order by g.n
+          from unnest(e.grupper) with ordinality as a(gruppe_id, n)
+          join legemiddeldata.substansgruppe g on g.id = a.gruppe_id
+          where a.n <> e.n
+          order by a.n
           limit 1
         ), '')
-      ) order by o.interaksjon_id) as liste
+      ) order by e.fest_id) as liste
       from egen e
-      join legemiddeldata.interaksjonsoppslag o on o.interaksjon_id = e.interaksjon_id
-      where o.relevans in ('1', '2')
       group by e.side
     )
     select coalesce(jsonb_agg(coalesce(ps.liste, '[]'::jsonb) order by s.n), '[]'::jsonb)
@@ -5904,7 +5883,7 @@ declare
   styrker text[];
   atc_koder text[];
   prefikser text[];
-  interaksjons_ider text[];
+  gruppe_ider integer[];
 begin
   perform intern.krev_aktivt_medlemskap();
   if array_position(koblet, null) is not null then
@@ -5964,21 +5943,25 @@ begin
   from unnest(atc_koder) as a(kode)
   cross join lateral generate_series(1, length(a.kode)) as lengde(n);
 
-  -- ID-ene først, i en variabel. Oppslaget har bare de aktive interaksjonene.
-  select coalesce(array_agg(t.interaksjon_id), '{}')
-  into interaksjons_ider
-  from (
-    select s.interaksjon_id from legemiddeldata.interaksjonssubstanser s where s.atc = any (prefikser)
-    union
-    select s.interaksjon_id from legemiddeldata.interaksjonssubstanser s where s.virkestoff_id = any (egne)
-  ) t;
+  -- Substansgruppene stoffet er i, først, i en variabel.
+  select coalesce(array_agg(g.id), '{}')
+  into gruppe_ider
+  from legemiddeldata.substansgruppe g
+  where g.atc && prefikser or g.virkestoff && egne;
 
   return jsonb_build_object(
     'nokler', jsonb_build_object('atc', to_jsonb(atc_koder), 'virkestoff', to_jsonb(egne)),
     'interaksjoner', coalesce((
-      select jsonb_agg(jsonb_build_object('id', i.fest_id) || i.data order by i.fest_id)
+      select jsonb_agg(
+        jsonb_build_object('id', i.fest_id) || i.data || jsonb_build_object('substansgrupper', (
+          select coalesce(jsonb_agg(g.data order by u.n), '[]'::jsonb)
+          from unnest(i.grupper) with ordinality as u(gruppe_id, n)
+          join legemiddeldata.substansgruppe g on g.id = u.gruppe_id
+        ))
+        order by i.fest_id
+      )
       from legemiddeldata.interaksjon i
-      where i.fest_id = any (interaksjons_ider)
+      where i.grupper && gruppe_ider
         and i.relevans in ('1', '2')
         and i.utgatt_kl is null
     ), '[]'::jsonb),

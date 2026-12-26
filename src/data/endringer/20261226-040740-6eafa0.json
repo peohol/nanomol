@@ -1,0 +1,15 @@
+{
+  "id": "20261226-040740-6eafa0",
+  "semver": "patch",
+  "opprettet": "2026-12-26T04:07:40Z",
+  "sammendrag": "Legemiddeldataene fra FEST tar mindre plass i databasen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Opplysninger som gjentas i mange interaksjoner, lagres én gang. Interaksjonene, preparatene og søket er de samme som før.",
+    "Den nattlige hentingen fra FEST laster bare inn det som er endret."
+  ],
+  "utenVarsel": true
+}

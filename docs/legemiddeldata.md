@@ -90,7 +90,11 @@ DMP tar ikke ansvar for integrasjoner av FEST. Brukeren av dataene skal:
   lag 49 000 radene skrevet ved hver ny fil, med indeksene og WAL-en det
   fører med seg. `sist_sett_synk` er derfor den siste kjøringen som skrev
   raden; hva som er borte, avgjøres av mellomlageret. Et uttrekk som har under 80 % av radene
-  for en type, avvises, og da endres ingenting. Det samme gjelder en avkuttet
+  for en type, eller samme ID to ganger, avvises, og da endres ingenting.
+  Mellomlageret får bare innholdet i postene som er nye eller endret (vanligvis
+  noen få hundre). De andre legges inn med ID-en alene, som er nok til å se hva
+  som er utgått. En kjøring som blir avbrutt uten å få ryddet, etterlater derfor
+  om lag 5 MB, ikke 45, og neste kjøring fjerner det. Det samme gjelder en avkuttet
   nedlasting, en fil som ikke kan leses, og en fil som ikke består
   [strukturkontrollen](#strukturkontrollen). Da viser sidene det som var der
   fra før, mellomlageret tømmes, og kjøringen logges som feilet med grunnen.
@@ -535,16 +539,11 @@ og logikken står i `src/legemiddeldata/interaksjoner.ts`.
   `legemiddeldata.test.ts` sammenligner de to for hvert virkestoff i
   FEST-utdraget (og hele FEST ble sammenlignet lokalt 20.12.2026: 8 972
   koblinger uten avvik). Siden starter derfor oppslaget samtidig med
-  `les_legemidler`, uten å vente på preparatene (#695). ID-ene til
-  interaksjonene finnes i oppslagstabellen `interaksjonssubstanser`
-  (ATC-koden og virkestoffet til hvert stoff i de aktive interaksjonene; en
-  trigger bygger den på nytt for interaksjonene synkroniseringen har endret,
-  sammen med `interaksjonsoppslag`, som søket bruker), og bare interaksjonene
-  med relevansene som vises, hentes: ellers leste databasen hele
+  `les_legemidler`, uten å vente på preparatene (#695). Interaksjonene finnes
+  gjennom [substansgruppene](#slik-interaksjonene-lagres) stoffet er i, og bare
+  de med relevansene som vises, hentes: ellers leste databasen hele
   interaksjonstabellen for å finne noen titalls rader, og nådde tidsgrensen
-  for enkelte stoffer (#478). `les_interaksjoner`, som fikk nøklene fra
-  nettleseren, står til økter med eldre kode er borte, og fjernes så i en
-  egen migrasjon. Fagsidene bruker et svar igjen i fem minutter
+  for enkelte stoffer (#478). Fagsidene bruker et svar igjen i fem minutter
   (`oktlager.ts`, bare i minnet), så et gjenbesøk ikke leser preparatene og
   interaksjonene på nytt; verktøyene leser alltid ferskt.
 - **Hva som vises.** Bare «Bør unngås» (rød) og «Forholdsregler bør tas»
@@ -571,6 +570,39 @@ og logikken står i `src/legemiddeldata/interaksjoner.ts`.
 
 Eksempler fra filen 08.09.2026: amitriptylin 21 bør unngås og 36 forholdsregler,
 kvetiapin 38 og 12, karbamazepin 180 og 169.
+
+## Slik interaksjonene lagres
+
+De 11 159 interaksjonene viser til 22 318 substansgrupper, men bare 1 107 av
+dem er ulike (FEST 21.12.2026). Hver ulik gruppe lagres derfor én gang, i
+`substansgruppe`, med navnet, ATC-kodene og virkestoffene den slås opp på.
+Interaksjonen har ID-ene til gruppene sine i `grupper`, i FESTs rekkefølge.
+
+- **Skriving.** Synkroniseringen skriver posten slik `fest.ts` leser den.
+  Triggeren `interaksjon_del` tar gruppene ut av `data`, og lagrer dem som er
+  nye. `hash` er av hele posten, så en endret gruppe er en endret interaksjon.
+  En gruppe endres aldri: får den nytt innhold i FEST, er det en ny gruppe, og
+  den gamle fjernes av synkroniseringen når ingen interaksjon viser til den.
+- **Lesing.** `les_sideinteraksjoner` og `les_interaksjonssok` finner først
+  gruppene stoffet er i, og så interaksjonene med dem. Svaret har gruppene satt
+  inn igjen og er likt FEST-posten. SQL som leser `interaksjon.data` direkte, må
+  hente gruppene selv.
+
+**Målt på hele FEST (21.12.2026) lokalt, #1283:**
+
+| | Før | Etter |
+| --- | --- | --- |
+| Interaksjonene med oppslag og indekser | 34 MB | 16 MB |
+| Hele skjemaet `legemiddeldata` | 72 MB | 49 MB |
+| Mellomlageret under en henting | 45 MB | 5 MB |
+| Mellomlageret etterpå | 6 MB | 0,1 MB |
+
+**Vurdert og latt være**, fordi gevinsten er liten mot at hver leser må sette
+sammen flere deler: å dele like tekster, mekanismer og referanser mellom
+interaksjonene (om lag 2 MB; de fleste er ulike, og de lange er alt
+komprimert), relevansen og kildegrunnlaget (2 MB), feltene merkevarene har
+felles (3 MB), styrkene (1 MB) og pakningene (0,4 MB). De utgåtte postene er
+bare 679 (0,4 MB) og beholdes som de er. Nesten alle feltene som lagres, er i bruk.
 
 ## Bruk i Nanomol Verktøy
 

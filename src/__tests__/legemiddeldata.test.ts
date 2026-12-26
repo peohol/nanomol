@@ -862,7 +862,7 @@ describe('preparatene og interaksjonene på stoffsiden', () => {
     // «Ingen tiltak nødvendig» (fentanyl) vises ikke, og leses derfor ikke.
     const med = (i: Interaksjonsdata) => i.substansgrupper[0]!.navn ?? i.substansgrupper[0]!.substanser[0]!.navn
     expect(funnet.interaksjoner.map(med).sort()).toEqual(['Johannesurt', 'Terbinafin'])
-    expect((await interaksjonerForNokler(innlogget, nokler)).interaksjoner.map(med).sort()).toEqual(['Fentanyl', 'Johannesurt', 'Terbinafin'])
+    expect((await interaksjonerForNokler(nokler)).interaksjoner.map(med).sort()).toEqual(['Fentanyl', 'Johannesurt', 'Terbinafin'])
     expect(funnet.ikke_vurdert).toEqual([])
 
     const oversikt = byggInteraksjoner(funnet, funnet.nokler)
@@ -879,7 +879,7 @@ describe('preparatene og interaksjonene på stoffsiden', () => {
     expect(oppsummerInteraksjoner(oversikt)).toBe('1 bør unngås · 1 forholdsregler bør tas')
   })
 
-  it('gir seksjonen det samme som da appen regnet ut nøklene selv, for hvert virkestoff i utdraget', async () => {
+  it('gir seksjonen interaksjonene slik de står i FEST-utdraget, for hvert virkestoff', async () => {
     const { rows } = await db.query<{ fest_id: string }>('select fest_id from legemiddeldata.virkestoff order by fest_id')
     const koblinger = [
       ...rows.map((r) => [r.fest_id]),
@@ -894,14 +894,14 @@ describe('preparatene og interaksjonene på stoffsiden', () => {
     let medIkkeVurdert = 0
     let ikkeLest = 0
     for (const koblet of koblinger) {
-      // Før: preparatene først, nøklene regnet ut av dem i appen, og så interaksjonene for nøklene.
+      // Fasiten: nøklene regnet ut av preparatene, og interaksjonene for dem funnet rett i utdraget.
       const nokler = interaksjonsnokler(await leser.les(koblet), koblet)
-      const for_ = await interaksjonerForNokler(innlogget, nokler)
-      // Nå: ett kall med virkestoffene siden er koblet til.
+      const for_ = await interaksjonerForNokler(nokler)
+      // Databasen: ett kall med virkestoffene siden er koblet til.
       const na = await leser.interaksjoner(koblet)
       expect(na.nokler, koblet.join()).toEqual(nokler)
       expect(byggInteraksjoner(na, na.nokler), koblet.join()).toEqual(byggInteraksjoner(for_, nokler))
-      // Det eneste som ikke lenger leses, er relevansene seksjonen ikke viser.
+      // Relevansene seksjonen ikke viser, leses ikke.
       expect(na.interaksjoner, koblet.join()).toEqual(for_.interaksjoner.filter((i) => relevansgrad(i.relevans?.kode)))
       expect(na.ikke_vurdert, koblet.join()).toEqual(for_.ikke_vurdert)
       if (na.interaksjoner.length > 0) medInteraksjoner += 1
@@ -937,19 +937,6 @@ describe('preparatene og interaksjonene på stoffsiden', () => {
       interaksjoner: [],
       ikke_vurdert: [],
     })
-  })
-
-  it('lar forrige versjon av appen slå opp på nøklene den selv regnet ut, innenfor de samme grensene', async () => {
-    await expect(anonym('les_interaksjoner', { atc_koder: ['N06AA09'], virkestoff_ider: [] })).rejects.toThrow(
-      /permission denied/,
-    )
-    const mange = Array.from({ length: 101 }, (_, i) => `N06AA${i}`)
-    await expect(interaksjonerForNokler(innlogget, { atc: mange, virkestoff: [] })).rejects.toThrow(/For mange ATC-koder/)
-    await expect(interaksjonerForNokler(innlogget, { atc: ['N05AH04ALTFORELANG'], virkestoff: [] })).rejects.toThrow(
-      /Ugyldig ATC-kode/,
-    )
-    const funnet = await interaksjonerForNokler(innlogget, { atc: ['N07AB02'], virkestoff: [] })
-    expect(byggInteraksjoner(funnet, { atc: ['N07AB02'], virkestoff: [] }).ikke_vurdert).toEqual(['Betanekol (N07AB02)'])
   })
 
   it('lar koden og statusen følge med en feil fra databasen', async () => {

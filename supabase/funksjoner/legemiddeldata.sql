@@ -2,35 +2,39 @@
 -- definisjonen av hver, én gang. Generert av `npm run db:bilde`; endres med en
 -- ny migrasjon, aldri her (docs/migrasjoner.md, «Øyeblikksbildet av funksjonene»).
 
-CREATE OR REPLACE FUNCTION legemiddeldata.bygg_interaksjonsoppslag(ider text[])
- RETURNS void
- LANGUAGE sql
+CREATE OR REPLACE FUNCTION legemiddeldata.del_interaksjon()
+ RETURNS trigger
+ LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
-  delete from legemiddeldata.interaksjonsoppslag o where o.interaksjon_id = any (ider);
+begin
+  if jsonb_typeof(new.data -> 'substansgrupper') = 'array' then
+    -- Nesten alltid finnes gruppene fra før; da lagres ingenting.
+    new.grupper := legemiddeldata.finn_substansgrupper(new.data -> 'substansgrupper');
+    if array_position(new.grupper, null) is not null then
+      perform legemiddeldata.lagre_substansgrupper(new.data -> 'substansgrupper');
+      new.grupper := legemiddeldata.finn_substansgrupper(new.data -> 'substansgrupper');
+    end if;
+    new.data := new.data - 'substansgrupper';
+  end if;
+  return new;
+end;
+$function$;
 
-  insert into legemiddeldata.interaksjonsoppslag (interaksjon_id, relevans, gruppenavn)
-  select i.fest_id, i.relevans, array(
-    select legemiddeldata.gruppenavn(g.g)
-    from jsonb_array_elements(
-      case when jsonb_typeof(i.data -> 'substansgrupper') = 'array' then i.data -> 'substansgrupper' else '[]'::jsonb end
-    ) with ordinality as g(g, n)
+CREATE OR REPLACE FUNCTION legemiddeldata.finn_substansgrupper(grupper jsonb)
+ RETURNS integer[]
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+begin
+  return array(
+    select s.id
+    from jsonb_array_elements(grupper) with ordinality as g(gruppe, n)
+    left join legemiddeldata.substansgruppe s on s.hash = md5(g.gruppe::text)::uuid
     order by g.n
-  )
-  from legemiddeldata.interaksjon i
-  where i.fest_id = any (ider) and i.utgatt_kl is null;
-
-  insert into legemiddeldata.interaksjonssubstanser (interaksjon_id, gruppe, atc, virkestoff_id)
-  select i.fest_id, g.n, nullif(s.x -> 'atc' ->> 'kode', ''), nullif(s.x ->> 'virkestoff_id', '')
-  from legemiddeldata.interaksjon i
-  cross join lateral jsonb_array_elements(
-    case when jsonb_typeof(i.data -> 'substansgrupper') = 'array' then i.data -> 'substansgrupper' else '[]'::jsonb end
-  ) with ordinality as g(g, n)
-  cross join lateral jsonb_array_elements(
-    case when jsonb_typeof(g.g -> 'substanser') = 'array' then g.g -> 'substanser' else '[]'::jsonb end
-  ) as s(x)
-  where i.fest_id = any (ider) and i.utgatt_kl is null
-    and (nullif(s.x -> 'atc' ->> 'kode', '') is not null or nullif(s.x ->> 'virkestoff_id', '') is not null);
+  );
+end;
 $function$;
 
 CREATE OR REPLACE FUNCTION legemiddeldata.gruppenavn(gruppe jsonb)
@@ -88,24 +92,26 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION legemiddeldata.oppdater_interaksjonsoppslag()
- RETURNS trigger
- LANGUAGE plpgsql
+CREATE OR REPLACE FUNCTION legemiddeldata.lagre_substansgrupper(grupper jsonb)
+ RETURNS void
+ LANGUAGE sql
  SET search_path TO ''
 AS $function$
-begin
-  if tg_op = 'INSERT' then
-    perform legemiddeldata.bygg_interaksjonsoppslag(array(select n.fest_id from ny n));
-  else
-    perform legemiddeldata.bygg_interaksjonsoppslag(array(
-      select n.fest_id
-      from ny n
-      join gammel g on g.fest_id = n.fest_id
-      where n.hash is distinct from g.hash or n.utgatt_kl is distinct from g.utgatt_kl
-    ));
-  end if;
-  return null;
-end;
+  insert into legemiddeldata.substansgruppe (hash, navn, atc, virkestoff, data)
+  select u.hash, legemiddeldata.gruppenavn(u.gruppe),
+    array(select distinct s.x -> 'atc' ->> 'kode' from jsonb_array_elements(u.substanser) as s(x)
+          where s.x -> 'atc' ->> 'kode' <> '' order by 1),
+    array(select distinct s.x ->> 'virkestoff_id' from jsonb_array_elements(u.substanser) as s(x)
+          where s.x ->> 'virkestoff_id' <> '' order by 1),
+    u.gruppe
+  from (
+    select distinct on (hash) md5(g.gruppe::text)::uuid as hash, g.gruppe,
+      case when jsonb_typeof(g.gruppe -> 'substanser') = 'array' then g.gruppe -> 'substanser' else '[]'::jsonb end as substanser
+    from jsonb_array_elements(grupper) as g(gruppe)
+    order by hash
+  ) u
+  where not exists (select 1 from legemiddeldata.substansgruppe f where f.hash = u.hash)
+  on conflict (hash) do nothing;
 $function$;
 
 CREATE OR REPLACE FUNCTION legemiddeldata.pagaende(synk bigint)
@@ -125,6 +131,17 @@ begin
   end if;
   return s;
 end;
+$function$;
+
+CREATE OR REPLACE FUNCTION legemiddeldata.rydd_substansgrupper()
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+  delete from legemiddeldata.substansgruppe g
+  where not exists (
+    select 1 from legemiddeldata.interaksjon i cross join lateral unnest(i.grupper) as u(id) where u.id = g.id
+  );
 $function$;
 
 CREATE OR REPLACE FUNCTION legemiddeldata.sidenes_preparater(sider jsonb)
