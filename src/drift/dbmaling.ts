@@ -9,6 +9,7 @@
  *
  * Alt her er rene funksjoner; innhentingen står i `scripts/db-maling.ts`.
  */
+import { plassrapport, type Plassfordeling } from './databaseplass'
 
 /** Postgres-blokker er 8 kB. */
 const BLOKK = 8192
@@ -114,6 +115,10 @@ export interface Maling {
   /** De planlagte jobbene; mangler i eldre målinger og der pg_cron ikke finnes. */
   jobber?: Record<string, Jobbteller>
   trafikk: Trafikk
+  /** Fordelingen av plassen; bare i den første målingen hvert døgn (`databaseplass.ts`). */
+  plass?: Plassfordeling
+  /** Nøklene til varslene som ble sendt til systemarkitektene ved denne målingen. */
+  varslet?: string[]
 }
 
 export type Metrikker = Map<string, number>
@@ -490,6 +495,7 @@ export function rapport(malinger: readonly Maling[], antallPerioder = 16): strin
       '',
     )
   }
+  linjer.push(...plassrapport(malinger).slice(1), '')
   if (!ps.length) return [...linjer, 'For få målinger til å regne ut perioder ennå.'].join('\n')
   const [f1, f2] = NOKKELFUNKSJONER
   linjer.push(

@@ -35,6 +35,7 @@ import {
   varselgruppe,
   varselgruppeoppgave,
   vaktforesporselvarsel,
+  driftstekst,
   type Gruppemaal,
   type Databasevarsel,
   type Endringsvarsel,
@@ -239,6 +240,7 @@ const KATEGORIIKON: Record<Varsel['kategori'], Ikonnavn> = {
   gruppeoppgaver: 'oppgaver',
   gruppechat: 'diskusjon',
   vaktforesporsler: 'minevakter',
+  drift: 'advarsel',
 }
 
 /** En vei som kan spørre først; `gjort` kalles når den faktisk er gått. */
@@ -385,6 +387,15 @@ function Databaseinnhold({ varsel, meg, navn, onGa, onGaVaktet }: RadProps & { v
           {tittel && <span className="varsel__ide">«{tittel}»</span>}
           {gruppe && <> · {gruppe.navn}</>} · {tid}
         </p>
+      </>
+    )
+  }
+
+  if (varsel.kategori === 'drift') {
+    return (
+      <>
+        <p className="varsel__tittel">{driftstekst(varsel)}</p>
+        <p className="varsel__meta">Driften av appen · {tid}</p>
       </>
     )
   }

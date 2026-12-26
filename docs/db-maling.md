@@ -7,7 +7,11 @@ blandes: mindre QA-trafikk mot produksjon, SQL-endringer og en eventuell
 oppgradering av kapasiteten. Bakgrunnen er Supabase-varselet om disk-I/O-budsjettet
 6.11.2026.
 
-Ingen belastningstest: målingen kaller ikke appen, og den endrer ingenting.
+Målingen overvåker også plassen, og varsler systemarkitektene i appen før
+databasen blir full («Plassen og varslene»).
+
+Ingen belastningstest: målingen kaller ikke appen, og den endrer ingenting
+utenom sin egen historikk og varslene.
 
 ## Slik kjører den
 
@@ -58,6 +62,7 @@ Koden står i `scripts/db-maling.ts` (innhenting) og `src/drift/dbmaling.ts`
 | Databasestørrelse (summen Supabase måler mot kvoten), siste migrering, tilkoblinger siden oppstart, og per RPC-funksjon: kall, tid, raskeste og tregeste kall, kvadratsum av kalltidene (til standardavviket), buffere og temp | Én skrivebeskyttet spørring mot katalogen, `pg_stat_database` og `pg_stat_statements` | Leser ingen tabeller |
 | De planlagte jobbene (pg_cron): plan, kjøringer og mislykkede kjøringer siste døgn og siste 30 døgn, siste mislykkede, lengste kjøring | Én skrivebeskyttet spørring mot `cron.job` og `cron.job_run_details` | Noen hundre loggrader |
 | Kall, 5xx, automatisert trafikk (HeadlessChrome/Playwright), p50/p95 per RPC, tidsavbrudd | Loggene (ClickHouse via Management API) | Går ikke mot databasen |
+| Fordelingen av plassen (skjemaene, tabellene over 1 MB, filområdet) og antallet fagsider og kurateringer; bare i den første målingen hvert døgn | Én skrivebeskyttet spørring mot katalogen og noen små tellinger | Leser ingen store tabeller |
 | Kapasitet (nano, micro, …) | `billing/addons` | – |
 
 Tellerne vokser fra maskinen startet. Rapporten regner forskjellen mellom to
@@ -101,6 +106,55 @@ før nå, fordi loggene kommer fram med litt forsinkelse.
 - **Planlagte jobber** viser hver jobb i databasen med kjøringer og
   mislykkede kjøringer. Linjen over tabellen sier fra med uthevet skrift når
   noe ikke lyktes det siste døgnet. Se «Planlagte jobber» under.
+
+## Plassen og varslene
+
+Gratisplanen gir 500 MB for alle databasene i prosjektet til sammen, regnet som
+snittet per døgn (#1286, Peder 26.12.2026: ingen oppgradering, og minst 100 MB
+margin i vanlig drift). `src/drift/databaseplass.ts` følger med på det, uten egen
+jobb: den bygger på målingen hver tredje time.
+
+Systemarkitektene får et varsel i bjella (kategorien `drift`,
+`docs/varsler.md`) når:
+
+| Varsel | Når | Gjentas |
+|---|---|---|
+| Databasen bruker over 400 MB | De to siste målingene er over, så en kort topp ikke varsler | Hver 30. dag |
+| Databasen er snart full, over 450 MB | Som over. Teksten sier at noe må gjøres nå, og kjøringen blir rød, så eieren av repoet også får e-post | Hver uke |
+| Uvanlig vekst | 25 MB eller mer på en uke, regnet av det laveste hvert døgn, så synker og nattens opprydding ikke teller | Hver 14. dag |
+| Disken er hardt belastet | Over 250 operasjoner i sekundet i snitt over et døgn, som er det maskinen tåler over tid | Hver 14. dag |
+
+Varslene om plassen sier hvor mye som er brukt, når grensen nås med veksten nå, og
+hvilken del som har vokst mest. Målingen fører hva som er sendt (`varslet`), så
+det samme ikke kommer hver tredje time. Feiler sendingen, blir kjøringen rød,
+og neste måling prøver igjen. Grensene står i `NIVAER`, `VEKST` og `DISK`.
+
+Rapporten («Plassen») viser i tillegg veksten per 30 døgn, hver del med endringen
+siste 28 døgn, netto vekst per ny fagside (fagsidene, kurateringene og
+bivirkningene til sammen) når det er kommet minst fem nye, og hvor mye av
+filområdet (1 GB) kurateringsarkivet bruker. Kopilageret i Backblaze følges av
+sikkerhetskopien selv, som varsler ved 70 % av de 10 GB som er gratis
+(`KVOTER`, `docs/drift-gjenoppretting.md`).
+
+### Prinsipper for det som lagres
+
+Gjelder for alt nytt som lagrer noe (#1280, Peder 26.12.2026):
+
+1. **Én gang.** Innhold som er likt i to tilstander eller versjoner, lagres én
+   gang, og det som kan regnes ut, lagres ikke med mindre målinger viser at det
+   trengs.
+2. **En frist fra første dag.** Logger, køer, mellomlager og målinger får en
+   lagringstid i samme PR som tabellen, og en rydding i den nattlige
+   lagringstidsjobben (`LAGRINGSJOBBER`) eller i funksjonen som skriver. Reglene for
+   personopplysninger står i sine egne dokumenter og endres ikke av hensyn til
+   plassen.
+3. **Avsluttet arbeid flyttes ut.** Stort innhold ingen arbeider i lenger, flyttes
+   til et arkiv (`docs/kurateringsgrener.md`, «Arkivet»); databasen beholder
+   nøkkeltall, historikk og en henvisning. Et arkiv er ikke en
+   sikkerhetskopi, og innholdet fjernes først når arkivet er lest tilbake.
+4. **Skriv bare det som er endret.** En synk som skriver om uendrede rader, dobler
+   tabellen til den pakkes, og belaster disken.
+5. **En indeks skal være i bruk.** Lange tekster indekseres med en hash.
 
 ## Planlagte jobber
 

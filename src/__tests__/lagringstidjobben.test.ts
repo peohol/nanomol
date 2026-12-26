@@ -10,13 +10,13 @@ import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { LAGRINGSJOBBER, rydd, vurderLagringstid, type Kontrollsvar } from '../drift/gruppechatLagringstid'
 import { FASTE, KANDIDAT_SQL, KANDIDATGRENSE_BYTE, pakkerapport, pakkSql, pakkVedBehov, plassSql, vurderPakking, type Kjor, type Pakketabell, type Plassmaling } from '../drift/tabellpakking'
-import { feilFra, nyDatabase } from './hjelp/testdatabase'
+import { feilFra, nyDatabase, opprettBruker } from './hjelp/testdatabase'
 
 /** Migrasjonen som gir kontrollen rettighetene den trenger. */
 const RETTIGHETSMIGRASJON = '20261206053517'
 
 /** Jobbene som fantes da migrasjonen kom; de senere får rettigheten i sin egen migrasjon. */
-const FOR_RETTIGHETSMIGRASJONEN = LAGRINGSJOBBER.filter((jobb) => !['Nanomeldinger', 'Arbeidshistorikken i avsluttede kurateringer'].includes(jobb.navn))
+const FOR_RETTIGHETSMIGRASJONEN = LAGRINGSJOBBER.filter((jobb) => !['Nanomeldinger', 'Arbeidshistorikken i avsluttede kurateringer', 'Ubrukte innlogginger'].includes(jobb.navn))
 
 /** Kjører `sporring` slik Management API kjører en skrivebeskyttet spørring. */
 const skrivebeskyttet = <T>(db: PGlite, sporring: string) =>
@@ -68,6 +68,27 @@ describe('den nattlige lagringstidsjobben', () => {
       expect(feil?.code).toBe('42501')
     },
   )
+})
+
+describe('ubrukte innlogginger', () => {
+  it('slettes etter 90 døgn uten bruk; en som er fornyet eller ny, står', async () => {
+    const bruker = await opprettBruker(db, { brukernavn: 'okt', fornavn: 'Eva', etternavn: 'Økt', rolle: 'user' })
+    const okt = async (opprettet: number, fornyet: number | null) =>
+      (await db.query<{ id: string }>(
+        `insert into auth.sessions (user_id, created_at, updated_at, refreshed_at)
+         values ($1, now() - $2 * interval '1 day', now() - $2 * interval '1 day', (now() - $3 * interval '1 day') at time zone 'utc') returning id`,
+        [bruker, opprettet, fornyet],
+      )).rows[0]!.id
+    const beholdes = [await okt(89, null), await okt(300, 2)]
+    await okt(91, null)
+    await okt(300, 95)
+    const jobb = LAGRINGSJOBBER.find((j) => j.navn === 'Ubrukte innlogginger')!
+    const kontroll = async () => (await db.query<Kontrollsvar>(jobb.kontroll)).rows[0]!
+    expect(await kontroll()).toEqual({ gjenstar: 2, eldste_dager: 95, frist_dager: 90 })
+    expect((await db.query(jobb.rydd)).rows).toEqual([{ slettet: 2 }])
+    expect((await db.query<{ id: string }>('select id from auth.sessions where user_id = $1', [bruker])).rows.map((r) => r.id).sort()).toEqual(beholdes.sort())
+    expect(await kontroll()).toEqual({ gjenstar: 0, eldste_dager: 89, frist_dager: 90 })
+  })
 })
 
 describe('ryddingen i porsjoner', () => {

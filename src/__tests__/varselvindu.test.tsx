@@ -340,6 +340,29 @@ describe('vinduet', () => {
     expect(visDiskusjon).toHaveBeenCalledWith('fortolkning:hbup', 't1')
   })
 
+  it('viser et varsel om driften med teksten fra målingen (#1286)', async () => {
+    const drift: Varselliste['varsler'][number] = {
+      kilde: 'database',
+      id: 'v-drift',
+      kategori: 'drift',
+      ide: null,
+      diskusjon: null,
+      hendelser: [{ kl: '2026-09-29T11:30:00Z', av: null, art: 'plass-400', tekst: 'Databasen bruker 405 av 500 MB.' }],
+      oppdatert_kl: '2026-09-29T11:30:00Z',
+      lest: false,
+      arkivert: false,
+    }
+    api.hentVarsler.mockResolvedValue({ ...LISTE, varsler: [drift, ...LISTE.varsler] })
+    api.hentUleste.mockResolvedValue({ mine_ideer: 1, aktive_ideer: 1, drift: 1 })
+    const bruker = userEvent.setup()
+    render(<Varselknapp />)
+    await waitFor(() => expect(bjella().getAttribute('aria-label')).toBe('Varsler (4 uleste)'))
+    await bruker.click(bjella())
+    const vindu = await screen.findByRole('dialog', { name: 'Varsler' })
+    const rad = (await within(vindu).findByText('Databasen bruker 405 av 500 MB.')).closest('li')!
+    expect(rad.textContent).toContain('Driften av appen')
+  })
+
   it('viser nye idéer når brukeren har slått dem på, og leder til idéen', async () => {
     api.hentVarselvalg.mockResolvedValue({ nye_ideer: true })
     api.hentUleste.mockResolvedValue({ mine_ideer: 1, aktive_ideer: 1, nye_ideer: 1 })

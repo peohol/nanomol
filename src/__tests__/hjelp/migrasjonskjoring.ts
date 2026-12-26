@@ -115,7 +115,8 @@ const SUPABASE_GRUNNLAG = /* sql */ `
     email text generated always as (lower(identity_data ->> 'email')) stored,
     updated_at timestamptz
   );
-  create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users (id) on delete cascade, not_after timestamptz);
+  create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users (id) on delete cascade, not_after timestamptz,
+    created_at timestamptz default now(), updated_at timestamptz default now(), refreshed_at timestamp);
   create table auth.refresh_tokens (
     id bigserial primary key,
     token varchar(255),
