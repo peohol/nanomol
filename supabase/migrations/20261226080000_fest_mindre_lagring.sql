@@ -1,3 +1,4 @@
+-- destruktiv-godkjent: Peder 2026-12-26, fjerner hjelpetabellene interaksjonssubstanser og interaksjonsoppslag, som bare har avledede kopier (#1283)
 -- validerer-eksisterende-rader: hash er text og aldri null fra før; hash || '' gir samme verdi, og typen er den samme.
 -- FEST-kopien lagrer det samme mindre plasskrevende (#1283, docs/legemiddeldata.md,
 -- «Slik interaksjonene lagres» og «Slik synkroniseringen går»). Svarene til
