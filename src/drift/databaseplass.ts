@@ -97,13 +97,17 @@ export function trengerFordeling(historikk: readonly Maling[], naa: Date): boole
 const etterTid = (malinger: readonly Maling[]) => [...malinger].sort((a, b) => a.tid.localeCompare(b.tid))
 const siden = <T extends { tid: string }>(malinger: readonly T[], naa: number, dogn: number) => malinger.filter((m) => naa - Date.parse(m.tid) <= dogn * DOGN_MS)
 
-/** Den laveste målingen hvert døgn: topper under synkene og før nattens opprydding teller ikke som vekst. */
-function dognbunner(malinger: readonly Maling[]): { tid: string; mb: number }[] {
-  const dogn = new Map<string, { tid: string; mb: number }>()
+/**
+ * Den laveste målingen hvert døgn, regnet 24 timer bakover fra `naa`: topper
+ * under synkene og før nattens opprydding teller ikke som vekst. Et kalenderdøgn
+ * som nettopp har begynt, kunne hatt bare en slik topp.
+ */
+function dognbunner(malinger: readonly Maling[], naa: number): { tid: string; mb: number }[] {
+  const dogn = new Map<number, { tid: string; mb: number }>()
   for (const m of malinger) {
-    const dag = m.tid.slice(0, 10)
-    const lavest = dogn.get(dag)
-    if (!lavest || m.databaseMB < lavest.mb) dogn.set(dag, { tid: m.tid, mb: m.databaseMB })
+    const nr = Math.floor((naa - Date.parse(m.tid)) / DOGN_MS)
+    const lavest = dogn.get(nr)
+    if (!lavest || m.databaseMB < lavest.mb) dogn.set(nr, { tid: m.tid, mb: m.databaseMB })
   }
   return [...dogn.values()].sort((a, b) => a.tid.localeCompare(b.tid))
 }
@@ -121,7 +125,7 @@ export interface Trend {
  * gått for få døgn til å si noe.
  */
 export function trend(malinger: readonly Maling[], naa: number): Trend | null {
-  const bunner = siden(dognbunner(malinger), naa, TREND_DOGN)
+  const bunner = siden(dognbunner(malinger, naa), naa, TREND_DOGN)
   const sist = bunner.at(-1)
   if (!sist) return null
   const start = bunner.reduce((lavest, b) => (b.mb <= lavest.mb ? b : lavest))
@@ -171,6 +175,7 @@ function fristtekst(t: Trend | null): string {
   if (!t) return ''
   if (t.dognTilKvoten === null) return ' Den vokser ikke nå.'
   const dogn = t.dognTilKvoten
+  if (dogn === 0) return ' Grensen er passert.'
   if (dogn > 730) return ' Med veksten nå er det mer enn to år til grensen.'
   const [n, enhet] = dogn >= 60 ? [dogn / 30, 'måneder'] : [Math.max(1, dogn), 'døgn']
   return ` Med veksten nå nås grensen om rundt ${rund(n)} ${enhet}.`
@@ -198,12 +203,14 @@ export function driftsvarsler(malinger: readonly Maling[], perioder: readonly Pe
   const varig = Math.min(...sortert.slice(-2).map((m) => m.databaseMB))
   const niva = NIVAER.find((n) => varig >= n.mb)
   if (niva) {
-    const start = niva.alvorlig ? `Databasen er snart full: ${rund(varig)} av ${KVOTE_MB} MB.` : `Databasen bruker ${rund(varig)} av ${KVOTE_MB} MB.`
-    const slutt = niva.alvorlig ? ' Noe må ryddes eller flyttes nå, ellers kan appen slutte å lagre.' : ''
-    varsler.push({ ...niva, tekst: `${start}${fristtekst(trend(sortert, naa))}${veksttekst(sortert, naa, TREND_DOGN)}${slutt}` })
+    const passert = varig >= KVOTE_MB
+    const start = passert ? 'Databasen er over grensen' : niva.alvorlig ? 'Databasen er snart full' : 'Databasen nærmer seg grensen'
+    const frist = passert ? '' : fristtekst(trend(sortert, naa))
+    const slutt = niva.alvorlig ? ' Noe må ryddes eller flyttes nå, ellers kan Supabase stenge appen.' : ''
+    varsler.push({ ...niva, tekst: `${start}: ${rund(varig)} av ${KVOTE_MB} MB.${frist}${veksttekst(sortert, naa, TREND_DOGN)}${slutt}` })
   }
 
-  const bunner = siden(dognbunner(sortert), naa, VEKST.dogn + 1)
+  const bunner = siden(dognbunner(sortert, naa), naa, VEKST.dogn + 1)
   const [forst, siste] = [bunner[0], bunner.at(-1)]
   if (forst && siste && Date.parse(siste.tid) - Date.parse(forst.tid) >= (VEKST.dogn - 1) * DOGN_MS && siste.mb - forst.mb >= VEKST.mb) {
     varsler.push({

@@ -120,8 +120,8 @@ Systemarkitektene får et varsel i bjella (kategorien `drift`,
 | Varsel | Når | Gjentas |
 |---|---|---|
 | Databasen bruker over 400 MB | De to siste målingene er over, så en kort topp ikke varsler | Hver 30. dag |
-| Databasen er snart full, over 450 MB | Som over. Teksten sier at noe må gjøres nå, og kjøringen blir rød, så eieren av repoet også får e-post | Hver uke |
-| Uvanlig vekst | 25 MB eller mer på en uke, regnet av det laveste hvert døgn, så synker og nattens opprydding ikke teller | Hver 14. dag |
+| Databasen er snart full, over 450 MB | Som over. Teksten sier at noe må gjøres nå, og fra 500 MB at grensen er passert, og kjøringen blir rød, så eieren av repoet også får e-post | Hver uke |
+| Uvanlig vekst | 25 MB eller mer på en uke, regnet av det laveste hver 24. time bakover fra målingen, så synker og nattens opprydding ikke teller | Hver 14. dag |
 | Disken er hardt belastet | Over 250 operasjoner i sekundet i snitt over et døgn, som er det maskinen tåler over tid | Hver 14. dag |
 
 Varslene om plassen sier hvor mye som er brukt, når grensen nås med veksten nå, og

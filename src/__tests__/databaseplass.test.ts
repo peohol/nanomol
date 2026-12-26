@@ -79,7 +79,7 @@ describe('når systemarkitektene varsles', () => {
     malinger.at(-1)!.plass = fordeling({ skjema: { public: 92, kuratering: 58, legemiddeldata: 49, bivirkninger: 8 } })
     // Den laveste av de to siste er 419 MB; det er 420 nå og 1 MB i døgnet, så 80 døgn igjen.
     expect(driftsvarsler(malinger, [])[0]!.tekst).toBe(
-      'Databasen bruker 419 av 500 MB. Med veksten nå nås grensen om rundt 3 måneder. Mest har kurateringene vokst (18 MB siste 20 døgn).',
+      'Databasen nærmer seg grensen: 419 av 500 MB. Med veksten nå nås grensen om rundt 3 måneder. Mest har kurateringene vokst (18 MB siste 20 døgn).',
     )
   })
 
@@ -89,6 +89,22 @@ describe('når systemarkitektene varsles', () => {
     expect(nokler(serie(20, (d) => 390 - d * 5))).toEqual([])
     const medTopper = serie(20, () => 300).flatMap((m) => [m, { ...m, tid: new Date(Date.parse(m.tid) + 3600_000).toISOString(), databaseMB: 380 }])
     expect(nokler(medTopper)).toEqual([])
+    // En topp i døgnets første måling, før nattens opprydding (UTC-døgnet har ingen lavere måling ennå).
+    const hverTredjeTime = Array.from({ length: 80 }, (_, i) => maling(10 - i / 8, 310))
+    const midnatt = (Date.parse('2027-02-01T00:50:00.000Z') - NAA) / DOGN
+    const tilMidnatt = [...hverTredjeTime.filter((m) => m.tid < '2027-02-01T00:50'), maling(-midnatt, 340)]
+    expect(nokler(tilMidnatt)).toEqual([])
+    // Står det høyt et helt døgn, er det vekst.
+    expect(nokler([...tilMidnatt, ...Array.from({ length: 8 }, (_, i) => maling(-midnatt - (i + 1) / 8, 340))])).toEqual(['plass-vekst'])
+  })
+
+  it('sier at grensen er passert når den er det, også når databasen fortsatt vokser', () => {
+    const [v] = driftsvarsler(serie(6, () => 550), [])
+    expect(v).toMatchObject({ nokkel: 'plass-450', tekst: 'Databasen er over grensen: 550 av 500 MB. Noe må ryddes eller flyttes nå, ellers kan Supabase stenge appen.' })
+    const vokser = serie(20, (d) => 490 + d)
+    expect(driftsvarsler(vokser, []).map((x) => x.tekst).join()).not.toContain('nås')
+    vokser.at(-1)!.plass = fordeling()
+    expect(plassrapport(vokser).join('\n')).toContain('Grensen er passert.')
   })
 
   it('varsler når disken er over det maskinen tåler gjennom et døgn, ikke ved en topp eller for få målinger', () => {
