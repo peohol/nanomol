@@ -88,6 +88,20 @@ describe('strømmet pakking og kryptering av sikkerhetskopien', () => {
     await rundtur('age', ['age', '-r', mottaker], ['age', '-d', '-i', nokkel])
   }, 180_000)
 
+  it('lar dekrypteringen skrive ferdig etter at alt er pakket ut', async () => {
+    const liten = join(rot, 'liten')
+    const fil = join(rot, 'liten.tar')
+    const ut = join(rot, 'liten-ut')
+    mkdirSync(liten)
+    mkdirSync(ut)
+    writeFileSync(join(liten, 'a'), 'innhold')
+    await pakk(liten, fil, ['cat'])
+    await pakkUt(fil, ut, ['sh', '-c', 'cat "$0"; sleep 0.3; head -c 20000 /dev/zero'])
+    expect(await filsum(join(ut, 'a'))).toBe(await filsum(join(liten, 'a')))
+    // En dekryptering som feiler helt til slutt, godtas fortsatt ikke.
+    await expect(pakkUt(fil, ut, ['sh', '-c', 'cat "$0"; sleep 0.1; exit 1'])).rejects.toBeInstanceOf(Stopp)
+  }, 20_000)
+
   it('stopper når krypteringen, pakkingen eller dekrypteringen feiler', async () => {
     await expect(pakk(kilde, join(rot, 'feil1'), ['false'])).rejects.toBeInstanceOf(Stopp)
     await expect(pakk(join(rot, 'finnes-ikke'), join(rot, 'feil2'), ['cat'])).rejects.toThrow(/tar feilet/)

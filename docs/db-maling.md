@@ -178,7 +178,7 @@ FEST-hentingen skriver derfor bare radene som er endret, og laster bare inn dem
 
 Den nattlige lagringstidsjobben (`gruppechat-lagringstid.yml`,
 `src/drift/tabellpakking.ts`) pakker derfor tabellene der mye er ledig: de to
-store i kurateringsgrenene over 25 MB, og ellers en tabell der både minst 5 MB
+store i kurateringsgrenene over 10 MB, og ellers en tabell der både minst 5 MB
 og minst en tredel er ledig. Kandidatene finnes i databasens egen statistikk
 uten å lese tabellene, og en tabell pakkes først når en nøyaktig måling av den
 sier det samme, så den ikke skrives på nytt natt etter natt på et anslag som

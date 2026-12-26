@@ -34,6 +34,11 @@
  * Viser en tabell som tas med, til en utelatt, stopper kopien: da ville den
  * gjenopprettede databasen hatt referanser til rader som ikke finnes.
  *
+ * **Kurateringsarkivet.** Filene i `kuratering.arkiv` endres aldri og har sin
+ * egen krypterte kopi i kopilageret (`src/drift/kurateringsarkiv.ts`). De står
+ * i manifestet med summen og pakken de ligger i, og hentes ikke ut av Supabase
+ * på nytt; gjenopprettingen tar dem fra pakkene.
+ *
  * **Strømmet.** Pakking, kryptering, dekryptering og utpakking går rett fra
  * prosess til prosess (`tar | age`), uten at kopien er i minnet, så størrelsen
  * begrenses bare av disken.
@@ -65,6 +70,8 @@ import {
   type Objekt,
 } from './tilpasninger'
 import { SUPABASE_CLI } from '../supabaseCli'
+import { ARKIVBOTTE } from '../../kuratering/arkiv'
+import { arkivmappe } from './lager'
 import { Endret, OffentligStopp, Stopp, databasefeil } from './feil'
 import { medInnlogging, medInnloggingNa } from './innlogging'
 import { lagLogg, settTrinn } from './logg'
@@ -362,8 +369,8 @@ function ferdig(p: ChildProcess, navn: string, { database = false } = {}): Promi
   p.stderr?.on('data', (d: Buffer) => (feil = (feil + d.toString()).slice(-4000)))
   return new Promise((ok, avvis) => {
     p.once('error', (e) => avvis(new Stopp(`${navn}: ${e.message}`)))
-    p.once('close', (kode) =>
-      kode === 0 ? ok() : avvis(database ? databasefeil(navn, feil) : new Stopp(`${navn} feilet (${kode}): ${feil.trim()}`)),
+    p.once('close', (kode, signal) =>
+      kode === 0 ? ok() : avvis(database ? databasefeil(navn, feil) : new Stopp(`${navn} feilet (${kode ?? signal}): ${feil.trim()}`)),
     )
   })
 }
@@ -384,22 +391,29 @@ export async function pakk(mappe: string, fil: string, krypter: readonly string[
   }
 }
 
-/** Det motsatte av {@link pakk}: `dekrypter` (som `age -d -i <fil>`) leser fila, og `tar` pakker ut i mappen. */
+/**
+ * Det motsatte av {@link pakk}: `dekrypter` (som `age -d -i <fil>`) leser fila, og `tar` pakker ut i mappen.
+ * `tar` gir seg ved sluttmerket, og det kan være før dekrypteringen har skrevet det siste. Resten leses
+ * derfor ut etterpå (`cat`): ellers stoppes dekrypteringen av et brutt rør selv om alt er pakket ut, og
+ * den får ikke kontrollert slutten av fila.
+ */
 export async function pakkUt(fil: string, mappe: string, dekrypter: readonly string[]): Promise<void> {
   if (!existsSync(fil)) throw new Stopp(`Kopien ${fil} finnes ikke.`)
-  await ror([...dekrypter, fil], ['tar', '-C', mappe, '-xf', '-'], ['ignore', 'ignore'])
+  await ror([...dekrypter, fil], ['sh', '-c', 'tar -C "$0" -xf - && cat >/dev/null', mappe], ['ignore', 'ignore'])
 }
 
 /**
  * `forste | andre` som en rørledning i operativsystemet: den andre arver den
  * første sin utgang direkte, og Node slipper sin ende av røret, så ingenting
- * av strømmen går gjennom Node. Stopper hvis en av dem feiler.
+ * av strømmen går gjennom Node. Stopper hvis en av dem feiler. Når den andre
+ * feiler, stoppes den første av det brutte røret, så begge feilene er med.
  */
 async function ror(forste: readonly string[], andre: readonly string[], [inn, ut]: ['ignore', 'ignore' | number]): Promise<void> {
   const a = spawn(forste[0]!, forste.slice(1), { stdio: [inn, 'pipe', 'pipe'] })
   const b = spawn(andre[0]!, andre.slice(1), { stdio: [a.stdout!, ut, 'pipe'] })
   a.stdout!.destroy()
-  await Promise.all([ferdig(a, forste[0]!), ferdig(b, andre[0]!)])
+  const feil = (await Promise.allSettled([ferdig(a, forste[0]!), ferdig(b, andre[0]!)])).flatMap((r) => (r.status === 'rejected' ? [r.reason as Stopp] : []))
+  if (feil.length) throw feil.length === 1 ? feil[0]! : new Stopp(feil.map((f) => f.message).join(' '))
 }
 
 /** sha256 av en fil, lest i biter. */
@@ -484,7 +498,9 @@ export function kontrollerFil(
  */
 async function hentFiler(dbUrl: string, bilde: string, apiUrl: string, nokkel: string, mappe: string): Promise<Fil[]> {
   const lager = lagringsklient(apiUrl, nokkel)
-  const iBildet = lagredeObjekter(dbUrl, bilde)
+  const arkivet = arkiverteFiler(dbUrl, bilde)
+  const iArkivet = new Set(arkivet.map((f) => `${f.bucket}/${f.navn}`))
+  const iBildet = lagredeObjekter(dbUrl, bilde).filter((o) => !iArkivet.has(`${o.bucket}/${o.navn}`))
   const hentet: { o: Lagret; innhold: Uint8Array }[] = []
   for (const o of iBildet) {
     const { data, error } = await lager.from(o.bucket).download(o.navn)
@@ -497,15 +513,55 @@ async function hentFiler(dbUrl: string, bilde: string, apiUrl: string, nokkel: s
   }
   // Radene slik de er nå, etter at alt er hentet: en opplasting underveis har gitt en ny versjon.
   const naa = new Map(lagredeObjekter(dbUrl).map((o) => [`${o.bucket}/${o.navn}`, o]))
-  return hentet.map(({ o, innhold }) => {
+  const filer = hentet.map(({ o, innhold }): Fil => {
     const feil = kontrollerFil(o, innhold, naa.get(`${o.bucket}/${o.navn}`))
     if (feil && 'upalitelig' in feil) throw new Stopp(`${o.bucket}/${o.navn} kan ikke knyttes sikkert til kopipunktet: ${feil.upalitelig}.`)
     if (feil) throw new Endret(`${o.bucket}/${o.navn} er ${feil.endret}`)
     return { bucket: o.bucket, navn: o.navn, bytes: innhold.length, sha256: sha256(innhold) }
   })
+  return [...filer, ...arkivet]
 }
 
-async function leggTilbakeFiler(manifest: Manifest, dbUrl: string, apiUrl: string, nokkel: string, mappe: string): Promise<void> {
+/**
+ * Filene i kurateringsarkivet, slik databasen beskriver dem i bildet. De endres
+ * aldri og har alt en kryptert kopi i kopilageret, bekreftet før innholdet ble
+ * tatt ut av databasen, så de hentes ikke ut av Supabase på nytt hver natt.
+ */
+function arkiverteFiler(dbUrl: string, bilde: string): Fil[] {
+  const [tabell] = sporring<{ finnes: boolean }>(dbUrl, `select to_regclass('kuratering.arkiv') is not null as finnes`, bilde)
+  if (!tabell?.finnes) return []
+  return sporring<{ navn: string; bytes: string; sha256: string; arkiv: string }>(
+    dbUrl,
+    'select sti as navn, bytes, fil_sha256 as sha256, kopi as arkiv from kuratering.arkiv order by 1',
+    bilde,
+  ).map((f) => ({ bucket: ARKIVBOTTE, ...f, bytes: Number(f.bytes) }))
+}
+
+/**
+ * Pakker ut arkivpakkene manifestet viser til, og krever at hver fil er den
+ * manifestet beskriver. Filene legges sammen med de andre, så de legges
+ * tilbake på samme måte.
+ */
+export async function pakkUtArkivet(manifest: Pick<Manifest, 'filer'>, fra: string, dekrypter: readonly string[], mappe: string, innhold: string): Promise<void> {
+  const filer = manifest.filer.filter((f) => f.arkiv)
+  for (const pakke of new Set(filer.map((f) => f.arkiv!))) {
+    const kilde = join(fra, pakke)
+    if (!existsSync(kilde)) throw new Stopp(`Arkivpakken ${pakke} mangler i ${fra}. Ingenting er gjenopprettet.`)
+    const til = join(mappe, 'arkiv', pakke)
+    mkdirSync(til, { recursive: true, mode: 0o700 })
+    await pakkUt(kilde, til, dekrypter)
+    for (const f of filer.filter((x) => x.arkiv === pakke)) {
+      const fil = join(til, f.navn)
+      if (!existsSync(fil) || (await filsum(fil)) !== f.sha256) throw new Stopp(`${f.navn} i arkivpakken ${pakke} er ikke den kopien viser til. Ingenting er gjenopprettet.`)
+      const sti = join(innhold, 'filer', f.bucket, f.navn)
+      mkdirSync(dirname(sti), { recursive: true })
+      copyFileSync(fil, sti)
+    }
+    rmSync(til, { recursive: true, force: true })
+  }
+}
+
+async function leggTilbakeFiler(manifest: Pick<Manifest, 'filer'>, dbUrl: string, apiUrl: string, nokkel: string, mappe: string): Promise<void> {
   const lager = lagringsklient(apiUrl, nokkel)
   const typer = new Map(lagredeObjekter(dbUrl).map((o) => [`${o.bucket}/${o.navn}`, o.type]))
   for (const f of manifest.filer) {
@@ -838,7 +894,7 @@ async function taEttForsok(valg: TaValg, forsok: number): Promise<Omit<Kopi, 'fo
     const hentet =
       ['struktur.sql', 'data.sql', 'historikk_struktur.sql', 'historikk_data.sql'].reduce((sum, n) => sum + ukryptert(n), 0) +
       nye.reduce((sum, n) => sum + Number(n.b.bytes), 0) +
-      filer.reduce((sum, f) => sum + f.bytes, 0)
+      filer.reduce((sum, f) => sum + (f.arkiv ? 0 : f.bytes), 0)
     return { fil, signatur: `${fil}.sig`, laget: manifest.laget, deler, nye: [...hentetBiter.keys()], hentet }
   } catch (e) {
     // En kopi som ikke ble ferdig, blir ikke liggende, heller ikke bitene den hentet.
@@ -880,6 +936,10 @@ export interface GjenopprettValg {
   signatur?: string
   /** Mappen med bitene (`<identitet>.age`); standard `deler/` ved siden av kopien. */
   deler?: string
+  /** Mappen med pakkene fra kurateringsarkivet; standard `arkiv/` ved siden av kopien. */
+  arkiv?: string
+  /** Gjenoppretter uten kurateringsarkivet, når pakkene er borte eller ikke kan åpnes. Filene som mangler, står i avvikene. */
+  utenArkiv?: boolean
   dbUrl: string
   apiUrl: string
   /** Hemmelig nøkkel (service role) for Storage i målet. */
@@ -965,6 +1025,8 @@ export async function gjenopprett(valg: GjenopprettValg): Promise<Resultat> {
     const iSignaturen = (signert.deler ?? []).map((d) => d.identitet).sort()
     if (iManifestet.join() !== iSignaturen.join()) throw new Stopp('Bitene i manifestet er ikke de signaturen lister. Ingenting er gjenopprettet.')
 
+    if (!valg.utenArkiv) await pakkUtArkivet(manifest, valg.arkiv ?? arkivmappe(dirname(valg.kopi)), ['age', '-d', '-i', valg.identitet], mappe, innhold)
+
     const krypterte = manifest.krypterteFaktorer ?? 0
     if (krypterte && valg.krypterteFaktorer !== 'fjern') {
       throw new Stopp(
@@ -1003,7 +1065,7 @@ export async function gjenopprett(valg: GjenopprettValg): Promise<Resultat> {
     logg('legger inn migrasjonshistorikken')
     psql(valg.dbUrl, ['--single-transaction', '-f', fil('historikk_struktur.sql'), '-f', fil('historikk_data.sql'), '-f', join(biter, 'historikk_deler.sql')])
     logg('legger tilbake filene i Storage')
-    await leggTilbakeFiler(manifest, valg.dbUrl, valg.apiUrl, valg.nokkel, innhold)
+    await leggTilbakeFiler(valg.utenArkiv ? { ...manifest, filer: manifest.filer.filter((f) => !f.arkiv) } : manifest, valg.dbUrl, valg.apiUrl, valg.nokkel, innhold)
 
     const resultat = kontroller(manifest, valg, await filsummer(manifest, valg.apiUrl, valg.nokkel))
     // Faktorene fjernes først når det gjenopprettede er kontrollert likt kilden.

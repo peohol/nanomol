@@ -4,7 +4,9 @@
 # - Hver natt (02:15 UTC: 03:15 i Oslo om vinteren, 04:15 om sommeren, med
 #   reservetidspunkter 03:45 og 05:15) tas én kryptert, signert kopi. Bare bitene som er endret siden forrige kopi,
 #   hentes ut av Supabase; alt legges i lageret låst i 7 døgn (Governance),
-#   kontrolleres der, og først da ryddes det som er utløpt.
+#   kontrolleres der, og først da ryddes det som er utløpt. Rett etterpå
+#   arkiveres kurateringene som er avsluttet og ryddet
+#   (src/drift/kurateringsarkiv.ts).
 # - Om morgenen kontrolleres det at det finnes en hel kopi fra det siste døgnet.
 # - Står kopiering av produksjonen av (PRODUKSJONSKOPI_PA i
 #   src/drift/sikkerhetskopi/drift.ts), gjør nattjobben bare kontrollen av

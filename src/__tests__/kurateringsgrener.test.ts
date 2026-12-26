@@ -20,7 +20,11 @@
  * Innholdet er syntetisk.
  */
 import type { PGlite } from '@electric-sql/pglite'
-import { readFileSync, readdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { gunzipSync } from 'node:zlib'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { PANELREKKEFOLGE } from '../faginnhold/paneler'
@@ -29,10 +33,16 @@ import { ROLLER } from '../kuratorprotokoll/agentklient'
 import { kontrollerDekning, kontrollpunkter, tomMatrise } from '../kuratorprotokoll/dekning'
 import { lagNokkel, nokkelmigrasjon, nokkelSha256 } from '../kuratorprotokoll/nokler'
 import { SELVTESTKRAV, SELVTESTPORTER, tomSelvtest } from '../kuratorprotokoll/selvtest'
+import { arkiverKurateringer, arkivrapport, type ArkivValg, type Kryptering } from '../drift/kurateringsarkiv'
+import { pakkUtArkivet } from '../drift/sikkerhetskopi/kopi'
+import { S3 } from '../drift/sikkerhetskopi/s3'
+import { ARKIVBOTTE, type Arkivinnhold } from '../kuratering/arkiv'
 import { behandleKuratering, behandleKurateringMcp } from '../kuratering/endepunkt'
 import { AGENTHANDLINGER } from '../kuratering/handlinger'
+import { lagKurateringsklient } from '../kuratering/klient'
 import { uendret } from '../kuratorprotokoll/grenlager'
 import { uteblittForhandsvisning, type Teknisk as Provepublisering } from '../kuratering/modell'
+import { FalskS3 } from './hjelp/falskS3'
 import { faginnholdskall, feilFra, nyDatabase, opprettBruker, som, type Faginnholdskall } from './hjelp/testdatabase'
 
 const DOK = (tekst: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: tekst }] }] })
@@ -1761,6 +1771,17 @@ describe('de novo', () => {
   })
 })
 
+/** Et kall slik agenten sender det, gjennom serverendepunktet med den gitte oppkoblingen mot databasen. */
+async function kallServeren<T = Json>(klient: SupabaseClient, nokkel: string, handling: string, data: Json): Promise<{ status: number; kropp: T }> {
+  const foresporsel = new Request('https://x/api/kuratering', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${nokkel}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ handling, data }),
+  })
+  const svar = await behandleKuratering(foresporsel, {}, { klient })
+  return { status: svar.status, kropp: (await svar.json()) as T }
+}
+
 describe('historikken', () => {
   it('hjelperne andre funksjoner kaller for hver rad, er skrevet i plpgsql', async () => {
     // En SQL-funksjon med `set search_path` planlegges på nytt for hvert kall fra en annen funksjon på
@@ -2026,6 +2047,7 @@ describe('historikken', () => {
       uuid: () => 'gen_random_uuid()',
       integer: (k) => `${k} + 1000`,
       bigint: (k) => `${k} + 1000`,
+      boolean: (k) => `not ${k}`,
       text: (k) => `coalesce(${k}, '') || 'x'`,
       'timestamp with time zone': (k) => `coalesce(${k}, now()) + interval '1 second'`,
     }
@@ -2058,6 +2080,359 @@ describe('historikken', () => {
       expect(feil?.code, rolle).toBe('42501')
     }
   })
+
+  describe('arkivet', () => {
+    /** Kryptering som i `sikkerhetskopi-pakking.test.ts`: `openssl` finnes i CI, `age` ikke alltid. */
+    const kryptering: Kryptering = (mottakere) => {
+      const felles = ['-aes-256-ctr', '-pbkdf2', '-pass', `pass:${mottakere.join()}`]
+      return { krypter: ['openssl', 'enc', ...felles], dekrypter: ['openssl', 'enc', '-d', ...felles, '-in'] }
+    }
+
+    /** Storage og databasen slik tjenesterollen når dem, med en feil som kan legges inn. */
+    class Arkivmiljo {
+      readonly filer = new Map<string, Buffer>()
+      readonly kall: string[] = []
+      feil: (kall: string, sti?: string) => boolean = () => false
+      /** Kjøres før et kall slippes fram. */
+      for: (kall: string) => Promise<void> = async () => undefined
+      constructor(readonly s3: S3) {}
+
+      klient = {
+        rpc: async (funksjon: string, a: Json = {}) => {
+          this.kall.push(funksjon)
+          await this.for(funksjon)
+          if (this.feil(funksjon)) return { data: null, error: { code: '57014', message: 'syntetisk' } }
+          try {
+            if (funksjon === 'kuratering_admin') return { data: await adm(a.handling as string, a.data as Json), error: null }
+            const data = await db.transaction(async (tx) => {
+              await tx.query(`select set_config('role', 'service_role', true)`)
+              const navn = Object.keys(a)
+              const { rows } = await tx.query<{ svar: unknown }>(`select public.${funksjon}(${navn.map((n, i) => `${n} => $${i + 1}`).join(', ')}) as svar`, Object.values(a))
+              return rows[0]!.svar
+            })
+            return { data, error: null }
+          } catch (e) {
+            const f = e as { code?: string; message?: string }
+            return { data: null, error: { code: f.code, message: f.message } }
+          }
+        },
+        storage: {
+          from: (botte: string) => ({
+            upload: async (sti: string, data: Buffer) => {
+              this.kall.push('upload')
+              expect(botte).toBe(ARKIVBOTTE)
+              if (this.feil('upload', sti)) return { data: null, error: { message: 'syntetisk' } }
+              this.filer.set(sti, data)
+              await db.query('delete from storage.objects where bucket_id = $1 and name = $2', [botte, sti])
+              await db.query('insert into storage.objects (bucket_id, name, metadata) values ($1, $2, $3)', [botte, sti, { size: data.length }])
+              return { data: { path: sti }, error: null }
+            },
+            download: async (sti: string) => {
+              this.kall.push('download')
+              const data = this.filer.get(sti)
+              if (!data || this.feil('download', sti)) return { data: null, error: { message: 'syntetisk' } }
+              return { data: new Blob([new Uint8Array(data)]), error: null }
+            },
+          }),
+        },
+      } as unknown as SupabaseClient
+
+      arkiver = (valg: Partial<ArkivValg> = {}) => arkiverKurateringer({ s3: this.s3, klient: this.klient, mottakere: ['mottaker'], kryptering, ...valg })
+    }
+
+    /** Én publisert og én forkastet gren, ryddet og klare til å arkiveres, og en åpen gren som er like gammel. */
+    async function ryddedeGrener() {
+      // Det tidligere tester har latt stå, skal ikke være med her.
+      await db.exec(`begin; select set_config('intern.sletter_stoffside', (select string_agg(distinct infoside::text, ',') from kuratering.grener), true);
+        delete from kuratering.arkiv; delete from storage.objects where bucket_id = '${ARKIVBOTTE}'; commit`)
+      await db.exec(`update kuratering.grener set ryddet_kl = null`)
+      const k = await publisertEtterFireRevisjoner()
+      const forkastet = await kuratertGren()
+      await medDokumenter(forkastet.gren)
+      await agent(claude, 'forkast', { gren: forkastet.gren, grunn: 'Syntetisk' })
+      const apen = await kuratertGren()
+      await medDokumenter(apen.gren)
+      await avsluttetFor(k.gren, 4)
+      await avsluttetFor(forkastet.gren, 3)
+      await avsluttetFor(apen.gren, 4)
+      while ((await rydd(100)) > 0);
+      await db.query('update kuratering.grener set ryddet_kl = null where not (id = any ($1))', [[k.gren, forkastet.gren]])
+      return { k, forkastet, apen }
+    }
+
+    const iDatabasen = async (gren: string) =>
+      (
+        await kall.fasit<{ revisjoner: number; dokumenter: number }>(
+          `select (select count(*)::int from kuratering.grenrevisjoner where gren = $1 and (innhold is not null or forhandsvisning is not null)) as revisjoner,
+                  (select count(*)::int from kuratering.dokumenter where gren = $1 and innhold is not null) as dokumenter`,
+          [gren],
+        )
+      )[0]!
+
+    let lager: FalskS3
+    let s3: S3
+    beforeAll(async () => {
+      lager = await new FalskS3().start()
+      s3 = new S3({ ...lager.oppsett(), naa: () => lager.naa })
+      return () => lager.stopp()
+    })
+
+    it('flytter innholdet ut av databasen, og agentene og appen får nøyaktig de samme svarene', async () => {
+      const { k, forkastet, apen } = await ryddedeGrener()
+      const m = new Arkivmiljo(s3)
+      const app = lagKurateringsklient(m.klient)
+      const lesAlt = async () => ({
+        agent: await Promise.all(
+          [k.gren, forkastet.gren].flatMap((gren) => [
+            kallServeren(m.klient, chatgpt, 'les', { gren }),
+            kallServeren(m.klient, chatgpt, 'les', { gren, revisjon: 1 }),
+            kallServeren(m.klient, claude, 'kommentarer', { gren }),
+            ...DOKUMENTER.map((art) => kallServeren(m.klient, claude, 'les_dokument', { gren, art })),
+          ]),
+        ),
+        mellomrevisjon: await kallServeren(m.klient, claude, 'les', { gren: k.gren, revisjon: 2 }),
+        eldreDokument: await kallServeren(m.klient, claude, 'les_dokument', { gren: k.gren, art: 'selvtest', versjon: 1 }),
+        app: await app.les(forkastet.gren),
+      })
+      const for_ = await lesAlt()
+      expect(for_.agent.every((s) => s.status === 200)).toBe(true)
+      expect(for_.app.grenrevisjon?.forhandsvisning).toBeTruthy()
+      const urortFor = await urort(k.gren)
+      const apenFor = await iDatabasen(apen.gren)
+
+      const r = await m.arkiver()
+      expect(r).toMatchObject({ arkivert: 2, nyKopi: 0, varsler: [], status: { arkivert: 2, venter: 0, uten_fil: 0, uten_gren: 0 } })
+      expect(arkivrapport(r)).toContain('Arkivert i natt: 2.')
+      expect(await iDatabasen(k.gren)).toEqual({ revisjoner: 0, dokumenter: 0 })
+      expect(await iDatabasen(forkastet.gren)).toEqual({ revisjoner: 0, dokumenter: 0 })
+      expect(await iDatabasen(apen.gren)).toEqual(apenFor)
+
+      m.kall.length = 0
+      expect(await lesAlt()).toEqual(for_)
+      expect(m.kall).toContain('download')
+      // Radene, vurderingene, hendelsene og kommentarene står i databasen.
+      const uten = (j: Json) => ({
+        ...j,
+        revisjoner: (j.revisjoner as { teknisk: Json }[]).map(({ teknisk: { arkivert: _, ...teknisk }, ...rad }) => ({ ...rad, teknisk })),
+        dokumenter: (j.dokumenter as Json[]).map(({ arkivert: _, ...rad }) => rad),
+      })
+      expect(uten(await urort(k.gren))).toEqual(uten(urortFor))
+      // Siden viser den publiserte versjonen uten å spørre arkivet.
+      m.feil = (kallet) => kallet === 'download'
+      expect((await app.les(k.gren)).publisert_versjon).toBeTypeOf('number')
+
+      // Kan ikke arkivet leses, sier svaret det, og ingenting ser tomt ut.
+      const nede = await kallServeren(m.klient, claude, 'les_dokument', { gren: k.gren, art: 'selvtest' })
+      expect(nede.status).toBe(503)
+      expect(nede.kropp).toMatchObject({ kode: 'arkiv', feil: expect.stringContaining('Ingenting er borte') })
+      await expect(app.les(forkastet.gren)).rejects.toThrow('arkivet kunne ikke leses')
+      // Heller ikke en fil med et annet innhold godtas.
+      m.feil = () => false
+      const [stiA, stiB] = [...m.filer.keys()] as [string, string]
+      const byttet = new Map(m.filer)
+      m.filer.set(stiA, byttet.get(stiB)!).set(stiB, byttet.get(stiA)!)
+      expect((await kallServeren(m.klient, claude, 'les_dokument', { gren: k.gren, art: 'selvtest' })).status).toBe(503)
+      // Bare den som kan lese grenen, får vite hvor arkivet er.
+      expect((await kallServeren(m.klient, 'x'.repeat(40), 'les_dokument', { gren: k.gren, art: 'selvtest' })).status).toBe(403)
+
+      // En ny kjøring har ingenting å gjøre.
+      m.kall.length = 0
+      expect(await m.arkiver()).toMatchObject({ arkivert: 0, nyKopi: 0, varsler: [] })
+      expect(m.kall).not.toContain('upload')
+      // Siden kan kurateres videre.
+      expect((await agent<Sammendrag>(claude, 'apne', { stoff: k.slug, formaal: 'Neste' })).status).toBe('arbeid')
+    })
+
+    it('gir aldri kuratoren mer fra arkivet enn databasen ga, og ber en gammel app om å lastes på nytt', async () => {
+      await ryddedeGrener()
+      const s = await nyFagside('Arkivert blind')
+      const { id: gren } = await agent<Sammendrag>(claude, 'apne', { stoff: s.slug, formaal: 'De novo', art: 'de_novo' })
+      await agent(claude, 'skriv', {
+        gren, forventet_revisjon: 0, melding: 'Skrevet blindt',
+        endringer: [{ ny: 'innholdselement', innhold: kort(s.side, 'farmakokinetikk', 'Ny kinetikk') }],
+      })
+      await agent(claude, 'forkast', { gren, grunn: 'Syntetisk' })
+      await avsluttetFor(gren, 3)
+      while ((await rydd(100)) > 0);
+
+      const m = new Arkivmiljo(s3)
+      const les = async () => ({ kurator: await kallServeren(m.klient, claude, 'les', { gren }), kontrollor: await kallServeren(m.klient, chatgpt, 'les', { gren }) })
+      const for_ = await les()
+      expect(JSON.stringify(for_.kurator.kropp)).not.toContain('Gammel dosering')
+      expect(JSON.stringify((for_.kontrollor.kropp as { grenrevisjon?: Json }).grenrevisjon?.forhandsvisning)).toContain('Gammel dosering')
+      await m.arkiver()
+      expect(await iDatabasen(gren)).toEqual({ revisjoner: 0, dokumenter: 0 })
+      expect(await les()).toEqual(for_)
+
+      // En app fra før arkivet ville vist visningen som en som aldri ble laget.
+      expect((await feilFra(() => adm('les', { gren })))?.message).toBe('Kurateringen er arkivert. Last appen på nytt for å se den.')
+      expect((await lagKurateringsklient(m.klient).les(gren)).grenrevisjon?.forhandsvisning).toBeTruthy()
+    })
+
+    it('mister ingenting når kjøringen avbrytes, feiler eller gjentas', async () => {
+      const { k, forkastet } = await ryddedeGrener()
+      const grener = [k.gren, forkastet.gren]
+      const for_ = await Promise.all(grener.map(iDatabasen))
+      const staar = async () => expect(await Promise.all(grener.map(iDatabasen))).toEqual(for_)
+      const m = new Arkivmiljo(s3)
+
+      // Storage tar ikke imot, gir ikke tilbake, eller gir noe annet tilbake.
+      m.feil = (kallet) => kallet === 'upload'
+      expect(await m.arkiver()).toMatchObject({ arkivert: 0, varsler: [expect.stringContaining('2 kurateringer kunne ikke arkiveres')] })
+      await staar()
+      m.feil = (kallet) => kallet === 'download'
+      expect(await m.arkiver()).toMatchObject({ arkivert: 0 })
+      await staar()
+      const feilFil = new Arkivmiljo(s3)
+      feilFil.filer.set = function (sti: string, data: Buffer) {
+        return Map.prototype.set.call(this, sti, data.subarray(0, data.length - 9)) as Map<string, Buffer>
+      }
+      expect(await feilFil.arkiver()).toMatchObject({ arkivert: 0 })
+      await staar()
+
+      // Kopilageret svarer ikke.
+      m.feil = () => false
+      lager.forbigaende = { igjen: 1, status: 403, kode: 'AccessDenied', retryAfter: undefined }
+      await expect(m.arkiver()).rejects.toThrow()
+      await staar()
+      const uten = new S3({ ...lager.oppsett(), naa: () => lager.naa })
+      uten.leggInn = async () => { throw new Error('syntetisk') }
+      await expect(m.arkiver({ s3: uten })).rejects.toThrow('syntetisk')
+      await staar()
+      // Pakken som kommer tilbake, er en annen enn den som ble sendt.
+      const annen = new S3({ ...lager.oppsett(), naa: () => lager.naa })
+      annen.hent = async (_navn, _versjon, til) => writeFileSync(til, 'noe annet')
+      await expect(m.arkiver({ s3: annen })).rejects.toThrow()
+      await staar()
+
+      // Innholdet er endret etter at det ble lest: databasen nekter å tømme den ene, og den andre går.
+      m.for = async (kallet) => {
+        if (kallet !== 'kuratering_arkiver') return
+        m.for = async () => undefined
+        await db.query(`update kuratering.grener set formaal = formaal || ' endret' where id = $1`, [k.gren])
+      }
+      expect(await m.arkiver()).toMatchObject({ arkivert: 1, varsler: [expect.stringContaining('1 kurateringer')], status: { arkivert: 1, venter: 1 } })
+      expect(await iDatabasen(k.gren)).toEqual(for_[0])
+      // Neste kjøring tar resten; fila fra forrige forsøk hører ikke til noe, og er urørt.
+      expect(await m.arkiver()).toMatchObject({ arkivert: 1, varsler: [], status: { arkivert: 2, venter: 0, uten_fil: 0, uten_gren: 1 } })
+
+      // Det samme kallet igjen gjør ingenting; et annet innhold avvises.
+      const [rad] = await kall.fasit<{ sha256: string; bytes: number }>('select sha256, bytes::int as bytes from kuratering.arkiv where gren = $1', [k.gren])
+      const igjen = (sum: string) => m.klient.rpc('kuratering_arkiver', { gren: k.gren, sha256: sum, fil_sha256: sum, bytes: rad!.bytes, kopi: 'x' })
+      expect(await igjen(rad!.sha256)).toMatchObject({ data: false, error: null })
+      expect(await igjen('0'.repeat(64))).toMatchObject({ error: { code: 'PT409' } })
+    })
+
+    it('arkiverer aldri en åpen eller nylig avsluttet gren, og slipper ingenting annet gjennom vernet', async () => {
+      const { k, apen } = await ryddedeGrener()
+      const m = new Arkivmiljo(s3)
+      const arkiver = async (gren: string) => {
+        const { data } = await m.klient.rpc('kuratering_arkiv_tekst', { gren })
+        const { sha256 } = data as { sha256: string }
+        await db.query('insert into storage.objects (bucket_id, name, metadata) values ($1, $2, $3)', [ARKIVBOTTE, `${gren}/${sha256}.json.gz`, { size: 1 }])
+        return m.klient.rpc('kuratering_arkiver', { gren, sha256, fil_sha256: sha256, bytes: 1, kopi: 'x' })
+      }
+      expect(await arkiver(apen.gren)).toMatchObject({ error: { code: 'PT409', message: expect.stringContaining('avsluttet og ryddet') } })
+      const fersk = await kuratertGren()
+      await agent(claude, 'forkast', { gren: fersk.gren, grunn: 'Syntetisk' })
+      expect(await arkiver(fersk.gren)).toMatchObject({ error: { code: 'PT409' } })
+      // Uten fila i arkivet, eller med en annen størrelse enn den som er lest tilbake, tømmes ingenting.
+      const { data } = await m.klient.rpc('kuratering_arkiv_tekst', { gren: k.gren })
+      const { sha256 } = data as { sha256: string }
+      const utenFil = () => m.klient.rpc('kuratering_arkiver', { gren: k.gren, sha256, fil_sha256: sha256, bytes: 5, kopi: 'x' })
+      expect(await utenFil()).toMatchObject({ error: { message: 'Fila finnes ikke i arkivet.' } })
+      await db.query('insert into storage.objects (bucket_id, name, metadata) values ($1, $2, $3)', [ARKIVBOTTE, `${k.gren}/${sha256}.json.gz`, { size: 4 }])
+      expect(await utenFil()).toMatchObject({ error: { message: 'Fila finnes ikke i arkivet.' } })
+
+      // Vernet: innholdet kan bare tømmes for en gren med en rad i arkivet, og bare innholdet.
+      const forsok = (sporring: string, gren: string) =>
+        feilFra(() =>
+          db.transaction(async (tx) => {
+            await tx.query(`select set_config('kuratering.arkiverer', $1, true)`, [gren])
+            await tx.query(sporring, [gren])
+            await tx.rollback()
+          }),
+        )
+      const TOM = `update kuratering.dokumenter set innhold = null, arkivert = true where gren = $1 and innhold is not null`
+      expect((await forsok(TOM, k.gren))?.code).toBe('42501')
+      expect((await m.arkiver()).arkivert).toBe(2)
+      expect((await forsok(`update kuratering.grenrevisjoner set melding = 'x' where gren = $1`, k.gren))?.code).toBe('42501')
+      expect((await forsok(`update kuratering.dokumenter set arkivert = false where gren = $1 and arkivert`, k.gren))?.code).toBe('42501')
+      expect((await forsok(`update kuratering.vurderinger set begrunnelse = 'x' where gren = $1`, k.gren))?.code).toBe('42501')
+      expect((await forsok(`update kuratering.arkiv set sha256 = repeat('0', 64) where gren = $1`, k.gren))?.code).toBe('42501')
+      expect((await forsok(`delete from kuratering.arkiv where gren = $1`, k.gren))?.code).toBe('42501')
+
+      // Bare tjenesterollen når inngangene, og bare systemarkitektene leser bøtta i appen.
+      for (const rolle of ['anon', 'authenticated']) {
+        for (const kallet of ['kuratering_arkiv_status()', 'kuratering_arkiv_neste(1)', `kuratering_arkiv_tekst('${k.gren}')`, `kuratering_arkiver('${k.gren}', '', '', 1, '')`, `kuratering_arkiv_uten_kopi('{}', 1)`, `kuratering_arkiv_ny_kopi('{}', '')`]) {
+          const feil = await feilFra(() =>
+            db.transaction(async (tx) => {
+              await tx.query(`select set_config('role', $1, true)`, [rolle])
+              await tx.query(`select public.${kallet}`)
+            }),
+          )
+          expect(feil?.code, `${rolle} ${kallet}`).toBe('42501')
+        }
+      }
+      const synlige = (bruker: string) =>
+        som(db, bruker, async (tx) => (await tx.query<{ n: number }>('select count(*)::int as n from storage.objects where bucket_id = $1', [ARKIVBOTTE])).rows[0]!.n)
+      expect(await synlige(admin)).toBeGreaterThan(0)
+      expect(await synlige(leser)).toBe(0)
+      expect((await feilFra(() => som(db, admin, (tx) => tx.query('insert into storage.objects (bucket_id, name) values ($1, $2)', [ARKIVBOTTE, 'x']))))?.code).toBe('42501')
+    })
+
+    it('har en låst, kryptert kopi som gir filene tilbake, og lager en ny når den mangler eller nøklene er byttet', async () => {
+      const { k, forkastet } = await ryddedeGrener()
+      const m = new Arkivmiljo(s3)
+      expect(await m.arkiver({ perPakke: 1 })).toMatchObject({ arkivert: 2 })
+      const rader = () => kall.fasit<{ gren: string; navn: string; sha256: string; bytes: number; arkiv: string }>(
+        'select gren, sti as navn, fil_sha256 as sha256, bytes::int as bytes, kopi as arkiv from kuratering.arkiv order by gren')
+      const forst = await rader()
+      expect(new Set(forst.map((r) => r.arkiv)).size).toBe(2)
+      for (const r of forst) {
+        const [v] = (await s3.versjoner('arkiv/')).filter((x) => x.navn === `arkiv/${r.arkiv}`)
+        expect((await s3.las(v!.navn, v!.versjon))!.til > new Date(lager.naa.getTime() + 300 * 86_400_000).toISOString()).toBe(true)
+        expect(await s3.slett(v!.navn, v!.versjon)).toBe('last')
+      }
+
+      // Gjenopprettingen: pakkene hentet fra kopilageret gir nøyaktig filene databasen viser til.
+      const gjenopprett = async (mottaker: string) => {
+        const mappe = mkdtempSync(join(tmpdir(), 'ousfar-arkivprove-'))
+        try {
+          const fra = join(mappe, 'fra')
+          mkdirSync(fra)
+          const versjoner = await s3.versjoner('arkiv/')
+          const filer = (await rader()).map(({ gren: _, ...f }) => ({ bucket: ARKIVBOTTE, ...f }))
+          for (const f of filer) await s3.hent(`arkiv/${f.arkiv}`, versjoner.find((v) => v.navn === `arkiv/${f.arkiv}`)!.versjon, join(fra, f.arkiv))
+          await pakkUtArkivet({ filer }, fra, kryptering([mottaker], mappe).dekrypter, mappe, mappe)
+          const funnet = filer.map((f) => readFileSync(join(mappe, 'filer', ARKIVBOTTE, f.navn)))
+          filer.forEach((f, i) => expect(createHash('sha256').update(funnet[i]!).digest('hex')).toBe(f.sha256))
+          await expect(pakkUtArkivet({ filer: [{ ...filer[0]!, sha256: '0'.repeat(64) }] }, fra, kryptering([mottaker], mappe).dekrypter, mappe, mappe)).rejects.toThrow('ikke den kopien viser til')
+          await expect(pakkUtArkivet({ filer: [{ ...filer[0]!, arkiv: 'borte' }] }, fra, kryptering([mottaker], mappe).dekrypter, mappe, mappe)).rejects.toThrow('mangler')
+          return funnet.map((d) => JSON.parse(gunzipSync(d).toString('utf8')) as Arkivinnhold)
+        } finally {
+          rmSync(mappe, { recursive: true, force: true })
+        }
+      }
+      const tilbake = await gjenopprett('mottaker')
+      expect(tilbake.map((t) => t.gren.id).sort()).toEqual([k.gren, forkastet.gren].sort())
+      for (const t of tilbake) expect(t.dokumenter.filter((d) => d.innhold).map((d) => d.art).sort()).toEqual([...DOKUMENTER].sort())
+
+      // En pakke er borte: bare den kurateringen får en ny kopi, fra arkivet.
+      lager.versjoner.splice(lager.versjoner.findIndex((v) => v.navn === `arkiv/${forst[0]!.arkiv}`), 1)
+      expect(await m.arkiver()).toMatchObject({ arkivert: 0, nyKopi: 1, varsler: [] })
+      const andre = await rader()
+      expect(andre[0]!.arkiv).not.toBe(forst[0]!.arkiv)
+      expect(andre[1]).toEqual(forst[1])
+      // Nøklene er byttet: alle får en kopi den nye nøkkelen åpner.
+      expect(await m.arkiver({ mottakere: ['ny'] })).toMatchObject({ arkivert: 0, nyKopi: 2 })
+      expect(await gjenopprett('ny')).toEqual(tilbake)
+      expect(await m.arkiver({ mottakere: ['ny'] })).toMatchObject({ nyKopi: 0 })
+      // En fil som er borte fra arkivet, varsles.
+      await db.query('delete from storage.objects where name = $1', [forst[0]!.navn])
+      expect((await m.arkiver({ mottakere: ['ny'] })).varsler).toEqual([expect.stringContaining('1 arkiverte kurateringer mangler fila')])
+    })
+  })
 })
 
 describe('figurene', () => {
@@ -2080,15 +2455,7 @@ describe('figurene', () => {
       }
     },
   } as unknown as SupabaseClient
-  const gjennomServeren = async <T = Json>(nokkel: string, handling: string, data: Json) => {
-    const foresporsel = new Request('https://x/api/kuratering', {
-      method: 'POST',
-      headers: { authorization: `Bearer ${nokkel}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ handling, data }),
-    })
-    const svar = await behandleKuratering(foresporsel, {}, { klient: tjenesteklient })
-    return { status: svar.status, kropp: (await svar.json()) as T }
-  }
+  const gjennomServeren = <T = Json>(nokkel: string, handling: string, data: Json) => kallServeren<T>(tjenesteklient, nokkel, handling, data)
 
   it('går fra agenten gjennom serveren, kontrollen og publiseringen til siden, renset, med bredden og siteringen i bildeteksten, og holdes utenfor søket', async () => {
     const s = await nyFagside('Figurstoff')

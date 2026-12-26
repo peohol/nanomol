@@ -104,6 +104,8 @@ export interface Fil {
   navn: string
   bytes: number
   sha256: string
+  /** Fila er i kurateringsarkivet og hentes ikke hver natt: den ligger i denne pakken i kopilageret (`src/drift/kurateringsarkiv.ts`). */
+  arkiv?: string
 }
 
 export interface Manifest {
