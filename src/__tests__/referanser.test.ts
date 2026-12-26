@@ -115,7 +115,7 @@ interface Kobling {
 
 function koblinger(objekt: string, tilstand = 'utkast') {
   return fasit<Kobling>(
-    `select nr, niva::text, panel, referanse_id from public.referansekoblinger
+    `select nr, niva::text, panel, referanse_id from public.gjeldende_referansekoblinger
      where objekt_id = $1 and tilstand = $2 order by nr`,
     [objekt, tilstand],
   )
@@ -464,6 +464,70 @@ describe('utkast og publisering', () => {
     expect(await koblinger(kort.id, 'publisert')).toEqual(await koblinger(kort.id))
     await forventSamsvar(side.id)
     await forventSamsvar(kort.id)
+  })
+
+  it('lagrer koblingene én gang når utkastet er det publiserte, og skiller dem igjen når kortet endres', async () => {
+    const [a, b] = [await nyReferanse('A'), await nyReferanse('B')]
+    for (const ref of [a, b]) await publiser(ref.id, 1)
+    const side = await nySide({ panel: [a.id] })
+    await publiser(side.id, 1)
+    const innhold = { referanser: [a.id], data: { tekst: avsnitt(sitering(a.id, b.id)) } }
+    const kort = await opprett('innholdselement', element(side.id, innhold))
+    const nabo = await opprett('innholdselement', element(side.id, innhold))
+    const egne = (id: string) => fasit<{ tilstand: string; n: number }>(
+      'select tilstand::text, count(*)::int as n from public.referansekoblinger where objekt_id = $1 group by 1 order by 1', [id])
+    const bruk = async (ref: string) =>
+      (await fasit<{ tilstand: string; forekomster: number }>('select tilstand::text, forekomster from public.referansebruk where referanse_id = $1 order by 1', [ref]))
+        .map((r) => `${r.tilstand} ${r.forekomster}`)
+    expect((await egne(kort.id)).map((r) => r.tilstand)).toEqual(['utkast'])
+    for (const k of [kort, nabo]) await publiser(k.id, 1)
+    for (const id of [side.id, kort.id, nabo.id]) {
+      expect((await egne(id)).map((r) => r.tilstand)).toEqual(['publisert'])
+      expect(await koblinger(id)).toEqual(await koblinger(id, 'publisert'))
+      await forventSamsvar(id)
+    }
+    const naboen = await koblinger(nabo.id)
+    expect(await bruk(a.id)).toEqual(['publisert 5', 'utkast 5'])
+
+    // En lagring uten endring lager verken en revisjon eller egne rader.
+    expect((await lagre(kort.id, 1, element(side.id, innhold))).revisjon).toBe(1)
+    expect((await egne(kort.id)).map((r) => r.tilstand)).toEqual(['publisert'])
+
+    // Alle kildene fjernes i utkastet: det publiserte, naboen og siden er som før.
+    const publisert = await koblinger(kort.id, 'publisert')
+    await lagre(kort.id, 1, element(side.id, { data: { tekst: avsnitt() } }))
+    expect(await koblinger(kort.id)).toEqual([])
+    expect(await koblinger(kort.id, 'publisert')).toEqual(publisert)
+    expect(await koblinger(nabo.id)).toEqual(naboen)
+    expect(await bruk(a.id)).toEqual(['publisert 5', 'utkast 3'])
+    await forventSamsvar(kort.id)
+
+    // En kilde bare det delte utkastet siterer, kan ikke arkiveres.
+    expect((await feilFra(() => lagre(b.id, 1, { ...referanseinnhold('B'), arkivert: true })))?.message).toContain('i bruk')
+
+    // Den gamle revisjonen hentes tilbake som en ny, og publiseres.
+    await gjenopprett(kort.id, 2, 1)
+    expect(await koblinger(kort.id)).toEqual(publisert)
+    await publiser(kort.id, 3)
+    expect((await egne(kort.id)).map((r) => r.tilstand)).toEqual(['publisert'])
+    await forventSamsvar(kort.id)
+  })
+
+  it('slår opp koblingene på objektet når visningen står i en join, i stedet for å lese alle', async () => {
+    // Uten hel lesing og hashing viser planen om et oppslag på objektet er mulig i det hele tatt.
+    const plan = await db.transaction(async (tx) => {
+      for (const valg of ['seqscan', 'hashjoin', 'mergejoin', 'bitmapscan']) await tx.exec(`set local enable_${valg} = off`)
+      return (
+        await tx.query<{ 'QUERY PLAN': string }>(
+          `explain (costs off) select k.referanse_id from unnest(array[gen_random_uuid()]) as s (id)
+           join public.gjeldende_referansekoblinger k on k.objekt_id = s.id and k.tilstand = 'utkast'`,
+        )
+      ).rows.map((r) => r['QUERY PLAN'])
+    })
+    const lesninger = plan.filter((l) => / on (objekttilstander|referansekoblinger)\b/.test(l))
+    const oppslag = plan.filter((l) => /Index Cond: .*objekt_id = /.test(l))
+    expect(lesninger).toHaveLength(2)
+    expect(oppslag).toHaveLength(2)
   })
 
   it('lar det publiserte stå urørt mens referansen endres i utkastet', async () => {

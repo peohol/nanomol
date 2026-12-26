@@ -96,6 +96,7 @@ export const TABELLER: Readonly<Record<string, Klassifisering>> = {
 
   // Det som hører til objektene eller fagsidene.
   'public.referansekoblinger': k('avledet', 'Objektet som siterer referansen'),
+  'public.gjeldende_referansekoblinger': k('avledet', 'Objektet som siterer referansen'),
   'public.referansebruk': k('avledet', 'Objektet som siterer referansen'),
   'public.innholdsendringer': k('avledet', 'Objektene endringen gjelder'),
   'public.innholdshendelser': k('avledet', 'Objektene hendelsen gjelder'),

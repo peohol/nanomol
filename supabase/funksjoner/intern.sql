@@ -627,6 +627,24 @@ AS $function$
   where x.svar in ('sendt', 'hoppet', 'feil', 'borte')
 $function$;
 
+CREATE OR REPLACE FUNCTION intern.del_koblinger(p_objekt uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  update public.objekttilstander u set deler_koblinger = true
+  from public.objekttilstander p, public.redigerbare_objekter o
+  where u.objekt_id = p_objekt and u.tilstand = 'utkast' and not u.deler_koblinger
+    and p.objekt_id = u.objekt_id and p.tilstand = 'publisert' and p.revisjon = u.revisjon
+    and o.id = u.objekt_id and o.type in ('infoside', 'innholdselement');
+  if found then
+    delete from public.referansekoblinger k
+    where k.objekt_id = p_objekt and k.tilstand = 'utkast';
+  end if;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION intern.direkte_motpart(s direktesamtaler, bruker uuid)
  RETURNS uuid
  LANGUAGE sql
@@ -1269,6 +1287,21 @@ begin
     raise exception 'Bare den som sendte forslaget, kan gjøre dette.' using errcode = '42501';
   end if;
   return rad;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION intern.egne_koblinger(p_objekt uuid, p_tilstand objekttilstand)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if p_tilstand = 'utkast' then
+    update public.objekttilstander t set deler_koblinger = false
+    where t.objekt_id = p_objekt and t.tilstand = 'utkast' and t.deler_koblinger;
+  end if;
+  delete from public.referansekoblinger k
+  where k.objekt_id = p_objekt and k.tilstand = p_tilstand;
 end;
 $function$;
 
@@ -6545,6 +6578,8 @@ begin
   -- Uendret innhold gir ingen ny revisjon.
   if lagret is distinct from gjeldende.innhold then
     perform intern.ny_revisjon(p_objekt, 'endret', lagret, p_forfatter);
+  else
+    perform intern.del_koblinger(p_objekt);
   end if;
   return intern.status(p_objekt);
 end;
@@ -6848,7 +6883,7 @@ AS $function$
       select jsonb_build_object('panelreferanser', jsonb_object_agg(p.panel, p.ider))
       from (
         select k.panel, jsonb_agg(k.referanse_id order by k.nr) as ider
-        from public.referansekoblinger k
+        from public.gjeldende_referansekoblinger k
         where k.objekt_id = s.objekt_id and k.tilstand = s.tilstand and k.niva = 'panel'
         group by k.panel
       ) p
@@ -6875,7 +6910,7 @@ AS $function$
   ) || coalesce(
     (
       select jsonb_build_object('referanser', jsonb_agg(k.referanse_id order by k.nr))
-      from public.referansekoblinger k
+      from public.gjeldende_referansekoblinger k
       where k.objekt_id = e.objekt_id and k.tilstand = e.tilstand and k.niva = 'element'
       having count(*) > 0
     ),
@@ -8999,6 +9034,7 @@ begin
       p_objekt, gjeldende.revisjon, publisert,
       p_forfatter.id, p_forfatter.first_name, p_forfatter.last_name
     );
+    perform intern.del_koblinger(p_objekt);
   end if;
   return intern.status(p_objekt);
 end;
@@ -10413,8 +10449,7 @@ begin
   values (p_objekt, p_tilstand, nytt_navn, ny_slug)
   on conflict on constraint infosider_pkey do update set navn = excluded.navn, slug = excluded.slug;
 
-  delete from public.referansekoblinger k
-  where k.objekt_id = p_objekt and k.tilstand = p_tilstand;
+  perform intern.egne_koblinger(p_objekt, p_tilstand);
 
   for panelet in select p from jsonb_object_keys(paneler) p order by p loop
     if char_length(panelet) > 60 or panelet !~ '^[a-z][a-z0-9_]*$' then
@@ -10464,8 +10499,7 @@ begin
     elementtype = excluded.elementtype,
     data = excluded.data;
 
-  delete from public.referansekoblinger k
-  where k.objekt_id = p_objekt and k.tilstand = p_tilstand;
+  perform intern.egne_koblinger(p_objekt, p_tilstand);
 
   insert into public.referansekoblinger (objekt_id, tilstand, nr, niva, referanse_id)
   select p_objekt, p_tilstand, r.nr, 'element', r.id
@@ -10908,7 +10942,7 @@ begin
   -- referansen er arkivert, eller er alt skrevet og telles med her.
   if arkiveres then
     select count(*) into i_bruk
-    from public.referansekoblinger k
+    from public.gjeldende_referansekoblinger k
     where k.referanse_id = p_objekt and k.tilstand = p_tilstand;
     if i_bruk > 0 then
       raise exception '%', case p_tilstand

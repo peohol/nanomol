@@ -1,0 +1,15 @@
+{
+  "id": "20261226-044325-fd00d2",
+  "semver": "patch",
+  "opprettet": "2026-12-26T04:43:25Z",
+  "sammendrag": "Kildekoblingene på fagsidene lagres én gang i stedet for to",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Når arbeidskopien av en fagside er lik den publiserte, lagres koblingene til kildene bare én gang. Innhold, kilder og historikk er uendret.",
+    "Oppslagene for bivirkninger tar mindre plass, og ledig plass i databasen gis tidligere tilbake."
+  ],
+  "utenVarsel": true
+}
