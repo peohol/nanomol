@@ -22,6 +22,7 @@ import {
   hentKopi,
   kalltekst,
   kontrollerNokkel,
+  arkivnavn,
   kopinavn,
   lasTil,
   leggInnKopi,
@@ -331,6 +332,7 @@ describe('lageret med lås og versjoner', () => {
     lager.naa = new Date('2026-11-21T00:00:00Z')
     await s3.leggInn('annet/fil', await fil('annet', 'x'), lasTil(lager.naa, 0))
     await s3.leggInn('deler/foreldreløs', await fil('f', 'x'), lasTil(lager.naa, 0))
+    await s3.leggInn(arkivnavn('pakke.tar.age'), await fil('p', 'x'), lasTil(lager.naa, 0))
     lager.naa = new Date('2026-12-01T03:00:00Z')
 
     // Bare den gamle: ingen kopi fra det siste døgnet, så ingenting ryddes.
@@ -343,11 +345,12 @@ describe('lageret med lås og versjoner', () => {
     const navn = plan.slett.map((v) => v.navn).sort()
     // Den gamle kopien, signaturen, biten bare den brukte og den foreldreløse.
     expect(navn).toEqual([kopinavn(gammel.navn), signaturnavn(gammel.navn), delnavn(gammel.deler[1]!.identitet), 'deler/foreldreløs'].sort())
-    // Biten den nye kopien gjenbruker, og alt utenfor kopienes mapper, står.
+    // Biten den nye kopien gjenbruker, og alt utenfor kopienes mapper, står. Kurateringsarkivet er like gammelt som det som ryddes.
     expect(navn).not.toContain(delnavn(ny.deler[0]!.identitet))
     expect(plan.ukjente.map((v) => v.navn)).toEqual(['annet/fil'])
     const r = await rydd(s3, plan)
     expect(r).toMatchObject({ slettet: 4, last: 0 })
+    expect(lager.versjoner.map((v) => v.navn)).toContain(arkivnavn('pakke.tar.age'))
     expect((await lesLageret(s3, jobben.offentlig)).kopier.map((k) => k.signatur.fil)).toEqual([ny.navn])
   })
 

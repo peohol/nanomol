@@ -35,7 +35,6 @@ import { lagNokkel, nokkelmigrasjon, nokkelSha256 } from '../kuratorprotokoll/no
 import { SELVTESTKRAV, SELVTESTPORTER, tomSelvtest } from '../kuratorprotokoll/selvtest'
 import { arkiverKurateringer, arkivrapport, type ArkivValg, type Kryptering } from '../drift/kurateringsarkiv'
 import { pakkUtArkivet } from '../drift/sikkerhetskopi/kopi'
-import { oppryddingsplan } from '../drift/sikkerhetskopi/lager'
 import { S3 } from '../drift/sikkerhetskopi/s3'
 import { ARKIVBOTTE, type Arkivinnhold } from '../kuratering/arkiv'
 import { behandleKuratering, behandleKurateringMcp } from '../kuratering/endepunkt'
@@ -2244,6 +2243,32 @@ describe('historikken', () => {
       expect((await agent<Sammendrag>(claude, 'apne', { stoff: k.slug, formaal: 'Neste' })).status).toBe('arbeid')
     })
 
+    it('gir aldri kuratoren mer fra arkivet enn databasen ga, og ber en gammel app om å lastes på nytt', async () => {
+      await ryddedeGrener()
+      const s = await nyFagside('Arkivert blind')
+      const { id: gren } = await agent<Sammendrag>(claude, 'apne', { stoff: s.slug, formaal: 'De novo', art: 'de_novo' })
+      await agent(claude, 'skriv', {
+        gren, forventet_revisjon: 0, melding: 'Skrevet blindt',
+        endringer: [{ ny: 'innholdselement', innhold: kort(s.side, 'farmakokinetikk', 'Ny kinetikk') }],
+      })
+      await agent(claude, 'forkast', { gren, grunn: 'Syntetisk' })
+      await avsluttetFor(gren, 3)
+      while ((await rydd(100)) > 0);
+
+      const m = new Arkivmiljo(s3)
+      const les = async () => ({ kurator: await kallServeren(m.klient, claude, 'les', { gren }), kontrollor: await kallServeren(m.klient, chatgpt, 'les', { gren }) })
+      const for_ = await les()
+      expect(JSON.stringify(for_.kurator.kropp)).not.toContain('Gammel dosering')
+      expect(JSON.stringify((for_.kontrollor.kropp as { grenrevisjon?: Json }).grenrevisjon?.forhandsvisning)).toContain('Gammel dosering')
+      await m.arkiver()
+      expect(await iDatabasen(gren)).toEqual({ revisjoner: 0, dokumenter: 0 })
+      expect(await les()).toEqual(for_)
+
+      // En app fra før arkivet ville vist visningen som en som aldri ble laget.
+      expect((await feilFra(() => adm('les', { gren })))?.message).toBe('Kurateringen er arkivert. Last appen på nytt for å se den.')
+      expect((await lagKurateringsklient(m.klient).les(gren)).grenrevisjon?.forhandsvisning).toBeTruthy()
+    })
+
     it('mister ingenting når kjøringen avbrytes, feiler eller gjentas', async () => {
       const { k, forkastet } = await ryddedeGrener()
       const grener = [k.gren, forkastet.gren]
@@ -2369,9 +2394,6 @@ describe('historikken', () => {
         expect((await s3.las(v!.navn, v!.versjon))!.til > new Date(lager.naa.getTime() + 300 * 86_400_000).toISOString()).toBe(true)
         expect(await s3.slett(v!.navn, v!.versjon)).toBe('last')
       }
-      // Oppryddingen av de nattlige kopiene rører aldri arkivet, heller ikke når det er gammelt.
-      const plan = oppryddingsplan({ versjoner: await s3.versjoner(), kopier: [], ugyldige: [] }, new Date(lager.naa.getTime() + 500 * 86_400_000))
-      expect(plan).toMatchObject({ slett: [], ukjente: [] })
 
       // Gjenopprettingen: pakkene hentet fra kopilageret gir nøyaktig filene databasen viser til.
       const gjenopprett = async (mottaker: string) => {

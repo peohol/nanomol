@@ -669,7 +669,9 @@ kurateringssiden i appen gir det samme svaret som før. Databasen gir en
 henvisning (`arkiv` med `sti` og `sha256`), og serveren eller appen henter
 fila, kontrollerer den mot summen og setter innholdet inn (`medArkivet` i
 `src/kuratering/arkiv.ts`). Er Storage nede, svarer endepunktet med 503 og
-koden `arkiv`, aldri med tomt innhold; prøv igjen senere. Ny kode som leser
+koden `arkiv`, aldri med tomt innhold; prøv igjen senere. Databasen avgjør
+fortsatt hva hver leser får: det den holder tilbake (blindfasen), står i
+`arkiv.uten` og fylles ikke inn. Ny kode som leser
 `grenrevisjoner.innhold`, `forhandsvisning` eller `dokumenter.innhold` i
 avsluttede grener direkte i databasen, må regne med at de er tomme når
 `kuratering.arkiv` har en rad for grenen.

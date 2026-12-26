@@ -18,6 +18,8 @@ export interface Arkivhenvisning {
   sti: string
   /** Summen av teksten i fila; den eneste fila som godtas. */
   sha256: string
+  /** Feltene i revisjonen databasen holder tilbake for den som leser (blindfasen); de fylles ikke inn. */
+  uten?: string[]
 }
 
 interface Arkivrevisjon {
@@ -80,12 +82,13 @@ const erArkivert = (svar: unknown): svar is Arkivert =>
   svar !== null && typeof svar === 'object' && typeof (svar as { arkiv?: { sti?: unknown } }).arkiv?.sti === 'string'
 
 /** Svaret med innholdet fra arkivet på plass, i samme form som databasen gir for en gren som ikke er arkivert. */
-export function fyllInn({ arkiv: _, ...svar }: Arkivert, innhold: Arkivinnhold): Record<string, unknown> {
+export function fyllInn({ arkiv, ...svar }: Arkivert, innhold: Arkivinnhold): Record<string, unknown> {
   if ('grenrevisjon' in svar) {
     const revisjon = svar.grenrevisjon as { revisjon: number }
     const rad = innhold.revisjoner.find((r) => r.revisjon === revisjon.revisjon)
     if (!rad) throw new Arkivfeil('revisjonen mangler i fila')
-    return { ...svar, grenrevisjon: { ...revisjon, ...(utenNuller({ tilstand: rad.innhold, forhandsvisning: rad.forhandsvisning }) as object) } }
+    const felter = Object.entries({ tilstand: rad.innhold, forhandsvisning: rad.forhandsvisning }).filter(([felt]) => !arkiv.uten?.includes(felt))
+    return { ...svar, grenrevisjon: { ...revisjon, ...(utenNuller(Object.fromEntries(felter)) as object) } }
   }
   const rad = innhold.dokumenter.find((d) => d.art === svar.art && d.versjon === svar.versjon)
   if (!rad?.innhold) throw new Arkivfeil('dokumentet mangler i fila')

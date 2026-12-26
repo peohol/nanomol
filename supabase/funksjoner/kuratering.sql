@@ -517,7 +517,9 @@ begin
     ), '[]'::jsonb),
     'hindringer', to_jsonb(kuratering.hindringer(p_gren)),
     'manglende_dokumenter', to_jsonb(kuratering.manglende_dokumenter(p_gren))
-  ) || case when r.teknisk ? 'arkivert' then jsonb_build_object('arkiv', kuratering.arkivhenvisning(p_gren.id)) else '{}'::jsonb end;
+  ) || case when r.teknisk ? 'arkivert' then jsonb_build_object('arkiv', kuratering.arkivhenvisning(p_gren.id)
+    -- Det leseren ikke skal ha, heller ikke fra arkivet.
+    || case when p_blind then jsonb_build_object('uten', jsonb_build_array('forhandsvisning')) else '{}'::jsonb end) else '{}'::jsonb end;
 end;
 $function$;
 
@@ -1334,6 +1336,15 @@ begin
     raise exception 'Fant ikke kurateringsgrenen.' using errcode = 'PT404';
   end if;
   perform kuratering.krev_leser(p_aktor, g);
+  -- Appen sier fra at den kan hente fra arkivet. En åpen app fra før det fantes,
+  -- ville vist en arkivert forhåndsvisning som en som aldri ble laget.
+  if p_aktor.agent is null and not coalesce((p_data ->> 'arkiv')::boolean, false) and exists (
+    select 1 from kuratering.grenrevisjoner r
+    where r.gren = g.id and r.revisjon = coalesce((p_data ->> 'revisjon')::integer, g.revisjon)
+      and r.teknisk ? 'arkivert' and not r.teknisk ? 'forhandsvisning_fjernet'
+  ) then
+    raise exception 'Kurateringen er arkivert. Last appen på nytt for å se den.' using errcode = 'PT409';
+  end if;
   return kuratering.detaljer(g, (p_data ->> 'revisjon')::integer, g.blindfase and p_aktor.agent is not distinct from g.kurator)
     || jsonb_build_object('traader', kuratering.traader(g), 'endring', kuratering.endring(g));
 end;

@@ -86,7 +86,7 @@ export function lagKurateringsklient(klient: SupabaseClient): Kurateringsklient 
   return {
     oversikt: (valg = {}) => admin<Grensammendrag[]>('oversikt', valg).then((r) => r ?? []),
     les: async (gren, revisjon) => {
-      const lest = await admin<Grendetaljer>('les', revisjon === undefined ? { gren } : { gren, revisjon })
+      const lest = await admin<Grendetaljer>('les', { gren, ...(revisjon !== undefined && { revisjon }), arkiv: true })
       // Appen viser bare forhåndsvisningen; er den slettet, trengs ikke arkivet.
       return lest.grenrevisjon?.teknisk?.forhandsvisning_fjernet ? lest : medArkivet(klient, lest)
     },

@@ -227,7 +227,7 @@ export async function arkiverKurateringer(valg: ArkivValg): Promise<Arkivresulta
   }
 
   const status = await kall<Arkivstatus>(klient, 'kuratering_arkiv_status')
-  if (feilet) varsler.push(`${feilet} kurateringer kunne ikke arkiveres eller kopieres. Innholdet står der det sto, og det prøves igjen neste natt.`)
+  if (feilet) varsler.push(`${feilet} kurateringer kunne ikke arkiveres eller kopieres. Ingenting er borte, og det prøves igjen neste natt.`)
   if (status.uten_fil) varsler.push(`${status.uten_fil} arkiverte kurateringer mangler fila i arkivet. Den ligger kryptert i kopilageret (docs/drift-gjenoppretting.md, «Kurateringsarkivet»).`)
   if (status.bytes >= KVOTER.filomradeBytes * KVOTER.lagerVarsel) varsler.push(`Kurateringsarkivet bruker ${mb(status.bytes)} av ${mb(KVOTER.filomradeBytes)} uten kostnad.`)
   return { arkivert, nyKopi, status, varsler }

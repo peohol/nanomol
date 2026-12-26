@@ -369,8 +369,8 @@ function ferdig(p: ChildProcess, navn: string, { database = false } = {}): Promi
   p.stderr?.on('data', (d: Buffer) => (feil = (feil + d.toString()).slice(-4000)))
   return new Promise((ok, avvis) => {
     p.once('error', (e) => avvis(new Stopp(`${navn}: ${e.message}`)))
-    p.once('close', (kode) =>
-      kode === 0 ? ok() : avvis(database ? databasefeil(navn, feil) : new Stopp(`${navn} feilet (${kode}): ${feil.trim()}`)),
+    p.once('close', (kode, signal) =>
+      kode === 0 ? ok() : avvis(database ? databasefeil(navn, feil) : new Stopp(`${navn} feilet (${kode ?? signal}): ${feil.trim()}`)),
     )
   })
 }
@@ -391,22 +391,29 @@ export async function pakk(mappe: string, fil: string, krypter: readonly string[
   }
 }
 
-/** Det motsatte av {@link pakk}: `dekrypter` (som `age -d -i <fil>`) leser fila, og `tar` pakker ut i mappen. */
+/**
+ * Det motsatte av {@link pakk}: `dekrypter` (som `age -d -i <fil>`) leser fila, og `tar` pakker ut i mappen.
+ * `tar` gir seg ved sluttmerket, og det kan være før dekrypteringen har skrevet det siste. Resten leses
+ * derfor ut etterpå (`cat`): ellers stoppes dekrypteringen av et brutt rør selv om alt er pakket ut, og
+ * den får ikke kontrollert slutten av fila.
+ */
 export async function pakkUt(fil: string, mappe: string, dekrypter: readonly string[]): Promise<void> {
   if (!existsSync(fil)) throw new Stopp(`Kopien ${fil} finnes ikke.`)
-  await ror([...dekrypter, fil], ['tar', '-C', mappe, '-xf', '-'], ['ignore', 'ignore'])
+  await ror([...dekrypter, fil], ['sh', '-c', 'tar -C "$0" -xf - && cat >/dev/null', mappe], ['ignore', 'ignore'])
 }
 
 /**
  * `forste | andre` som en rørledning i operativsystemet: den andre arver den
  * første sin utgang direkte, og Node slipper sin ende av røret, så ingenting
- * av strømmen går gjennom Node. Stopper hvis en av dem feiler.
+ * av strømmen går gjennom Node. Stopper hvis en av dem feiler. Når den andre
+ * feiler, stoppes den første av det brutte røret, så begge feilene er med.
  */
 async function ror(forste: readonly string[], andre: readonly string[], [inn, ut]: ['ignore', 'ignore' | number]): Promise<void> {
   const a = spawn(forste[0]!, forste.slice(1), { stdio: [inn, 'pipe', 'pipe'] })
   const b = spawn(andre[0]!, andre.slice(1), { stdio: [a.stdout!, ut, 'pipe'] })
   a.stdout!.destroy()
-  await Promise.all([ferdig(a, forste[0]!), ferdig(b, andre[0]!)])
+  const feil = (await Promise.allSettled([ferdig(a, forste[0]!), ferdig(b, andre[0]!)])).flatMap((r) => (r.status === 'rejected' ? [r.reason as Stopp] : []))
+  if (feil.length) throw feil.length === 1 ? feil[0]! : new Stopp(feil.map((f) => f.message).join(' '))
 }
 
 /** sha256 av en fil, lest i biter. */
