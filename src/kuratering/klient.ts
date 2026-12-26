@@ -11,6 +11,7 @@ import { lesBivirkningsdata } from '../bivirkninger/lesing'
 import { tilFeil, type Databasefeil } from '../faginnhold/lagring'
 import { TOM_STOFFSIDE, type Stoffsidedata } from '../faginnhold/lesing'
 import type { Sideutgave } from '../faginnhold/sidesammenligning'
+import { medArkivet } from './arkiv'
 import type { Agentinfo, Anker, Grendetaljer, Grensammendrag, Grenstatusdata, Sideversjonsdata, Versjonsinfo } from './modell'
 import type { Kurateringsrad } from './sidestatus'
 
@@ -84,7 +85,11 @@ export function lagKurateringsklient(klient: SupabaseClient): Kurateringsklient 
 
   return {
     oversikt: (valg = {}) => admin<Grensammendrag[]>('oversikt', valg).then((r) => r ?? []),
-    les: (gren, revisjon) => admin('les', revisjon === undefined ? { gren } : { gren, revisjon }),
+    les: async (gren, revisjon) => {
+      const lest = await admin<Grendetaljer>('les', { gren, ...(revisjon !== undefined && { revisjon }), arkiv: true })
+      // Appen viser bare forhåndsvisningen; er den slettet, trengs ikke arkivet.
+      return lest.grenrevisjon?.teknisk?.forhandsvisning_fjernet ? lest : medArkivet(klient, lest)
+    },
     status: (gren) => admin('status', { gren }),
     vurder: (gren, revisjon, runde, beslutning, begrunnelse) => admin('vurder', { gren, revisjon, runde, beslutning, begrunnelse }),
     publiser: (gren, revisjon) => admin('publiser', { gren, revisjon }),

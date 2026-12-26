@@ -1,0 +1,15 @@
+{
+  "id": "20261226-041010-665055",
+  "semver": "patch",
+  "opprettet": "2026-12-26T04:10:10Z",
+  "sammendrag": "Avsluttede kurateringer lagres i et eget arkiv, så databasen får plass til flere fagsider",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Arbeidsdokumentene og de tidligere utgavene i avsluttede kurateringer flyttes til et privat arkiv, med en egen kryptert sikkerhetskopi. Ingenting slettes, og de leses som før.",
+    "Databasen blir betydelig mindre, så det er plass til mange flere fagsider uten økte kostnader."
+  ],
+  "utenVarsel": true
+}

@@ -172,7 +172,8 @@ const SUPABASE_GRUNNLAG = /* sql */ `
     id uuid primary key default gen_random_uuid(),
     bucket_id text,
     name text,
-    created_at timestamptz default now()
+    created_at timestamptz default now(),
+    metadata jsonb
   );
   -- Som i Supabase: nettleseren når bøttene og filene gjennom Storage-API-et,
   -- og radsikkerheten avgjør hva den får.

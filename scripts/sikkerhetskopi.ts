@@ -8,12 +8,13 @@
  *       [--kontrollnokkel <privat age-nøkkelfil>]
  *   npm run sikkerhetskopi -- gjenopprett --kopi <fil.tar.age> --identitet <privat age-nøkkelfil> \
  *       --avsender <offentlig signeringsnøkkel> --db-url <nytt, tomt prosjekt> --api-url <samme> \
- *       [--signatur <fil.sig>] [--deler <mappe>] [--fjern-krypterte-faktorer]
+ *       [--signatur <fil.sig>] [--deler <mappe>] [--arkiv <mappe> | --uten-arkiv] \
+ *       [--fjern-krypterte-faktorer]
  *
  * Kopiene i drift (`.github/workflows/sikkerhetskopi.yml`, «Kopiene i drift»):
  *
  *   npm run sikkerhetskopi -- kontroll     nøkkelen og lageret, uten produksjonsdata
- *   npm run sikkerhetskopi -- natt         nattens kopi av produksjonen til lageret
+ *   npm run sikkerhetskopi -- natt         nattens kopi av produksjonen til lageret, og arkiveringen av avsluttede kurateringer
  *   npm run sikkerhetskopi -- tilsyn       om det finnes en hel kopi fra det siste døgnet
  *   npm run sikkerhetskopi -- stockholmprove  maskinen i Stockholm prøvd med kontrollen, uten produksjonsdata
  *   npm run sikkerhetskopi -- nokkelbytte  ny nøkkel til lageret (`.github/workflows/lagernokkel.yml`)
@@ -58,6 +59,7 @@ import { kjorIStockholm, lastHemmeligheter } from '../src/drift/sikkerhetskopi/s
 import { byttNokkel, bytterapport } from '../src/drift/sikkerhetskopi/nokkelbytte'
 import { dagensKopi, forbruk, hentKopi, kalltekst, kontrollerNokkel, lagernokkelFraMiljo, lagernokkelIderFraMiljo, lesLageret, provLageret, ryddProver, tilsyn } from '../src/drift/sikkerhetskopi/lager'
 import { kjorNatt, lesMottakere, rapporttekst } from '../src/drift/sikkerhetskopi/natt'
+import { arkiverKurateringer, arkivklient, arkivrapport } from '../src/drift/kurateringsarkiv'
 import { apneProsjekt } from '../src/drift/sikkerhetskopi/prosjekt'
 import { aktiverTryggLogg, avsluttMedFeil, masker, oppsummer, settTrinn, skriv } from '../src/drift/sikkerhetskopi/logg'
 import { OffentligStopp } from '../src/drift/sikkerhetskopi/feil'
@@ -174,6 +176,8 @@ async function main(argv: string[]): Promise<void> {
       avsender: offentligFraNokkelfil(readFileSync(ett('avsender', resten), 'utf8')),
       signatur: valg('signatur', resten)[0],
       deler: valg('deler', resten)[0],
+      arkiv: valg('arkiv', resten)[0],
+      utenArkiv: resten.includes('--uten-arkiv'),
       krypterteFaktorer: resten.includes('--fjern-krypterte-faktorer') ? 'fjern' : 'stopp',
     })
     if (r.avvik.length) throw new Stopp(`Gjenopprettingen er ikke lik kilden:\n- ${r.avvik.join('\n- ')}`)
@@ -242,7 +246,12 @@ async function main(argv: string[]): Promise<void> {
       await db.lukk()
     }
     oppsummer(rapporttekst(rapport))
-    if (rapport.forbruk.varsler.length) throw new OffentligStopp(`Kopien er tatt, men med varsler:\n- ${rapport.forbruk.varsler.join('\n- ')}`)
+    // Etter kopien, så den fra samme natt alltid har det som tas ut av databasen. En feil her rører ikke kopien.
+    settTrinn('kurateringsarkivet')
+    const arkiv = await arkiverKurateringer({ s3, klient: arkivklient(prosjekt.apiUrl, prosjekt.nokkel), mottakere })
+    oppsummer(arkivrapport(arkiv))
+    const varsler = [...rapport.forbruk.varsler, ...arkiv.varsler]
+    if (varsler.length) throw new OffentligStopp(`Kopien er tatt, men med varsler:\n- ${varsler.join('\n- ')}`)
   } else if (kommando === 'stockholmprove') {
     // Maskinen i Stockholm prøvd uten produksjonsdata: oppsettet og kontrollen av lageret derfra.
     settTrinn('maskinen i Stockholm')
