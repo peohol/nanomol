@@ -163,6 +163,14 @@ export const VARSELKATEGORIER = {
     standard: true,
     utenValg: true,
   },
+  // Bare til systemarkitektene, når plassen i databasen eller disken trenger tilsyn (#1286, docs/db-maling.md).
+  drift: {
+    gruppe: 'appen',
+    tittel: 'Driften av appen',
+    obligatorisk: true,
+    standard: true,
+    utenValg: true,
+  },
 } as const satisfies Record<string, Varselkategoridefinisjon>
 
 export type Varselkategori = keyof typeof VARSELKATEGORIER
@@ -204,6 +212,7 @@ export const DATABASEKATEGORIER = [
   'gruppeoppgaver',
   'gruppechat',
   'vaktforesporsler',
+  'drift',
 ] as const satisfies readonly Varselkategori[]
 export type Databasekategori = (typeof DATABASEKATEGORIER)[number]
 
@@ -825,6 +834,11 @@ export function forslagstekst(varsel: Databasevarsel & { kategori: Forslagskateg
 export function vaktforesporselvarsel(varsel: Databasevarsel): { tekst: string; deler: unknown; sti: string | null; til: string | null } {
   const h = varsel.hendelser.at(-1)
   return { tekst: h?.tekst ?? 'Det er nytt om en vaktforespørsel.', deler: h?.tekstdeler ?? null, sti: h?.sti ?? null, til: h?.til ?? null }
+}
+
+/** Det siste som ble meldt om driften (`intern.varsle_drift`). */
+export function driftstekst(varsel: Databasevarsel): string {
+  return varsel.hendelser.at(-1)?.tekst ?? 'Driften av appen trenger tilsyn.'
 }
 
 /** «Citalopram» for en fagside, «Reglene for AMIS» for et regelsett. */

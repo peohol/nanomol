@@ -58,6 +58,8 @@ export const ARKIV = {
 export const KVOTER = {
   /** Backblaze B2: 10 GB lagring uten kostnad. */
   lagerBytes: 10 * 1000 ** 3,
+  /** Supabase gratisplan: 500 MB for alle databasene i prosjektet til sammen, regnet som snittet per døgn. */
+  databaseBytes: 500 * 1000 ** 2,
   /** Supabase gratisplan: 5 GB trafikk ut i måneden, delt med appen. */
   trafikkBytesManed: 5 * 1000 ** 3,
   /** Supabase gratisplan: 1 GB i filområdet (Storage), der kurateringsarkivet ligger. */

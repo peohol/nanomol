@@ -383,7 +383,9 @@ Låsen på enheten:
 Det som står igjen hos Auth: når `signOut` ikke nådde fram (nettfeil), står
 økten der til en administrator avslutter øktene (ny adresse, nytt passord
 eller avsluttet medlemskap), men den finnes ikke lenger på enheten, og ingen
-kan bruke den derfra.
+kan bruke den derfra. En økt ingen har brukt på 90 døgn (`intern.okt_inaktiv_frist`),
+slettes av den nattlige lagringstidsjobben (`intern.rydd_okter`, #1286); den som
+ikke har åpnet appen på så lenge, logger inn på nytt.
 Er nettleseren lukket uten at appen var åpen, skjer ingenting før neste
 gang appen startes: da avsluttes økten før noe vises. Noen nettlesere
 gjenoppretter øktkapsler når de startes igjen («Fortsett der du slapp» i

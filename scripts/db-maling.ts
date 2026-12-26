@@ -12,19 +12,23 @@
  * spørringer (statistikktabellene og loggen etter de planlagte jobbene) og tre
  * små spørringer mot loggene (som ikke går mot databasen). Trafikken telles fra der forrige måling i historikken sluttet,
  * høyst 24 timer tilbake (grensen i logg-API-et), og fram til ti minutter før
- * nå, fordi loggene kommer fram med litt forsinkelse. Den belaster ikke appen
- * og endrer ingenting.
+ * nå, fordi loggene kommer fram med litt forsinkelse. Én gang i døgnet leses
+ * også fordelingen av plassen. Den belaster ikke appen. Det eneste den skriver, er
+ * historikken og, når noe er galt med plassen eller disken, et varsel i bjella
+ * til systemarkitektene (`src/drift/databaseplass.ts`).
  *
  * Trenger `SUPABASE_ACCESS_TOKEN` (Management API). `SUPABASE_PROJECT_REF`
  * velger et annet prosjekt enn produksjonen.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { gunzipSync, gzipSync } from 'node:zlib'
+import { driftsvarsler, FORDELING_SQL, nyeVarsler, trengerFordeling, varselSql, type Plassfordeling } from '../src/drift/databaseplass'
 import {
   beregningsstorrelse,
   fraMetrikker,
   lesHistorikk,
   lesMetrikker,
+  perioder,
   rapport,
   skrivHistorikk,
   slaSammen,
@@ -160,6 +164,34 @@ async function jobber(): Promise<Record<string, Jobbteller> | undefined> {
   }
 }
 
+/** Fordelingen av plassen; ingenting når den ikke lar seg lese, for målingen skal ikke stoppe av det. */
+async function fordeling(): Promise<Plassfordeling | undefined> {
+  try {
+    return (await sql<Plassfordeling>(FORDELING_SQL))[0]
+  } catch (feil) {
+    console.warn(`Fikk ikke lest fordelingen av plassen, så målingen lagres uten den: ${feilmelding(feil)}`)
+    return undefined
+  }
+}
+
+/** Varsler systemarkitektene om det som er nytt, og fører i målingen hva som ble sendt. Gir feilen når et varsel ikke gikk. */
+async function varsle(historikk: readonly Maling[], maling: Maling): Promise<{ alvorlig: boolean; feil: string | null }> {
+  const alle = [...historikk, maling]
+  const nye = nyeVarsler(driftsvarsler(alle, perioder(alle)), historikk, new Date(maling.tid))
+  const sendt: string[] = []
+  let feil: string | null = null
+  for (const v of nye) {
+    try {
+      await sql(varselSql(v), { skriver: true })
+      sendt.push(v.nokkel)
+    } catch (f) {
+      feil = feilmelding(f)
+    }
+  }
+  if (sendt.length) maling.varslet = sendt
+  return { alvorlig: nye.some((v) => v.alvorlig && sendt.includes(v.nokkel)), feil }
+}
+
 /** Historikken i driftslageret; `null` når den ikke finnes ennå. */
 async function lagret(): Promise<Maling[] | null> {
   const fil = await lesDriftsfil(HISTORIKKFIL)
@@ -181,12 +213,13 @@ async function mal(filer: readonly string[]) {
   const forrige = historikk.map((m) => Date.parse(m.trafikk.til)).sort((a, b) => b - a)[0]
   const tidligst = til.getTime() - MAKS_VINDU_TIMER * 3600_000
   const fra = new Date(forrige && forrige > tidligst && forrige < til.getTime() ? forrige : til.getTime() - STANDARDVINDU_TIMER * 3600_000)
-  const [maskin, tillegg, db, api, planlagte] = await Promise.all([
+  const [maskin, tillegg, db, api, planlagte, plass] = await Promise.all([
     metrikker(),
     management<unknown>('/billing/addons'),
     databasetall(),
     trafikk(fra.toISOString(), til.toISOString()),
     jobber(),
+    trengerFordeling(historikk, naa) ? fordeling() : undefined,
   ])
   const funksjoner: Record<string, Funksjonsteller> = {}
   for (const [navn, f] of Object.entries(db.funksjoner ?? {})) {
@@ -213,13 +246,19 @@ async function mal(filer: readonly string[]) {
     funksjoner,
     ...(planlagte ? { jobber: planlagte } : {}),
     trafikk: api,
+    ...(plass ? { plass } : {}),
   }
+  const varsling = await varsle(historikk, maling)
   const eldst = naa.getTime() - BEVARES_DOGN * 86_400_000
   const ny = slaSammen(historikk, [maling]).filter((m) => Date.parse(m.tid) >= eldst)
   // En ny fil lages uten å kunne overskrive en som finnes (`driftslager.ts`).
   await skrivDriftsfil(HISTORIKKFIL, gzipSync(skrivHistorikk(ny)), forrigeHistorikk !== null)
   // Loggen i et offentlig repo viser ikke tallene; de står i historikken.
   console.log(`Måling ${maling.tid} lagret; historikken har ${ny.length} målinger.`)
+  // Historikken er lagret først, så et varsel som er sendt, ikke sendes på nytt neste gang.
+  if (varsling.feil) stopp(`Målingen er lagret, men et varsel til systemarkitektene gikk ikke: ${varsling.feil}`)
+  // En rød kjøring gir i tillegg e-post til eieren av repoet, bare når det haster og høyst én gang i uken.
+  if (varsling.alvorlig) stopp('Målingen er lagret. Systemarkitektene har fått et varsel som haster i appen; se det der.')
 }
 
 const argumenter = process.argv.slice(2).filter((a) => a !== '--')

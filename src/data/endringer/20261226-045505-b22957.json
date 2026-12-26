@@ -1,0 +1,15 @@
+{
+  "id": "20261226-045505-b22957",
+  "semver": "patch",
+  "opprettet": "2026-12-26T04:55:05Z",
+  "sammendrag": "Systemarkitektene varsles før databasen blir full",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Systemarkitektene får et varsel i bjella når databasen nærmer seg grensen, vokser uvanlig fort eller er hardt belastet, med når grensen nås og hva som vokser mest.",
+    "Innlogginger ingen har brukt på 90 dager, slettes automatisk. De som er i bruk, berøres ikke."
+  ],
+  "utenVarsel": true
+}

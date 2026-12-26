@@ -8380,6 +8380,24 @@ AS $function$
     )
 $function$;
 
+CREATE OR REPLACE FUNCTION intern.okt_inaktiv_frist()
+ RETURNS interval
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$ select interval '90 days' $function$;
+
+CREATE OR REPLACE FUNCTION intern.okt_sist_brukt(opprettet timestamp with time zone, endret timestamp with time zone, fornyet timestamp without time zone)
+ RETURNS timestamp with time zone
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+begin
+  return greatest(opprettet, endret, fornyet at time zone 'utc');
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION intern.oppgave_kort(ide uuid)
  RETURNS jsonb
  LANGUAGE sql
@@ -9644,6 +9662,22 @@ begin
     get diagnostics slettet = row_count;
     antall := antall + slettet;
   end loop;
+  return antall;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION intern.rydd_okter()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  antall integer;
+begin
+  delete from auth.sessions s
+  where intern.okt_sist_brukt(s.created_at, s.updated_at, s.refreshed_at) < now() - intern.okt_inaktiv_frist();
+  get diagnostics antall = row_count;
   return antall;
 end;
 $function$;
@@ -12791,6 +12825,25 @@ begin
     'aktive_diskusjoner', 'aktive_diskusjoner:' || new.diskusjon_id, null, hendelse, null, new.diskusjon_id
   );
   return null;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION intern.varsle_drift(p_nokkel text, p_tekst text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if p_nokkel !~ '^[a-z0-9-]{1,40}$' or char_length(p_tekst) not between 1 and 500 then
+    raise exception 'Ugyldig driftsvarsel.' using errcode = '22023';
+  end if;
+  perform intern.varsle(
+    array(select s.bruker_id from public.systemroller s where s.rolle = 'systemarkitekt' and s.tilbakekalt_kl is null),
+    'drift', 'drift:' || p_nokkel, null,
+    jsonb_build_object('kl', now(), 'art', p_nokkel, 'tekst', p_tekst),
+    erstatt => 'art'
+  );
 end;
 $function$;
 

@@ -72,6 +72,18 @@ export const ENHETSVARSEL_KONTROLL_SQL = `
     'et døgn etter fristen' as frist
 `
 
+/** Sletter innloggingene ingen har brukt innen fristen (docs/innlogging.md, «Hold meg innlogget»). */
+export const OKT_RYDD_SQL = 'select intern.rydd_okter() as slettet'
+
+/** Ubrukte innlogginger som står igjen, og hvor lenge den eldste har stått ubrukt. Bare antall og alder. */
+export const OKT_KONTROLL_SQL = `
+  with o as (select intern.okt_sist_brukt(s.created_at, s.updated_at, s.refreshed_at) as kl from auth.sessions s)
+  select
+    (select count(*) from o where o.kl < now() - intern.okt_inaktiv_frist())::int as gjenstar,
+    (select floor(extract(epoch from now() - min(o.kl)) / 86400)::int from o) as eldste_dager,
+    (select floor(extract(epoch from intern.okt_inaktiv_frist()) / 86400)::int) as frist_dager
+`
+
 export interface Lagringsjobb {
   /** Navnet i rapporten. */
   navn: string
@@ -97,6 +109,7 @@ export const LAGRINGSJOBBER: readonly Lagringsjobb[] = [
   { navn: 'Nanomeldinger', rydd: NANO_RYDD_SQL, kontroll: NANO_KONTROLL_SQL, hva: 'meldinger' },
   { navn: 'Køen for chatvarsler', rydd: CHATVARSELKO_RYDD_SQL, kontroll: CHATVARSELKO_KONTROLL_SQL, hva: 'meldinger i køen' },
   { navn: 'Planlagte varsler på enheten', rydd: ENHETSVARSEL_RYDD_SQL, kontroll: ENHETSVARSEL_KONTROLL_SQL, hva: 'varsler' },
+  { navn: 'Ubrukte innlogginger', rydd: OKT_RYDD_SQL, kontroll: OKT_KONTROLL_SQL, hva: 'innlogginger', eldste: 'Lengst ubrukte innlogging' },
   {
     navn: 'Arbeidshistorikken i avsluttede kurateringer',
     rydd: KURATERING_RYDD_SQL,
