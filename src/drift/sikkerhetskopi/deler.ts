@@ -58,7 +58,10 @@ export const FASTE_INNSTILLINGER = [
  *   siste biten (26 MB hentet per døgn ble 2 MB);
  * - innholdselementene endres side for side, så sortert etter siden ligger
  *   dagens endringer samlet (26 MB ble 4 MB);
- * - kommentarene legges bare til (8 MB ble 1 MB).
+ * - kommentarene legges bare til (8 MB ble 1 MB);
+ * - revisjonene i kurateringen legges til, ryddes og arkiveres i den samme
+ *   rekkefølgen, så dagens endringer ligger samlet (18–114 MB hentet per natt
+ *   22.–26.12.2026, der nesten hver bit var ny).
  *
  * Kolonnene må finnes og være `not null`; ellers deles tabellen etter
  * nøkkelen som før, og kopien sier fra i loggen. Rekkefølgen inngår i
@@ -68,6 +71,7 @@ export const DELORDEN: Readonly<Record<string, readonly string[]>> = {
   'public.objektrevisjoner': ['utfort_kl'],
   'public.innholdselementer': ['infoside_id'],
   'kuratering.kommentarer': ['opprettet_kl'],
+  'kuratering.grenrevisjoner': ['opprettet_kl'],
 }
 
 export interface Nokkelkolonne {

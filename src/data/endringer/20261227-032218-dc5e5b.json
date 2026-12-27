@@ -1,0 +1,14 @@
+{
+  "id": "20261227-032218-dc5e5b",
+  "semver": "patch",
+  "opprettet": "2026-12-27T03:22:18Z",
+  "sammendrag": "Den nattlige sikkerhetskopien henter mindre fra databasen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Sikkerhetskopien henter bare det nye i kurateringene hver natt, i stedet for nesten hele historikken. Kopien er like fullstendig."
+  ],
+  "utenVarsel": true
+}
