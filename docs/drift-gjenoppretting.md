@@ -259,16 +259,17 @@ databasens side (`deler.ts`):
   biten den ligger i.
 - Noen tabeller sorteres først etter andre kolonner (`DELORDEN`): nøkkelen
   er ofte en tilfeldig uuid, så dagens endringer ellers spres over nesten hver
-  bit i tabellen. Revisjonene og kommentarene sorteres etter tidspunktet (de
-  legges bare til, så dagens nye havner i den siste biten), innholdselementene
+  bit i tabellen. Revisjonene (også i kurateringen) og kommentarene sorteres
+  etter tidspunktet (dagens nye havner i den siste biten), innholdselementene
   etter siden (de endres side for side). Målt mot produksjonen 11.12.2026:
   revisjonene gikk fra 26 til 2 MB hentet per døgn, innholdselementene fra 26
   til 4 MB og kommentarene fra 8 til 1 MB. Mindre biter hjalp lite (endringene
   er for spredt) og ville gitt mange flere filer og kall. Rekkefølgen inngår i
   identiteten. Finnes ikke kolonnene, eller kan de være tomme, deles tabellen
   etter nøkkelen, og loggen sier fra; testene på databasen migrasjonene bygger
-  sjekker at hver tabell i `DELORDEN` har kolonnene. Referansekoblingene
-  (om lag 10 MB per døgn) har ingen kolonne for siden og deles etter nøkkelen.
+  sjekker at hver tabell i `DELORDEN` har kolonnene. En ny kolonne eller en ny
+  rekkefølge i en tabell gir nye identiteter, så hele tabellen hentes én gang.
+  Referansekoblingene (om lag 6 MB per døgn) har ingen kolonne for siden og deles etter nøkkelen.
 - Hver bit får en identitet: sha256 av formatet, tabellen, kolonnene og
   sha256 av hver rad, regnet ut i databasen i det samme øyeblikksbildet som
   resten av kopien. Bare identitetene går over nettet.
@@ -443,7 +444,9 @@ i snitt over kopiene de siste sju døgnene (`trafikkSnitt`, lest av
 signaturene): det hver kopi la i lageret, delt på tiden kopiene dekker. Én
 natt alene sier lite: en ny FEST-utgave (om lag annenhver uke) skriver om hele
 legemiddeltabellene, om lag 50 MB den natten (12.12.2026), mot 15–20 MB en
-vanlig natt. Netter der minst halvparten av bitene var nye (første kopi, nye
+vanlig natt. Etter en omlegging av store tabeller
+(som 24.–27.12.2026, 230–310 MB per natt) kan varselet derfor stå i en uke etter
+at trafikken er nede igjen; kopien er like hel. Netter der minst halvparten av bitene var nye (første kopi, nye
 mottakere, et nytt format) regnes ikke med. Finnes ingen slik natt å regne
 med, brukes natten alene, delt på døgnene siden forrige kopi (`perDogn`). Loggen viser hvor mange nye biter og
 hvor mange MB hver tabell ga, størst først (`nyePerTabell`), så det er lett å se hva som driver trafikken. Klokka 06:45 UTC kontrollerer jobben (`tilsyn`) at det finnes en
