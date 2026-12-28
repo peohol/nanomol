@@ -626,4 +626,38 @@ describe('lesefunksjonene', () => {
     expect(await les('vanligB', [obj.kommentarB])).toBe(1)
     expect(await les('vanligA', [obj.kommentarB])).toBe(0)
   })
+
+  /**
+   * `les_kommentarer` begynner i `kommentarer` (#1294). Fasiten er spørringen
+   * den hadde før: alle utgavene personen ser, som hører til et objekt av
+   * typen kommentar.
+   */
+  it('gir hver person de samme kommentarene som alle utgavene av typen kommentar, tegn for tegn', async () => {
+    const utvalg = [td.publisertKommentar, obj.kommentarB, obj.kommentarutkastB, obj.fagside]
+    const antall: Record<string, number> = {}
+    for (const p of PERSONENE) {
+      for (const tilstand of ['publisert', 'utkast']) {
+        for (const ider of [null, utvalg, []]) {
+          const { rows } = await som(db, g.id[p], (tx) =>
+            tx.query<{ svar: string; fasit: string; antall: number }>(
+              `select public.les_kommentarer($1, $2)::text as svar, jsonb_array_length(public.les_kommentarer($1, $2)) as antall,
+                 (select coalesce(jsonb_agg(public.utgave_som_json(u) order by u.objekt_id), '[]'::jsonb)::text
+                  from public.objektutgaver u
+                  join public.redigerbare_objekter o on o.id = u.objekt_id
+                  where o.type = 'kommentar' and u.tilstand = $1 and ($2::uuid[] is null or u.objekt_id = any ($2))) as fasit`,
+              [tilstand, ider],
+            ),
+          )
+          expect(rows[0]!.svar, `${p}, ${tilstand}, ${ider?.length ?? 'alle'}`).toBe(rows[0]!.fasit)
+          if (!ider) antall[`${p}/${tilstand}`] = rows[0]!.antall
+        }
+      }
+    }
+    // Sammenligningen er ikke tom: begge fagmiljøene har egne kommentarer, og utkastene ses bare med endringsrett.
+    expect(antall['vanligA/publisert']).toBeGreaterThan(antall['vanligB/publisert']!)
+    expect(antall['vanligB/publisert']).toBeGreaterThan(0)
+    expect(antall['vanligB/utkast']).toBe(0)
+    expect(antall['adminB/utkast']).toBeGreaterThan(antall['vanligB/publisert']!)
+    expect(antall['systemarkitekt/utkast']).toBeGreaterThan(antall['adminB/utkast']!)
+  })
 })

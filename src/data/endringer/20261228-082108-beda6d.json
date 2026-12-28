@@ -1,0 +1,14 @@
+{
+  "id": "20261228-082108-beda6d",
+  "semver": "patch",
+  "opprettet": "2026-12-28T08:21:08Z",
+  "sammendrag": "Kommentarene i fortolkningen hentes raskere og mer stabilt",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Kommentartekstene i fortolkningen kunne utebli når databasen brukte for lang tid på å finne dem. Nå henter den dem med langt mindre arbeid. Tekstene er de samme."
+  ],
+  "utenVarsel": true
+}
