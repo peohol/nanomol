@@ -10,7 +10,7 @@
  * brukere ser bare det publiserte), at nøkkelen settes av navnet når siden
  * lages og står når navnet endres, at to sider ikke kan ha samme nøkkel, at
  * sidene som fantes før nøkkelen, fikk den av navnet og fortsatt står likt
- * revisjonen sin, at `les_stoffer`, `les_stoffliste` og
+ * revisjonen sin, at `les_stoffer_utvalg`, `les_stoffliste` og
  * `les_stoffliste` gir alle sidene. Publiseringsplanen for en side går gjennom i den rekkefølgen databasen
  * krever, og referansene nummereres slik siden viser dem.
  *
@@ -365,11 +365,13 @@ describe('sidene som fantes før nøkkelen', () => {
   })
 })
 
-describe('les_stoffer og les_stoffliste', () => {
-  it('gir alle sidene i én tilstand på samme form som les_stoff, med referansene én gang', async () => {
-    const { les_stoffer: svar } = await kall.rpc<{
-      les_stoffer: { sider: { stoff: { slug: string }; referanser: string[] }[]; referanser: { id: string }[] }
-    }>(bruker, 'les_stoffer', { sidetilstand: 'publisert' })
+describe('les_stoffer_utvalg og les_stoffliste', () => {
+  it('gir flere sider på samme form som les_stoff, med referansene én gang', async () => {
+    const sider = (await adminleser.lesStoffliste('utkast')).map((s) => s.id)
+    expect(sider).toContain(ider.side)
+    const { les_stoffer_utvalg: svar } = await kall.rpc<{
+      les_stoffer_utvalg: { sider: { stoff: { slug: string }; referanser: string[] }[]; referanser: { id: string }[] }
+    }>(bruker, 'les_stoffer_utvalg', { sidetilstand: 'publisert', sider })
     const testmiddel = svar.sider.find((s) => s.stoff.slug === 'testmiddel')!
     expect(testmiddel.referanser.sort()).toEqual([ider.a, ider.b].sort())
     expect(new Set(svar.referanser.map((r) => r.id)).size).toBe(svar.referanser.length)
@@ -378,8 +380,9 @@ describe('les_stoffer og les_stoffliste', () => {
     const side = await brukerleser.lesStoffside('testmiddel', 'publisert')
     expect(testmiddel).toEqual({ ...side, referanser: expect.any(Array) })
     // Vanlige brukere får bare det publiserte.
-    const { les_stoffer: utkast } = await kall.rpc<{ les_stoffer: { sider: unknown[] } }>(bruker, 'les_stoffer', {
+    const { les_stoffer_utvalg: utkast } = await kall.rpc<{ les_stoffer_utvalg: { sider: unknown[] } }>(bruker, 'les_stoffer_utvalg', {
       sidetilstand: 'utkast',
+      sider,
     })
     expect(utkast.sider).toEqual([])
   })
@@ -564,7 +567,7 @@ describe('rettighetene', () => {
       (await kall.fasit<{ har: boolean }>(`select ${sql} as har`, parametre))[0]!.har
     const funksjoner = [
       'public.les_stoff(text, public.objekttilstand)',
-      'public.les_stoffer(public.objekttilstand)',
+      'public.les_stoffer_utvalg(public.objekttilstand, uuid[])',
       'public.les_stoffliste(public.objekttilstand)',
       'public.stoffsider_som_json(uuid[], public.objekttilstand)',
       'public.les_referanser(public.objekttilstand)',
@@ -585,7 +588,7 @@ describe('rettighetene', () => {
     // radsikkerheten gjelder også gjennom dem.
     const [rad] = await kall.fasit<{ definer: boolean }>(
       `select bool_or(prosecdef) as definer from pg_proc
-       where proname in ('les_stoff', 'les_stoffer', 'les_stoffliste',
+       where proname in ('les_stoff', 'les_stoffer_utvalg', 'les_stoffliste',
                          'stoffsider_som_json', 'les_referanser', 'utgave_som_json')`,
     )
     expect(rad!.definer).toBe(false)

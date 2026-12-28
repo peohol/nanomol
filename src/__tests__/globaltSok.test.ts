@@ -231,7 +231,7 @@ function kilderFor(klient: SupabaseClient, ekstra: Partial<Sokekilder> = {}): So
   return { sider: lagSideleser(klient), legemidler: lagLegemiddelsok(klient), versjoner: lagVersjonsleser(klient), ventetider: [], ...ekstra }
 }
 
-describe('les_stoffer', () => {
+describe('lesingen av alle fagsidene', () => {
   it('gir hver stoffside på samme form som les_stoff', async () => {
     const sider = await lesAlleStoffsider(sideleser, 'publisert')
     expect(sider.map((s) => s.stoff?.slug)).toEqual(['amitriptylin', 'hydroksybupropion', 'kodein', 'nortriptylin'])
@@ -245,7 +245,7 @@ describe('les_stoffer', () => {
     expect(await lesAlleStoffsider(sideleser, 'utkast')).toEqual([])
     const utkast = await lesAlleStoffsider(lagSideleser(kall.klientFor(admin)), 'utkast')
     expect(utkast.map((s) => s.stoff?.slug)).toContain('upublisertmiddel')
-    await expect(kall.rpc(null, 'les_stoffer', { sidetilstand: 'publisert' })).rejects.toThrow(/permission denied/)
+    await expect(kall.rpc(null, 'les_stoffer_utvalg', { sidetilstand: 'publisert', sider: [] })).rejects.toThrow(/permission denied/)
   })
 })
 
@@ -713,8 +713,8 @@ describe('mellomlagringen', () => {
   })
 
   it('leser sidene i bolker, og gir det samme som alle sidene lest i ett', async () => {
-    // `les_stoffer` er den gamle lesingen av alt i ett kall; bolkene satt sammen skal gi nøyaktig det samme.
-    const { data, error } = await brukerklient.rpc('les_stoffer', { sidetilstand: 'publisert' })
+    const alle = await faginnhold.lesStoffliste('publisert')
+    const { data, error } = await brukerklient.rpc('stoffsider_som_json', { sider: alle.map((s) => s.id), sidetilstand: 'publisert' })
     expect(error).toBeNull()
     const samlet = data as { sider: { stoff: { id: string }; referanser: string[] }[]; referanser: { id: string }[] }
     const referanse = new Map(samlet.referanser.map((r) => [r.id, r]))
