@@ -5529,11 +5529,10 @@ CREATE OR REPLACE FUNCTION public.les_kommentarer(kommentartilstand objekttilsta
  SET search_path TO ''
 AS $function$
   select coalesce(jsonb_agg(public.utgave_som_json(u) order by u.objekt_id), '[]'::jsonb)
-  from public.objektutgaver u
-  join public.redigerbare_objekter o on o.id = u.objekt_id
-  where o.type = 'kommentar'
-    and u.tilstand = kommentartilstand
-    and (ider is null or u.objekt_id = any (ider))
+  from public.kommentarer k
+  join public.objektutgaver u on u.objekt_id = k.objekt_id and u.tilstand = k.tilstand
+  where k.tilstand = kommentartilstand
+    and (ider is null or k.objekt_id = any (ider))
 $function$;
 
 CREATE OR REPLACE FUNCTION public.les_kurateringer()
