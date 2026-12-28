@@ -7,7 +7,6 @@
     "Funksjonalitet"
   ],
   "omfang": "Minimalt omfang",
-  "gjelder": [],
   "punkter": [
     "Ingen endring i appen: en gammel måte å hente alle fagsidene til søket på er fjernet fra databasen. Søket bruker den nye, som henter sidene noen få om gangen."
   ],
