@@ -24,7 +24,7 @@ kjernen og stegene ikke henter noe fra faginnholdet selv.
 | `supabase/migrations/*_enkeltelementer.sql` | At kortene som står én gang i panelet sitt, ikke kan opprettes to ganger |
 | `supabase/migrations/*_datakort_per_analytt.sql` | Datakortene én gang per kode på en side flere koder deler, og referanseområdet til hver kode (`les_referanseomrader`) |
 | `src/faginnhold/sammenslatte.ts`, `supabase/migrations/*_sammenslatte_stoffsider.sql` | Den historiske datamigrasjonen for sammenslåinger som måtte flytte innhold; generatoren står fordi testen lager SQL for oppdiktede tilfeller med den |
-| `supabase/migrations/*_stoffidentitet.sql` | Stoffets nøkkel (`slug`) på sidene, og lesingen etter stoffet: `les_stoff`, `les_stoffer`, `les_stoffliste`, `les_stoffreferanseomrader` (bare for appen fra før, `docs/domener.md`) |
+| `supabase/migrations/*_stoffidentitet.sql` | Stoffets nøkkel (`slug`) på sidene, og lesingen etter stoffet: `les_stoff`, `les_stoffliste`, `les_stoffreferanseomrader` (bare for appen fra før, `docs/domener.md`) |
 | `supabase/migrations/*_stoffsider_i_bolker.sql` | Sidene til søket noen få om gangen, med en versjon per side: `les_stoffsideversjoner`, `les_stoffer_utvalg` |
 | `supabase/migrations/*_stoffsider_som_json_nodvendige.sql` | Samme lesing, uten å bygge JSON for andre utgaver enn dem svaret inneholder, og uten midlertidige filer (`docs/stoffsidelesing-ytelse.md`) |
 | `supabase/migrations/*_kanoniske_stoffsider.sql` | Datamigrasjonen som ga sidene «Hydroksybupropion» og «Paliperidon (hydroksyrisperidon)» stoffets navn og nøkkel, og HBUP en egen komponent for hydroksybupropion |
@@ -836,9 +836,8 @@ ID-ene den får (høyst 25; appen ber om `SIDER_PER_KALL`), på samme form som
 revisjonene av alt `les_stoff` gir for den — siden, innholdselementene og
 referansene de siterer — så den endres nøyaktig når svaret for siden gjør
 det, og er den samme for alle som ser det samme (`stoffsidebolker.test.ts`
-kontrollerer begge deler). Alle sidene i ett kall (`les_stoffer`) rakk ikke
-databasen å svare på (#696); funksjonen står til økter med eldre kode er
-borte, og fjernes så i en egen migrasjon. `les_preparatsok` og
+kontrollerer begge deler). Alle sidene i ett kall (`les_stoffer`, fjernet
+28.12.2026) rakk ikke databasen å svare på (#696). `les_preparatsok` og
 `les_interaksjonssok` gir bare preparatnavnene og interaksjonene hver side
 viser — de samme som seksjonene bygger av de fullstendige legemiddeldataene,
 som en test kontrollerer for hvert virkestoff i FEST-utdraget;

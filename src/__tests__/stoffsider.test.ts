@@ -3,7 +3,7 @@
  * er en side om et stoff, funnet etter stoffets nøkkel (`les_stoff`) — aldri
  * etter navnet eller gjennom en laboratorieanalytt — lista stoffregisteret
  * slår sammen med sine egne stoffer (`les_stoffliste`), lesingen til søket i
- * hele kunnskapsbasen (`les_stoffer`) og adressene treffene peker på.
+ * hele kunnskapsbasen (`les_stoffer_utvalg`) og adressene treffene peker på.
  *
  * Tre sider: et stoff registeret ikke kjenner («Teststoff»), et stoff i
  * registeret som er koblet til en analytt (Bupropion, med HBUP), og en gammel

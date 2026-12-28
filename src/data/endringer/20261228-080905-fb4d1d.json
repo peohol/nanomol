@@ -1,0 +1,15 @@
+{
+  "id": "20261228-080905-fb4d1d",
+  "semver": "patch",
+  "opprettet": "2026-12-28T08:09:05Z",
+  "sammendrag": "Et gammelt søkekall som ikke lenger er i bruk, er fjernet",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [],
+  "punkter": [
+    "Ingen endring i appen: en gammel måte å hente alle fagsidene til søket på er fjernet fra databasen. Søket bruker den nye, som henter sidene noen få om gangen."
+  ],
+  "utenVarsel": true
+}
