@@ -1,0 +1,14 @@
+{
+  "id": "20261228-082243-3ccce4",
+  "semver": "patch",
+  "opprettet": "2026-12-28T08:22:43Z",
+  "sammendrag": "Søket i fagsidene finner raskere ut hvilke sider som er endret",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Søket spør databasen hvilke fagsider som er endret siden sist. Svaret kunne utebli når databasen var travel, og krever nå langt mindre arbeid. Søketreffene er de samme."
+  ],
+  "utenVarsel": true
+}

@@ -6300,6 +6300,9 @@ CREATE OR REPLACE FUNCTION public.les_stoffsideversjoner(sidetilstand objekttils
  LANGUAGE plpgsql
  STABLE
  SET search_path TO ''
+ SET enable_nestloop TO 'off'
+ SET enable_mergejoin TO 'off'
+ SET plan_cache_mode TO 'force_custom_plan'
 AS $function$
 begin
   return (

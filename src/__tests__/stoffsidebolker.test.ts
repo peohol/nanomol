@@ -272,6 +272,22 @@ describe('fagsidene lest i bolker', () => {
 })
 
 describe('versjonen av en fagside', () => {
+  it('regnes ut ved å lese hver tabell én gang, ikke med ett oppslag per kort og referanse (#696)', async () => {
+    const forklar = (hvem: string) =>
+      som(db, hvem, async (tx) => {
+        // Mål bare lesingen, ikke det en ny økt leser av katalogen første gang.
+        await tx.query(`select public.les_stoffsideversjoner('publisert')`)
+        const { rows } = await tx.query<{ 'QUERY PLAN': { Plan: { 'Shared Hit Blocks': number; 'Shared Read Blocks': number } }[] }>(
+          `explain (analyze, buffers, format json) select public.les_stoffsideversjoner('publisert')`,
+        )
+        const plan = rows[0]!['QUERY PLAN'][0]!.Plan
+        return plan['Shared Hit Blocks'] + plan['Shared Read Blocks']
+      })
+    const [n] = (await db.query<{ utgaver: number }>(`select count(*)::int as utgaver from public.objekttilstander where tilstand = 'publisert'`)).rows
+    // Ett oppslag i en indeks er minst to blokker, og hver utgave ble slått opp to ganger.
+    for (const hvem of [bruker, admin]) expect(await forklar(hvem)).toBeLessThan(2 * n!.utgaver)
+  })
+
   const [a, b] = [0, 1]
 
   it('endres i utkastet når et kort endres, og i det publiserte først når det publiseres', async () => {
