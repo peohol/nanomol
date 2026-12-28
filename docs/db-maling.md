@@ -136,6 +136,54 @@ filområdet (1 GB) kurateringsarkivet bruker. Kopilageret i Backblaze følges av
 sikkerhetskopien selv, som varsler ved 70 % av de 10 GB som er gratis
 (`KVOTER`, `docs/drift-gjenoppretting.md`).
 
+### Hvor stor databasen blir (målt 28.12.2026)
+
+Etter opprydding, pakking og arkivering brukte databasen 254 MB, mot 515 MB
+25.12.2026, med det samme innholdet:
+
+| Tiltak | Før, MB | Etter, MB |
+|---|---|---|
+| Kurateringene: ledig plass pakket, og avsluttede kurateringer i arkivet (#1282, #1288) | 146 | 24 |
+| FEST: like grupper én gang, uten hjelpetabeller (#1287) | 88 | 50 |
+| Fagsidene: kildekoblingene én gang (#1290) | 111 | 97 |
+| Bivirkningene: mindre indekser (#1290) | 16 | 9 |
+
+Kolonnen «Før» er fra 26.12.2026, da databasen var 434 MB; de første 81 MB var
+ledig plass i flere tabeller, pakket natten før.
+
+Det som er igjen, deler seg slik:
+
+| Del | MB | Vokser med |
+|---|---|---|
+| Fast: FEST, Farmakologiportalen, systemkatalogen, databasene Supabase selv har | 102 | Omtrent ikke |
+| Fagsidene slik de er nå: kort, kilder, bivirkninger, siste revisjon | 86 | 0,58 MB per fagside |
+| Historikken: eldre revisjoner, og kommentarer, vurderinger og hendelser i kurateringene | 45 | 0,06 MB per kuratering |
+| Personal, innlogging, logger, listen over migrasjoner | 21 | Om lag 1–2 MB i måneden |
+
+En ny fagside med den første kurateringen koster altså om lag 0,64 MB, litt over
+delmålet på 0,5. Resten er nesten bare selve innholdet, to ganger (arbeidskopien
+og den publiserte) og i revisjonen det kom fra.
+
+Fremskrivningen, med 3 kurateringer per ny side og med 5,4, som er snittet så
+langt. Den tar med 5, 10 og 15–20 MB for det som vokser med tiden:
+
+| Publiserte fagsider | 3 per side, MB | 5,4 per side, MB |
+|---|---|---|
+| 148 (målt) | 254 | 254 |
+| 200 | 300 | 305 |
+| 250 | 340 | 355 |
+| 300 | 385 | 405 |
+
+En kuratering ligger i databasen til den er ryddet og arkivert, tre til fire
+døgn etter at den er avsluttet. En uke med mange kurateringer gir derfor
+30–50 MB på toppen, og en ny FEST-utgave om lag 5 MB for en kort tid. Med 300 sider blir
+toppene 420–460 MB: under grensen, men over varselet på 400.
+
+Trengs mer plass, er det neste tiltaket kommentarene og hendelsene i avsluttede
+kurateringer (17 MB nå, om lag det dobbelte ved 300 sider; se «Vurdert og latt
+være»). Arkivet i filområdet brukte 38 MB for 624 kurateringer, om lag 0,06 MB
+hver, så 1 GB rekker til over 15 000.
+
 ### Prinsipper for det som lagres
 
 Gjelder for alt nytt som lagrer noe (#1280, Peder 26.12.2026):
@@ -258,7 +306,7 @@ dem foreslås på nytt:
 - **Eldre revisjoner av fagsidene ut til arkivet** (om lag 4 MB). Historikken og
   sammenligningen av versjoner leser dem, og den siste revisjonen må uansett stå.
 - **Kommentarene og hendelsene i avsluttede kurateringer til arkivet** (om lag
-  14 MB). De er sporet etter faglige vurderinger og søkes i på tvers av
+  17 MB 28.12.2026). De er sporet etter faglige vurderinger og søkes i på tvers av
   kurateringene. Kan tas senere om plassen trengs.
 - **Bivirkningstabellene** beholdes; bare de unike indeksene er gjort mindre
   (en hash av teksten i stedet for hele teksten).
