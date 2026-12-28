@@ -193,14 +193,14 @@ describe('katalogvaktene', () => {
     expect(
       avvikFraErklaeringene(funksjoner, {
         ...FUNKSJONSKONTROLLER,
-        'les_stoffer(sidetilstand objekttilstand)': 'admin',
+        'les_stoffer_utvalg(sidetilstand objekttilstand, sider uuid[])': 'admin',
         'les_kjemi(cider integer[])': 'radsikkerhet',
         'mine_varsler()': 'offentlig',
         'borte()': 'innlogget',
       }),
     ).toEqual([
       'les_kjemi(cider integer[]): erklært «radsikkerhet», men er security definer og går forbi radsikkerheten',
-      'les_stoffer(sidetilstand objekttilstand): erklært «admin», men er ikke security definer',
+      'les_stoffer_utvalg(sidetilstand objekttilstand, sider uuid[]): erklært «admin», men er ikke security definer',
       'mine_varsler(): erklært «offentlig», men er security definer og går forbi radsikkerheten',
       'borte(): erklært, men kan ikke kalles fra nettleseren',
     ])

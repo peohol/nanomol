@@ -2536,8 +2536,9 @@ describe('figurene', () => {
     expect(element.innhold.referanser).toEqual([nyRef])
     expect(lest.referanser.map((r) => r.id)).toContain(nyRef)
 
-    // Søket: hele kunnskapsbasen som en vanlig bruker leser den, med bildeteksten, men uten SVG-en.
-    const sok = await som(db, leser, async (tx) => (await tx.query<{ s: Json }>(`select public.les_stoffer('publisert') as s`)).rows[0]!.s)
+    // Søket: siden som en vanlig bruker leser den der, med bildeteksten, men uten SVG-en.
+    const iderSql = `(select array_agg(objekt_id) from public.infosider where tilstand = 'publisert' and slug = $1)`
+    const sok = await som(db, leser, async (tx) => (await tx.query<{ s: Json }>(`select public.les_stoffer_utvalg('publisert', ${iderSql}) as s`, [s.slug])).rows[0]!.s)
     const sokeside = (sok.sider as { stoff: { slug: string }; elementer: { id: string; innhold: { data: { dokument: Json } } }[] }[]).find(
       (side) => side.stoff.slug === s.slug,
     )!
@@ -2547,7 +2548,7 @@ describe('figurene', () => {
     // Resten av svaret er det samme som før figurene ble tatt ut.
     const utenSvg = (v: Json) => JSON.parse(JSON.stringify(v).split(JSON.stringify(RENSET)).join('""')) as Json
     const alle = await som(db, leser, async (tx) =>
-      (await tx.query<{ s: Json }>(`select public.stoffsider_som_json(array_agg(objekt_id), 'publisert') as s from public.infosider where tilstand = 'publisert'`)).rows[0]!.s,
+      (await tx.query<{ s: Json }>(`select public.stoffsider_som_json(${iderSql}, 'publisert') as s`, [s.slug])).rows[0]!.s,
     )
     expect(sok).toEqual(utenSvg(alle))
   })

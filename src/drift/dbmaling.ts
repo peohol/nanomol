@@ -18,16 +18,15 @@ const MB = 1e6
 const SIDE = 4096
 
 /** Funksjonene fase- og periodetabellene viser svartid og midlertidige filer for. */
-export const NOKKELFUNKSJONER = ['les_stoff', 'les_stoffer'] as const
+export const NOKKELFUNKSJONER = ['les_stoff', 'les_stoffer_utvalg'] as const
 
 /**
  * Funksjonene som alltid står i funksjonstabellen når de har kall, også
  * utenfor de som bruker mest tid: nøkkelfunksjonene og lesefunksjonene for
- * fagsidene og interaksjonene, de gamle sammen med de som erstatter dem
- * (#696, #695), så virkningen av byttet kan leses. En funksjon som ikke
- * finnes ennå eller er fjernet, har ingen kall og vises ikke.
+ * fagsidene og interaksjonene (#696, #695). En funksjon som ikke finnes ennå
+ * eller er fjernet, har ingen kall og vises ikke.
  */
-export const FASTE_FUNKSJONER: readonly string[] = [...NOKKELFUNKSJONER, 'les_stoffsideversjoner', 'les_stoffer_utvalg', 'les_sideinteraksjoner']
+export const FASTE_FUNKSJONER: readonly string[] = [...NOKKELFUNKSJONER, 'les_stoffsideversjoner', 'les_sideinteraksjoner']
 
 /** Funksjonstabellen sammenligner de siste døgnene med like mange døgn før dem. */
 export const FUNKSJONSVINDU_DOGN = 7

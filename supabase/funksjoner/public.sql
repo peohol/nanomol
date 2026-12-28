@@ -6204,26 +6204,6 @@ AS $function$
   where f.bruker_id = (select auth.uid())
 $function$;
 
-CREATE OR REPLACE FUNCTION public.les_stoffer(sidetilstand objekttilstand)
- RETURNS jsonb
- LANGUAGE plpgsql
- STABLE
- SET search_path TO ''
-AS $function$
-declare
-  ut jsonb;
-begin
-  ut := public.stoffsider_som_json(
-    (select coalesce(array_agg(s.objekt_id), '{}') from public.infosider s where s.tilstand = les_stoffer.sidetilstand),
-    les_stoffer.sidetilstand
-  );
-  if jsonb_path_exists(ut, 'lax $.** ? (@.type == "figur")') then
-    ut := regexp_replace(ut::text, '"svg": "[^"\\]*(?:\\.[^"\\]*)*"', '"svg": ""', 'g')::jsonb;
-  end if;
-  return ut;
-end
-$function$;
-
 CREATE OR REPLACE FUNCTION public.les_stoffer_utvalg(sidetilstand objekttilstand, sider uuid[])
  RETURNS jsonb
  LANGUAGE plpgsql

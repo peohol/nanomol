@@ -239,7 +239,6 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'les_sideversjoner(stoff text)': 'felles-lesing',
   'les_stoff(stoff text, sidetilstand objekttilstand)': 'radsikkerhet',
   'les_stoffavoritter()': 'radsikkerhet',
-  'les_stoffer(sidetilstand objekttilstand)': 'radsikkerhet',
   'les_stoffer_utvalg(sidetilstand objekttilstand, sider uuid[])': 'radsikkerhet',
   'les_stoffliste(sidetilstand objekttilstand)': 'radsikkerhet',
   'les_stoffregister(sidetilstand objekttilstand)': 'admin-utvidet',

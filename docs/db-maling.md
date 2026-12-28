@@ -81,8 +81,8 @@ før nå, fordi loggene kommer fram med litt forsinkelse.
 - **QA-trafikk** synes i *Kall/t* og *Automatisert* (andelen kall fra
   automatiserte nettlesere). Sammenlign perioder med og uten slik trafikk innen
   samme fase.
-- **SQL-endringer** synes i *ms · MB/kall* for `les_stoff` og `les_stoffer`
-  (snittid og midlertidige filer per vellykket kall). De er normalisert per
+- **SQL-endringer** synes i *ms · MB/kall* for `les_stoff` og
+  `les_stoffer_utvalg` (snittid og midlertidige filer per vellykket kall). De er normalisert per
   kall, så de påvirkes lite av hvor mye trafikk det var.
 - **Funksjoner** viser de tjue funksjonene som har brukt mest databasetid de
   siste sju døgnene, uten noen liste som må vedlikeholdes (lesefunksjonene

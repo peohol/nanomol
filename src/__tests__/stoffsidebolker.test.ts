@@ -1,5 +1,5 @@
 /**
- * Fagsidene lest i bolker gir det samme som `les_stoffer`, og versjonen av en
+ * Fagsidene lest i bolker gir det samme som alle lest i ett, og versjonen av en
  * side endres nøyaktig når svaret for siden endres
  * (20261220081500_stoffsider_i_bolker, #696).
  *
@@ -8,7 +8,8 @@
  *
  * - `les_stoffer_utvalg` for alle sidene, bolk for bolk, satt sammen slik
  *   appen gjør det (sidene i rekkefølgen fra `les_stoffsideversjoner`,
- *   referansene én gang, sortert på ID), er lik `les_stoffer` tegn for tegn,
+ *   referansene én gang, sortert på ID), er lik `stoffsider_som_json` for alle
+ *   sidene, uten SVG-en i figurene, tegn for tegn,
  *   for det publiserte som vanlig bruker og for utkastet som systemarkitekt.
  * - Etter hver endring i innholdet er sidene som har fått ny versjon, de
  *   samme som sidene der svaret er endret, verken flere eller færre.
@@ -49,6 +50,16 @@ const les = <T,>(hvem: string | null, sql: string, parametre: unknown[] = []) =>
 async function versjoner(hvem: string, tilstand: Tilstand): Promise<Versjon[]> {
   const [rad] = await les<{ v: Versjon[] }>(hvem, 'select public.les_stoffsideversjoner($1) as v', [tilstand])
   return rad!.v
+}
+
+/** Alle sidene i ett kall til `stoffsider_som_json`, med SVG-en i hver figur tømt: fasiten bolkene sammenlignes med. */
+async function altIEtt(hvem: string, tilstand: Tilstand): Promise<string> {
+  const [rad] = await les<{ tekst: string }>(
+    hvem,
+    `select public.stoffsider_som_json(coalesce((select array_agg(s.objekt_id) from public.infosider s where s.tilstand = $1), '{}'), $1)::text as tekst`,
+    [tilstand],
+  )
+  return rad!.tekst.replace(/"svg": "(?:[^"\\]|\\.)*"/g, '"svg": ""')
 }
 
 /** Bolkene satt sammen i databasen, så sammenligningen gjelder teksten Postgres skriver. */
@@ -201,31 +212,31 @@ describe('fagsidene lest i bolker', () => {
     ['publisert', 'admin'],
     ['utkast', 'admin'],
     ['utkast', 'bruker'],
-  ] as const)('gir satt sammen det samme som les_stoffer, tegn for tegn (%s, %s)', async (tilstand, hvem) => {
+  ] as const)('gir satt sammen det samme som alle sidene lest i ett, tegn for tegn (%s, %s)', async (tilstand, hvem) => {
     const id = hvem === 'admin' ? admin : bruker
     const start = performance.now()
-    const [hele] = await les<{ tekst: string }>(id, 'select public.les_stoffer($1)::text as tekst', [tilstand])
+    const hele = await altIEtt(id, tilstand)
     const heleMs = performance.now() - start
     for (const bolk of [1, BOLK, 25]) {
       const deler = await sammensatt(id, tilstand, bolk)
-      expect(deler.tekst === hele!.tekst, `bolker à ${bolk}`).toBe(true)
+      expect(deler.tekst === hele, `bolker à ${bolk}`).toBe(true)
       if (MAALER) {
         const sum = deler.ms.reduce((a, b) => a + b, 0)
         console.log(
-          `${tilstand}/${hvem}: les_stoffer ${heleMs.toFixed(0)} ms (${(hele!.tekst.length / 1e6).toFixed(1)} MB); ` +
+          `${tilstand}/${hvem}: alt i ett ${heleMs.toFixed(0)} ms (${(hele.length / 1e6).toFixed(1)} MB); ` +
             `bolker à ${bolk}: ${deler.kall} kall, sum ${sum.toFixed(0)} ms, lengste ${Math.max(...deler.ms).toFixed(0)} ms`,
         )
       }
     }
     const ventet = tilstand === 'utkast' && hvem === 'bruker' ? 0 : FORM.sider
-    expect((JSON.parse(hele!.tekst) as { sider: unknown[] }).sider).toHaveLength(ventet)
+    expect((JSON.parse(hele) as { sider: unknown[] }).sider).toHaveLength(ventet)
   })
 
-  it('gir versjonene i samme rekkefølge som les_stoffer, og like for alle som ser det samme', async () => {
+  it('gir versjonene i samme rekkefølge som sidene, og like for alle som ser det samme', async () => {
     for (const tilstand of TILSTANDER) {
       const kart = await versjoner(admin, tilstand)
-      const [hele] = await les<{ sider: { stoff: { id: string; slug: string } }[] }>(admin, 'select public.les_stoffer($1) -> \'sider\' as sider', [tilstand])
-      expect(kart.map(({ id, slug }) => ({ id, slug }))).toEqual(hele!.sider.map((s) => ({ id: s.stoff.id, slug: s.stoff.slug })))
+      const { sider: alle } = JSON.parse(await altIEtt(admin, tilstand)) as { sider: { stoff: { id: string; slug: string } }[] }
+      expect(kart.map(({ id, slug }) => ({ id, slug }))).toEqual(alle.map((s) => ({ id: s.stoff.id, slug: s.stoff.slug })))
       for (const v of kart) expect(v.versjon).toMatch(/^[0-9a-f]{32}$/)
     }
     expect(await versjoner(bruker, 'publisert')).toEqual(await versjoner(admin, 'publisert'))

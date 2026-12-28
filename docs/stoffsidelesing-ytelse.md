@@ -1,7 +1,9 @@
 # Fagsidelesingen: ytelse og midlertidige filer
 
-Leses når `les_stoff`, `les_stoffer` eller `stoffsider_som_json` skal endres,
-eller når databasen bruker mye disk eller tid på å lese fagsidene.
+Leses når `les_stoff`, `les_stoffer_utvalg` eller `stoffsider_som_json` skal
+endres, eller når databasen bruker mye disk eller tid på å lese fagsidene.
+`les_stoffer` i målingene under leste alle sidene i ett kall til søket. Den ble
+erstattet av bolkene 20.12.2026 (#696) og fjernet 28.12.2026 (#1082).
 
 ## Bakgrunn (06.11.2026)
 
