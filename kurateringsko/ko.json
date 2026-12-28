@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-28T00:44:28.932Z",
+  "oppdatert_kl": "2026-12-28T04:30:53.189Z",
   "malt_kl": "2026-12-28T00:44:28.932Z",
   "teller": 149,
   "stoffer": {
@@ -4734,7 +4734,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 74,
+        "poeng": 74.2,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-04.",
