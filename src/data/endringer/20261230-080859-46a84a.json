@@ -1,0 +1,14 @@
+{
+  "id": "20261230-080859-46a84a",
+  "semver": "patch",
+  "opprettet": "2026-12-30T08:08:59Z",
+  "sammendrag": "Testene av periodeendringer i personalkalenderen virker uansett hvilken dato de kjøres",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Den nattlige kontrollen ble rød 29. desember fordi testene av perioder i personalkalenderen trengte flere uker uten helligdager enn det var plass til i det neste året. Hver test får nå bare ukene den trenger, og fordelingen er prøvd for hver dag i 2026–2028. Alle testene er beholdt."
+  ],
+  "utenVarsel": true
+}

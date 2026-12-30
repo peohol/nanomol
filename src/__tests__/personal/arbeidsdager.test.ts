@@ -1,6 +1,8 @@
 import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { SERIEHORISONT_DAGER } from '@delt/personal/statusserier'
 import { describe, expect, it } from 'vitest'
-import { arbeidsdag, arbeidsdagFra, arbeidsdager, dagfordeler, ukefordeler, ulikeArbeidsdager } from './arbeidsdager'
+import { arbeidsdag, arbeidsdagFra, arbeidsdager, dagfordeler, datoplan, ukefordeler, ulikeArbeidsdager, type Datobehov } from './arbeidsdager'
+import { PERIODEENDRING_DATOER } from './periodeendring.datoplan'
 
 const erArbeidsdag = (d: string) => weekdayIndex(d) < 5 && !holidaysForYear(Number(d.slice(0, 4))).has(d)
 
@@ -94,7 +96,8 @@ describe('ukene i databasetestene (kontrollen av #958)', () => {
   })
 
   it('gir aldri to forskyvninger uker som overlapper, uansett hvilken dag testene kjøres', () => {
-    // Forskyvningene i den rekkefølgen periodeendring.db.test.ts og periodebytte.db.test.ts ber om dem: [dager, uker].
+    // To rekker som belaster fordeleren, [dager, uker]: en blandet, med uker før i dag og gjentatte forskyvninger, og
+    // en med ulikt antall uker. Datoene til periodeendring.db.test.ts prøves for seg, fra datoplanen (under).
     const bruk: [number, number][][] = [
       [[14, 2], [28, 2], [42, 2], [84, 2], [98, 2], [56, 2], [84, 2], [-35, 2], [70, 2], [112, 2], [-63, 2], [70, 2], [112, 2], [140, 2]],
       [[21, 2], [28, 2], [35, 2], [42, 2], [91, 5], [196, 5], [49, 2], [56, 2]],
@@ -113,7 +116,7 @@ describe('ukene i databasetestene (kontrollen av #958)', () => {
           if (n >= 0) expect(man >= addDays(iDag, n), hva).toBe(true)
           else expect(dager.at(-1)! < iDag, hva).toBe(true)
           // Innenfor året seriene skrives for (SERIEHORISONT_DAGER).
-          expect(dager.at(-1)! <= addDays(iDag, 366), hva).toBe(true)
+          expect(dager.at(-1)! <= addDays(iDag, SERIEHORISONT_DAGER), hva).toBe(true)
           const kjent = delt.get(`${n}|${uker}`)
           if (kjent) expect(dager, hva).toEqual(kjent)
           else delt.set(`${n}|${uker}`, dager)
@@ -176,5 +179,103 @@ describe('ukene og dagene i personalkalenderens prøver (#959)', () => {
       expect(arbeidsdager(iDag, 7, 10), iDag).toEqual(kopi(addDays(iDag, 7), 10))
       expect(arbeidsdager(iDag, -1, 20, -1), iDag).toEqual(kopi(addDays(iDag, -1), 20, -1))
     }
+  })
+})
+
+describe('datoplanen til periodeendring.db.test.ts (#1298)', () => {
+  type Navn = Parameters<ReturnType<typeof planFor>['uker']>[0]
+  const planFor = (iDag: string) => datoplan(() => iDag, PERIODEENDRING_DATOER)
+  const grupper = Object.entries(PERIODEENDRING_DATOER).map(([gruppe, prover]) => ({ gruppe, prover: Object.entries(prover) as [Navn, Datobehov][] }))
+  const fraOgMed = (fra: string, til: string) => {
+    const ut: string[] = []
+    for (let d = fra; d <= til; d = addDays(d, 1)) ut.push(d)
+    return ut
+  }
+
+  it('29. og 30. desember 2026 gikk den gamle, felles rekken forbi året; planen er ferdig i juli', () => {
+    // Forskyvningene slik testfila ba om dem fra én fordeler med to uker til hver.
+    const gammel = [14, 28, 42, 84, 98, 56, 84, 84, -35, 70, 112, -63, 70, 112, 140, 154, 168, 182, 196, 259, 273, 287, 210, 224, 238]
+    for (const iDag of ['2026-12-29', '2026-12-30']) {
+      const { mandag } = ukefordeler(() => iDag)
+      for (const n of gammel) mandag(n)
+      expect(() => mandag(252), iDag).toThrow(/Ukene fra 2028-01-03 .* går forbi året seriene skrives for/)
+
+      // Regnet ut for hånd: påsken er 25.–29. mars 2027, og 1., 6., 16. og 17. mai er helligdager.
+      const plan = planFor(iDag)
+      const mandager = (navn: readonly Navn[]) => navn.map((x) => plan.uker(x).fra)
+      expect(mandager(['overtakelse', 'endretImens', 'egenAnnenStatus', 'ferieSomSerie', 'overtakelseIKladden', 'vaktOverHelgen']), iDag).toEqual([
+        '2027-01-18', '2027-01-25', '2027-02-01', '2027-02-08', '2027-02-22', '2027-03-01',
+      ])
+      expect(mandager(['flyttetMedMerknader', 'flyttetMedKlokkeslett', 'valgPerDag', 'kladdSomPubliseres', 'kladdSomForkastes', 'utenVaktdagen', 'medVaktdagen']), iDag).toEqual([
+        '2027-04-05', '2027-04-19', '2027-05-24', '2027-06-07', '2027-06-21', '2027-07-05', '2027-07-12',
+      ])
+      expect(mandager(['startenBakover', 'inntilVidere', 'flyttetForIDag', 'opplaringOverHelgen', 'toEnkeltdager', 'sammeInntilVidereToGanger']), iDag).toEqual([
+        '2027-01-18', '2027-02-01', '2026-12-07', '2026-12-07', '2026-11-23', '2027-01-18',
+      ])
+      expect(mandager(['lagtTilOgTattUt', 'mandagenTattUt', 'fjernetMidtIOgSlutten', 'fjernetHale', 'forlengetForbiAnnenStatus']), iDag).toEqual([
+        '2027-01-18', '2027-02-01', '2027-02-15', '2027-03-01', '2027-04-05',
+      ])
+      expect(mandager(['lordagenAlene', 'dagenFjernetMidtI', 'slutterIHelgen', 'sammeMoteToGanger', 'sammePeriodeToGanger']), iDag).toEqual([
+        '2027-05-24', '2027-06-07', '2027-06-21', '2027-07-05', '2027-07-12',
+      ])
+      // Dagene over helgen: torsdag–onsdag, og fredag og mandag.
+      expect(plan.dager('fjernetHale')).toEqual(['2027-03-04', '2027-03-05', '2027-03-06', '2027-03-07', '2027-03-08', '2027-03-09', '2027-03-10'])
+      expect(plan.dager('vaktOverHelgen')).toEqual(['2027-03-05', '2027-03-08'])
+    }
+  })
+
+  it('gir hver prøve gyldige og egne datoer, uansett hvilken dag testene kjøres', () => {
+    const feil: string[] = []
+    for (let iDag = '2026-01-01'; iDag < '2029-01-01'; iDag = addDays(iDag, 1)) {
+      const plan = planFor(iDag)
+      const sisteDag = addDays(iDag, SERIEHORISONT_DAGER)
+      for (const { gruppe, prover } of grupper) {
+        const eier = new Map<string, string>()
+        for (const [navn, behov] of prover) {
+          const krev = (ok: boolean, hva: string) => void (ok || feil.push(`${iDag} ${gruppe}/${navn}: ${hva}`))
+          const { fra, til } = plan.uker(navn)
+          const dager: readonly string[] = plan.dager(navn)
+          const ukene = fraOgMed(fra, til)
+          krev(weekdayIndex(fra) === 0 && ukene.length === 7 * behov.uker, 'hele uker fra en mandag')
+          krev(ukene.every((d) => weekdayIndex(d) >= 5 || erArbeidsdag(d)), 'uten helligdager på hverdagene')
+          krev(dager.length === behov.dager.length && dager.every((d, i) => ukene.includes(d) && weekdayIndex(d) === behov.dager[i]! % 7), 'riktige ukedager i egne uker')
+          krev(dager.every((d, i) => i === 0 || d > dager[i - 1]!), 'dagene i stigende rekkefølge')
+          krev(behov.forIDag ? til < iDag : fra >= addDays(iDag, 14) && til <= sisteDag, behov.forIDag ? 'helt før i dag' : 'fra to uker frem og innenfor året seriene skrives for')
+          // En periode uten slutt tar også alle dagene etter ukene sine.
+          for (const d of behov.utenSlutt ? fraOgMed(fra, sisteDag) : ukene) {
+            krev(!eier.has(d), `${d} er alt tatt av ${eier.get(d)}`)
+            eier.set(d, navn)
+          }
+          krev(JSON.stringify([plan.uker(navn), plan.dager(navn)]) === JSON.stringify([{ fra, til }, dager]), 'samme datoer igjen')
+        }
+      }
+    }
+    expect(feil.slice(0, 20)).toEqual([])
+  })
+
+  it('gir de samme datoene uansett hvilke prøver som kjøres, og i hvilken rekkefølge', () => {
+    const navn = grupper.flatMap((g) => g.prover.map(([n]) => n))
+    for (const iDag of ['2026-12-30', '2027-03-10', '2028-02-29']) {
+      const [forlengs, baklengs] = [planFor(iDag), planFor(iDag)]
+      const a = navn.map((n) => forlengs.dager(n))
+      const b = [...navn].reverse().map((n) => baklengs.dager(n)).reverse()
+      expect(b, iDag).toEqual(a)
+      expect(planFor(iDag).dager('sammeInntilVidereToGanger'), iDag).toEqual(forlengs.dager('sammeInntilVidereToGanger'))
+    }
+  })
+
+  it('avviser et behov som ikke går opp', () => {
+    const forsok = (gruppe: Record<string, Datobehov>, iDag = '2026-12-30') => () => datoplan(() => iDag, { gruppe }).uker('a')
+    // Dager utenfor ukene som reserveres, ville vært uten vern mot de andre prøvene.
+    expect(forsok({ a: { dager: [4, 7], uker: 1 } })).toThrow(/«a» ligger ikke i de 1 ukene/)
+    expect(forsok({ a: { dager: [-1], uker: 1 } })).toThrow(/«a» ligger ikke i de 1 ukene/)
+    // Ingen prøve i gruppen kan komme etter en periode uten slutt.
+    expect(forsok({ a: { dager: [0], uker: 1, utenSlutt: true }, b: { dager: [0], uker: 1 } })).toThrow(/går forbi året seriene skrives for/)
+    // Uker før i dag er ikke berørt av den.
+    expect(forsok({ a: { dager: [0], uker: 1, utenSlutt: true }, b: { dager: [0], uker: 1, forIDag: true } })()).toEqual({ fra: '2027-01-18', til: '2027-01-24' })
+    // Flere uker enn året har.
+    const mange = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i ? `p${i}` : 'a', { dager: [0], uker: 2 }]))
+    expect(forsok(mange)).toThrow(/går forbi året seriene skrives for/)
+    expect(() => datoplan(() => '2026-12-30', { x: { a: { dager: [0], uker: 1 } }, y: { a: { dager: [0], uker: 1 } } }).uker('a')).toThrow(/To prøver i datoplanen heter «a»/)
   })
 })

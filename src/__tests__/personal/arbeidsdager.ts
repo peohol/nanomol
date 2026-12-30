@@ -4,10 +4,10 @@
  * testene ikke avhenger av hvilken dato de kjøres (#665, #959). En helg eller
  * en helligdag skyver en dag frem til neste arbeidsdag, så to ulike
  * forskyvninger kan gi samme dag (for eksempel over påsken): trenger en test
- * flere dager, skal de hentes med {@link arbeidsdager}, {@link dagfordeler}
- * eller {@link ukefordeler}, som alltid gir ulike dager.
+ * flere dager, skal de hentes med {@link arbeidsdager}, {@link dagfordeler},
+ * {@link ukefordeler} eller {@link datoplan}, som alltid gir ulike dager.
  */
-import { addDays, eachDay, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { addDays, diffDays, eachDay, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
 import { SERIEHORISONT_DAGER } from '@delt/personal/statusserier'
 
 /** Om datoen er en norsk helligdag, uansett ukedag. */
@@ -138,5 +138,77 @@ export function ukefordeler(iDag: () => string, standardUker = 2) {
     holdAv(datoer: readonly string[]) {
       for (const d of datoer) opptatt.push({ fra: d, til: d })
     },
+  }
+}
+
+/** Datoene én prøve trenger, i hele uker fra en mandag (se {@link datoplan}). */
+export interface Datobehov {
+  /**
+   * Dagene prøven skriver, flytter til eller tar ut, talt fra den første mandagen i reservasjonen: 0 er mandag,
+   * 4 fredag, 5 lørdag og 7 mandagen etter.
+   */
+  readonly dager: readonly number[]
+  /** Antall uker som reserveres: uten helligdager, og uten dager fra de andre prøvene i gruppen. */
+  readonly uker: number
+  /** Ukene ligger i sin helhet før i dag. */
+  readonly forIDag?: true
+  /** Det prøven skriver, har ingen slutt: resten av året seriene skrives for, holdes av i gruppen. */
+  readonly utenSlutt?: true
+}
+
+/** Grupper av navngitte prøver. Prøver i ulike grupper kan ikke påvirke hverandre og kan få de samme datoene. */
+export type Datogrupper = Readonly<Record<string, Readonly<Record<string, Datobehov>>>>
+
+/** Prøvene i alle gruppene, med behovene sine. */
+type Prover<G extends Datogrupper> = { [K in keyof G]: { [N in keyof G[K]]: [N, G[K][N]] }[keyof G[K]] }[keyof G]
+type Provenavn<G extends Datogrupper> = Prover<G>[0] & string
+type Behovet<G extends Datogrupper, N> = Extract<Prover<G>, [N, Datobehov]>[1]
+/** Én dato per dag i behovet, så en prøve ikke kan bruke en dag den ikke har meldt fra om. */
+type Datoer<D extends readonly number[]> = { -readonly [I in keyof D]: string }
+
+/** Så langt frem de første ukene i en datoplan ligger: prøvene leser kalenderen to uker til hver side. */
+const FORSTE_UKE = 14
+
+/**
+ * Datoene til alle prøvene i én testfil, fordelt samlet ut fra det hver av dem trenger. Hver gruppe har sin egen
+ * {@link ukefordeler}, og prøvene i den får ukene sine etter hverandre i den rekkefølgen de står, så ingen skyver en
+ * annen lenger frem enn plassen den selv bruker. Fordelingen avhenger bare av i dag, ikke av hvilke prøver som
+ * kjøres. Et behov som ikke går opp (dager utenfor ukene, uker forbi året seriene skrives for, en prøve etter en
+ * uten slutt), stopper med en feil.
+ */
+export function datoplan<const G extends Datogrupper>(iDag: () => string, grupper: G) {
+  type Plass = { dager: string[]; fra: string; til: string }
+  let plasser: Map<string, Plass> | undefined
+
+  function fordel(): Map<string, Plass> {
+    const ut = new Map<string, Plass>()
+    for (const gruppe of Object.values(grupper)) {
+      const fordeler = ukefordeler(iDag)
+      let neste = FORSTE_UKE
+      // Den første mandagen som er tatt før i dag; ukene før i dag fordeles bakover fra uka før denne.
+      let tidligste = -7
+      for (const [navn, { dager, uker, forIDag, utenSlutt }] of Object.entries(gruppe)) {
+        if (ut.has(navn)) throw new Error(`To prøver i datoplanen heter «${navn}».`)
+        if (!dager.length || dager.some((n) => !Number.isInteger(n) || n < 0 || n >= 7 * uker)) throw new Error(`Dagene til «${navn}» ligger ikke i de ${uker} ukene den reserverer.`)
+        const fra = fordeler.mandag(forIDag ? tidligste - 7 * uker : neste, uker)
+        const til = addDays(fra, 7 * uker - 1)
+        if (forIDag) tidligste = diffDays(iDag(), fra)
+        else neste = diffDays(iDag(), til) + 1
+        if (utenSlutt) fordeler.holdAv(eachDay(addDays(til, 1), addDays(iDag(), SERIEHORISONT_DAGER)))
+        ut.set(navn, { dager: dager.map((n) => addDays(fra, n)), fra, til })
+      }
+    }
+    return ut
+  }
+  const plass = (navn: string): Plass => {
+    const p = (plasser ??= fordel()).get(navn)
+    if (!p) throw new Error(`Ingen prøve i datoplanen heter «${navn}».`)
+    return p
+  }
+  return {
+    /** Datoene prøven har meldt fra om, i den rekkefølgen de står i behovet. */
+    dager: <N extends Provenavn<G>>(navn: N) => [...plass(navn).dager] as Datoer<Behovet<G, N>['dager']>,
+    /** Den første og siste dagen i ukene som er reservert for prøven. */
+    uker: (navn: Provenavn<G>) => ({ fra: plass(navn).fra, til: plass(navn).til }),
   }
 }
