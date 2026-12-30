@@ -244,6 +244,17 @@ seriene skrives for, og faste datoer, lange perioder og serier holdes av med
 `arbeidsdager.test.ts` med rene datoberegninger, ikke ved å kjøre
 databasetestene for flere datoer.
 
+Har en testfil mange prøver som trenger egne uker, får den en datoplan
+(`datoplan`), som
+[`periodeendring.datoplan.ts`](../src/__tests__/personal/periodeendring.datoplan.ts):
+én linje per navngitt prøve med dagene den bruker og antall uker den trenger,
+i grupper av prøver som kan påvirke hverandre. Databasetesten henter datoene
+med navnet, og `arbeidsdager.test.ts` prøver den samme planen for hver
+kalenderdag over flere år, så en ny prøve er med begge steder. Reserver bare
+ukene prøven trenger, og gi den en egen gruppe når den ikke deler data med de
+andre: at medarbeideren er en annen, er ikke nok når prøven tar vakter fra
+andre eller endrer kladden eller publisert omfang.
+
 ## Testdatabasene
 
 `nyDatabase()` bygger en database fra migrasjonene første gang for et grunnlag
