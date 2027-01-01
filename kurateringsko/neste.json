@@ -1,6 +1,6 @@
 {
-  "oppdatert_kl": "2026-12-31T20:25:46.145Z",
-  "malt_kl": "2026-12-31T00:40:02.452Z",
+  "oppdatert_kl": "2027-01-01T00:45:49.250Z",
+  "malt_kl": "2027-01-01T00:45:49.250Z",
   "antall": {
     "klar": 82,
     "reservert": 0,
@@ -18,7 +18,7 @@
     {
       "stoff": "tramadol",
       "modus": "oppfolging",
-      "poeng": 426.8,
+      "poeng": 427.1,
       "grunner": [
         "Oppfølging: 10 kontrollpunkter ble stoppet av sikkerhetsfilteret i kurateringen publisert 2026-12-15 (viktige_data/toksisk_omrade; viktige_data/alvorlig_intoksikasjon; virkninger/Fenomenologi; toksisitet_forgiftning; toksisitet_forgiftning/Toksisk dose og eksponering; toksisitet_forgiftning/Toksiske konsentrasjoner; toksisitet_forgiftning/Klinisk forgiftningsbilde; toksisitet_forgiftning/Alvorlige komplikasjoner; toksisitet_forgiftning/Toksikokinetiske særtrekk; toksisitet_forgiftning/Behandling ved forgiftning).",
         "Sist kuratert 2026-12-15.",
