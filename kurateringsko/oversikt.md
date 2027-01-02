@@ -1,6 +1,6 @@
 # Kurateringskøen
 
-Oppdatert 2027-01-01T16:47:01.401Z. Stoffene sist lest fra databasen 2027-01-01T00:45:49.250Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2027-01-02T01:15:43.365Z. Stoffene sist lest fra databasen 2027-01-02T01:15:43.365Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 82 · Publisert: 54 · Blokkert: 1 · Utenfor køen: 1
 
@@ -20,7 +20,7 @@ Ingen kurateringer venter.
 
 | # | Stoff | Modus | Poeng | Hvorfor |
 | --- | --- | --- | --- | --- |
-| 1 | tramadol | oppfolging | 427.1 | Oppfølging: 10 kontrollpunkter ble stoppet av sikkerhetsfilteret i kurateringen publisert 2026-12-15 (viktige_data/toksisk_omrade; viktige_data/alvorlig_intoksikasjon; virkninger/Fenomenologi; toksisitet_forgiftning; toksisitet_forgiftning/Toksisk dose og eksponering; toksisitet_forgiftning/Toksiske konsentrasjoner; toksisitet_forgiftning/Klinisk forgiftningsbilde; toksisitet_forgiftning/Alvorlige komplikasjoner; toksisitet_forgiftning/Toksikokinetiske særtrekk; toksisitet_forgiftning/Behandling ved forgiftning). Sist kuratert 2026-12-15. 3 av 14 redaksjonelle seksjoner er tomme. 1 av 49 elementer har ingen kilde. |
+| 1 | tramadol | oppfolging | 427.4 | Oppfølging: 10 kontrollpunkter ble stoppet av sikkerhetsfilteret i kurateringen publisert 2026-12-15 (viktige_data/toksisk_omrade; viktige_data/alvorlig_intoksikasjon; virkninger/Fenomenologi; toksisitet_forgiftning; toksisitet_forgiftning/Toksisk dose og eksponering; toksisitet_forgiftning/Toksiske konsentrasjoner; toksisitet_forgiftning/Klinisk forgiftningsbilde; toksisitet_forgiftning/Alvorlige komplikasjoner; toksisitet_forgiftning/Toksikokinetiske særtrekk; toksisitet_forgiftning/Behandling ved forgiftning). Sist kuratert 2026-12-15. 3 av 14 redaksjonelle seksjoner er tomme. 1 av 49 elementer har ingen kilde. |
 | 2 | senobamat | de_novo | 393.1 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 3 av 13 redaksjonelle seksjoner er tomme. Bare 3 referanser. |
 | 3 | tiagabin | de_novo | 393.1 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 3 av 13 redaksjonelle seksjoner er tomme. Bare 4 referanser. |
 | 4 | penfluridol | de_novo | 373.1 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 3 av 13 redaksjonelle seksjoner er tomme. |
@@ -99,7 +99,7 @@ Ingen kurateringer venter.
 | 77 | kodein | de_novo | 351.1 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 45 elementer har ingen kilde. |
 | 78 | bupropion | de_novo | 351 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 52 elementer har ingen kilde. |
 | 79 | gabapentin | de_novo | 351 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 49 elementer har ingen kilde. |
-| 80 | kvetiapin | de_novo | 83.7 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-05. 1 av 14 redaksjonelle seksjoner er tomme. 3 av 55 elementer har ingen kilde. |
+| 80 | kvetiapin | de_novo | 84 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-05. 1 av 14 redaksjonelle seksjoner er tomme. 3 av 55 elementer har ingen kilde. |
 | 81 | ketamin | de_novo | 75.3 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-04. 1 av 52 elementer har ingen kilde. |
 | 82 | thc | de_novo | 72.7 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-10. |
 

@@ -1,7 +1,7 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2027-01-01T16:47:01.401Z",
-  "malt_kl": "2027-01-01T00:45:49.250Z",
+  "oppdatert_kl": "2027-01-02T01:15:43.365Z",
+  "malt_kl": "2027-01-02T01:15:43.365Z",
   "teller": 149,
   "stoffer": {
     "alprazolam": {
@@ -5327,7 +5327,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 83.7,
+        "poeng": 84,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-05.",
@@ -9009,7 +9009,7 @@
       "status": "klar",
       "modus": "oppfolging",
       "prioritet": {
-        "poeng": 427.1,
+        "poeng": 427.4,
         "grunner": [
           "Oppfølging: 10 kontrollpunkter ble stoppet av sikkerhetsfilteret i kurateringen publisert 2026-12-15 (viktige_data/toksisk_omrade; viktige_data/alvorlig_intoksikasjon; virkninger/Fenomenologi; toksisitet_forgiftning; toksisitet_forgiftning/Toksisk dose og eksponering; toksisitet_forgiftning/Toksiske konsentrasjoner; toksisitet_forgiftning/Klinisk forgiftningsbilde; toksisitet_forgiftning/Alvorlige komplikasjoner; toksisitet_forgiftning/Toksikokinetiske særtrekk; toksisitet_forgiftning/Behandling ved forgiftning).",
           "Sist kuratert 2026-12-15.",
